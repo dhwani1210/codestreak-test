@@ -63,14 +63,14 @@ questions:
     type: breaking_input
     prompt: Which input makes this function crash?
     code: |
-      def average(nums):
-          return sum(nums) / len(nums)
+      def pick_last(items):
+          return items[len(items) - 1]
     choices:
-      - { id: a, text: "[1, 2, 3]" }
-      - { id: b, text: "[0]" }
+      - { id: a, text: "[7]" }
+      - { id: b, text: "[0, 0]" }
       - { id: c, text: "[]" }
     answer: { kind: choice, choiceId: c }
-    explanation: "An empty list has length 0, so the division raises ZeroDivisionError. [0] is fine because its length is 1."
+    explanation: "An empty list has length 0, so the index becomes -1, and an empty list has no last item, so this raises IndexError. The other lists each have a last item."
   - id: placement-q6
     level: 3
     type: breaking_input
