@@ -14,6 +14,7 @@ describe("row level security", () => {
   let a: TestUser;
   let b: TestUser;
   let attemptId: string;
+  let sessionId: string;
 
   beforeAll(async () => {
     a = await createTestUser();
@@ -57,6 +58,19 @@ describe("row level security", () => {
         is_correct: true,
       });
     if (ans.error) throw ans.error;
+    const rs = await db
+      .from("review_sessions")
+      .insert({ user_id: a.id, kind: "practice", question_ids: [QUESTION] })
+      .select("id")
+      .single();
+    if (rs.error) throw rs.error;
+    sessionId = rs.data.id;
+    const ra = await db
+      .from("review_answers")
+      .insert({ session_id: sessionId, question_id: QUESTION, answer: 0, is_correct: false });
+    if (ra.error) throw ra.error;
+    const m = await db.from("mistakes").insert({ user_id: a.id, question_id: QUESTION });
+    if (m.error) throw m.error;
   });
 
   afterAll(async () => {
@@ -101,6 +115,9 @@ describe("row level security", () => {
       "question_keys",
       "lesson_attempts",
       "attempt_answers",
+      "review_sessions",
+      "review_answers",
+      "mistakes",
     ]) {
       const seeded = await admin().from(table).select("*").limit(1);
       expect(seeded.data?.length, `${table} seeded`).toBe(1);
@@ -173,5 +190,69 @@ describe("row level security", () => {
       .from("lesson_attempts")
       .insert({ user_id: a.id, lesson_id: LESSON });
     expect(clientInsert.error).not.toBeNull();
+  });
+
+  it("scopes review_sessions, review_answers and mistakes to the owner", async () => {
+    for (const table of ["review_sessions", "review_answers", "mistakes"]) {
+      const asA = await a.client.from(table).select("*");
+      expect(asA.error, table).toBeNull();
+      expect(asA.data, table).toHaveLength(1);
+      const asB = await b.client.from(table).select("*");
+      expect(asB.error, table).toBeNull();
+      expect(asB.data, table).toEqual([]);
+    }
+  });
+
+  it("blocks client writes to review_sessions, review_answers and mistakes", async () => {
+    const attempts = [
+      a.client.from("review_sessions").insert({ user_id: a.id, kind: "mistakes", question_ids: [] }),
+      a.client.from("review_sessions").update({ score: 9 }).eq("id", sessionId),
+      a.client
+        .from("review_answers")
+        .insert({ session_id: sessionId, question_id: QUESTION, answer: 1, is_correct: true }),
+      a.client.from("review_answers").update({ is_correct: true }).eq("session_id", sessionId),
+      a.client.from("mistakes").insert({ user_id: a.id, question_id: QUESTION }),
+      a.client.from("mistakes").update({ cleared_at: new Date().toISOString() }).eq("user_id", a.id),
+    ];
+    for (const res of await Promise.all(attempts)) expect(res.error?.code).toBe(DENIED);
+  });
+
+  it("clients cannot execute complete_lesson_attempt or complete_review_session", async () => {
+    const lesson = await a.client.rpc("complete_lesson_attempt", {
+      p_attempt_id: attemptId,
+      p_user_id: a.id,
+      p_completed_at: "2026-12-05T15:00:00Z",
+      p_local_date: "2026-12-05",
+      p_xp: 1,
+      p_expected_current: 0,
+      p_expected_longest: 0,
+      p_expected_last_completed: null,
+      p_expected_freezes: 0,
+      p_current: 1,
+      p_longest: 1,
+      p_last_completed: "2026-12-05",
+      p_freezes: 0,
+    });
+    expect(lesson.error?.code).toBe(DENIED);
+    const review = await a.client.rpc("complete_review_session", {
+      p_session_id: sessionId,
+      p_user_id: a.id,
+      p_completed_at: "2026-12-05T15:00:00Z",
+      p_local_date: "2026-12-05",
+      p_xp: 1,
+      p_score: 1,
+      p_passed: true,
+      p_counts_for_streak: true,
+      p_expected_current: 0,
+      p_expected_longest: 0,
+      p_expected_last_completed: null,
+      p_expected_freezes: 0,
+      p_current: 1,
+      p_longest: 1,
+      p_last_completed: "2026-12-05",
+      p_freezes: 0,
+      p_unlock_level: 2,
+    });
+    expect(review.error?.code).toBe(DENIED);
   });
 });

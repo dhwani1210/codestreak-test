@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { LoadedCourse } from "./schema";
+import type { PoolQuestion } from "./schema";
 import { validateCourse } from "./validate";
 
 function check<T>(res: { data: T | null; error: { message: string } | null }): T {
@@ -16,8 +17,7 @@ export async function syncCourse(
   db: SupabaseClient,
   loaded: LoadedCourse,
 ): Promise<{ upserted: number; deleted: number }> {
-  // Pools (`placement`/`levelTests`) are intentionally ignored here: pools are synced from Task 3.
-  const { course, lessons } = loaded;
+  const { course, lessons, placement, levelTests } = loaded;
   const errors = validateCourse(loaded);
   if (errors.length > 0) throw new Error(`invalid content: ${errors.join("; ")}`);
 
@@ -37,6 +37,8 @@ export async function syncCourse(
           questions.push({
             id: q.id,
             lesson_id: lessonId,
+            pool: "lesson",
+            level_number: null,
             position: qi + 1,
             type: q.type,
             prompt: q.prompt,
@@ -49,6 +51,25 @@ export async function syncCourse(
     });
   }
 
+  const poolQuestion = (q: PoolQuestion, pool: "placement" | "level_test", levelNumber: number, qi: number) => {
+    questions.push({
+      id: q.id,
+      lesson_id: null,
+      pool,
+      level_number: levelNumber,
+      position: qi + 1,
+      type: q.type,
+      prompt: q.prompt,
+      code: q.code,
+      choices: q.choices ?? null,
+    });
+    keys.push({ question_id: q.id, answer: q.answer, explanation: q.explanation });
+  };
+  placement?.questions.forEach((q, qi) => poolQuestion(q, "placement", q.level, qi));
+  for (const test of levelTests.values()) {
+    test.questions.forEach((q, qi) => poolQuestion(q, "level_test", q.level, qi));
+  }
+
   // Work out what to delete before writing anything, so a refusal changes nothing.
   const levelNumbers = levels.map((l) => l.number);
   const dbUnits = check<{ id: string }[]>(
@@ -59,9 +80,17 @@ export async function syncCourse(
     ? check<{ id: string }[]>(await db.from("lessons").select("id").in("unit_id", dbUnitIds))
     : [];
   const dbLessonIds = dbLessons.map((l) => l.id);
-  const dbQuestions = dbLessonIds.length
+  const dbLessonQuestions = dbLessonIds.length
     ? check<{ id: string }[]>(await db.from("questions").select("id").in("lesson_id", dbLessonIds))
     : [];
+  const dbPoolQuestions = check<{ id: string }[]>(
+    await db
+      .from("questions")
+      .select("id")
+      .in("pool", ["placement", "level_test"])
+      .in("level_number", levelNumbers),
+  );
+  const dbQuestions = [...dbLessonQuestions, ...dbPoolQuestions];
 
   const keepUnits = new Set(units.map((u) => u.id));
   const keepLessons = new Set(lessonRows.map((l) => l.id));
@@ -76,6 +105,12 @@ export async function syncCourse(
       await db.from("attempt_answers").select("question_id").in("question_id", goneQuestions),
     );
     if (answered.length) throw new Error(`cannot remove answered question ${answered[0].question_id}`);
+  }
+  if (goneQuestions.length) {
+    const reviewed = check<{ question_id: string }[]>(
+      await db.from("review_answers").select("question_id").in("question_id", goneQuestions),
+    );
+    if (reviewed.length) throw new Error(`cannot remove answered question ${reviewed[0].question_id}`);
   }
   if (goneLessons.length) {
     const attempted = check<{ lesson_id: string }[]>(

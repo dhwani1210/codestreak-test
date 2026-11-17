@@ -14,7 +14,11 @@ async function main() {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   await syncCourse(db, loaded);
-  const questions = [...loaded.lessons.values()].reduce((n, l) => n + l.questions.length, 0);
+  const lessonQuestions = [...loaded.lessons.values()].reduce((n, l) => n + l.questions.length, 0);
+  const poolQuestions =
+    (loaded.placement?.questions.length ?? 0) +
+    [...loaded.levelTests.values()].reduce((n, t) => n + t.questions.length, 0);
+  const questions = lessonQuestions + poolQuestions;
   console.log(`Synced ${questions} questions`);
 }
 

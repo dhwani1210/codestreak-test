@@ -58,8 +58,7 @@ type ProfileRow = {
   longest_streak: number;
   last_completed_date: string | null;
   time_zone: string;
-  // Added by a later migration; not selected yet, so it is undefined and reads as 0.
-  streak_freezes?: number;
+  streak_freezes: number;
 };
 
 function must<T>(res: { data: T | null; error: { message: string } | null }): T {
@@ -71,7 +70,7 @@ async function getProfile(db: Db, userId: string): Promise<ProfileRow> {
   const row = must(
     await db
       .from("profiles")
-      .select("xp_total, current_streak, longest_streak, last_completed_date, time_zone")
+      .select("xp_total, current_streak, longest_streak, last_completed_date, streak_freezes, time_zone")
       .eq("id", userId)
       .single<ProfileRow>(),
   );
@@ -83,7 +82,7 @@ function streakState(p: ProfileRow): StreakState {
     current: p.current_streak,
     longest: p.longest_streak,
     lastCompletedDate: p.last_completed_date,
-    freezes: p.streak_freezes ?? 0,
+    freezes: p.streak_freezes,
   };
 }
 
@@ -430,9 +429,11 @@ export async function finishLesson(
       p_expected_current: before.current,
       p_expected_longest: before.longest,
       p_expected_last_completed: before.lastCompletedDate,
+      p_expected_freezes: before.freezes,
       p_current: state.current,
       p_longest: state.longest,
       p_last_completed: state.lastCompletedDate,
+      p_freezes: state.freezes,
     });
     if (error) {
       if (error.message === "profile_changed" && tries < MAX_FINISH_RETRIES) continue;
