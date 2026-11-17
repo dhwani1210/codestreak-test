@@ -202,13 +202,35 @@ describe("lesson service", () => {
     const path = await getLearningPath(db, userId, new Date("2026-12-08T03:00:00Z"));
     expect(path.doneToday).toBe(true);
     expect(path.streak).toBe(3);
-    const { data } = await db
-      .from("lesson_attempts")
-      .select("completed_local_date")
-      .eq("user_id", userId)
-      .eq("lesson_id", L4)
-      .single();
-    expect(data!.completed_local_date).toBe("2026-12-07");
+  });
+
+  it.each([
+    ["America/Toronto", "2026-12-08T03:00:00Z", "2026-12-07"], // local day behind UTC
+    ["Asia/Kolkata", "2026-12-07T20:00:00Z", "2026-12-08"], // local day ahead of UTC
+  ])("finishLesson records the local day for %s", async (zone, instant, expected) => {
+    const u = await createTestUser();
+    try {
+      await db.from("profiles").update({ time_zone: zone }).eq("id", u.id);
+      const s = await startLesson(db, u.id, L1);
+      for (const q of s.questions) {
+        await submitAnswer(db, u.id, s.attemptId!, q.id, await key(q.id));
+      }
+      await finishLesson(db, u.id, s.attemptId!, new Date(instant));
+      const { data: attempt } = await db
+        .from("lesson_attempts")
+        .select("completed_local_date")
+        .eq("id", s.attemptId!)
+        .single();
+      const { data: prof } = await db
+        .from("profiles")
+        .select("last_completed_date")
+        .eq("id", u.id)
+        .single();
+      expect(attempt!.completed_local_date).toBe(expected);
+      expect(prof!.last_completed_date).toBe(expected);
+    } finally {
+      await deleteTestUser(u.id);
+    }
   });
 
   it("completed lesson opens in review mode with explanations", async () => {
