@@ -7,10 +7,13 @@ type TestUser = Awaited<ReturnType<typeof createTestUser>>;
 const LEVEL = 9001;
 const UNIT = "rls-unit";
 const LESSON = "rls-lesson";
+const QUESTION = "rls-question";
+const DENIED = "42501";
 
 describe("row level security", () => {
   let a: TestUser;
   let b: TestUser;
+  let attemptId: string;
 
   beforeAll(async () => {
     a = await createTestUser();
@@ -24,12 +27,44 @@ describe("row level security", () => {
       const { error } = await db.from(table).upsert(row);
       if (error) throw error;
     }
+    const q = await db.from("questions").upsert({
+      id: QUESTION,
+      lesson_id: LESSON,
+      position: 1,
+      type: "mcq",
+      prompt: "p",
+      code: "c",
+      choices: ["x", "y"],
+    });
+    if (q.error) throw q.error;
+    const k = await db
+      .from("question_keys")
+      .upsert({ question_id: QUESTION, answer: 0, explanation: "secret" });
+    if (k.error) throw k.error;
+    const at = await db
+      .from("lesson_attempts")
+      .insert({ user_id: a.id, lesson_id: LESSON })
+      .select("id")
+      .single();
+    if (at.error) throw at.error;
+    attemptId = at.data.id;
+    const ans = await db
+      .from("attempt_answers")
+      .insert({
+        attempt_id: attemptId,
+        question_id: QUESTION,
+        answer: 0,
+        is_correct: true,
+      });
+    if (ans.error) throw ans.error;
   });
 
   afterAll(async () => {
     const db = admin();
     if (a) await deleteTestUser(a.id);
     if (b) await deleteTestUser(b.id);
+    await db.from("question_keys").delete().eq("question_id", QUESTION);
+    await db.from("questions").delete().eq("id", QUESTION);
     await db.from("lessons").delete().eq("id", LESSON);
     await db.from("units").delete().eq("id", UNIT);
     await db.from("levels").delete().eq("number", LEVEL);
@@ -51,7 +86,7 @@ describe("row level security", () => {
     expect(data).toEqual([{ id: a.id }]);
   });
 
-  it("gives anon no access to any table", async () => {
+  it("gives anon no access to any (seeded) table", async () => {
     const anon = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -67,14 +102,25 @@ describe("row level security", () => {
       "lesson_attempts",
       "attempt_answers",
     ]) {
+      const seeded = await admin().from(table).select("*").limit(1);
+      expect(seeded.data?.length, `${table} seeded`).toBe(1);
       const { data, error } = await anon.from(table).select("*");
-      expect(error !== null || (data ?? []).length === 0, table).toBe(true);
+      expect(error?.code, table).toBe(DENIED);
+      expect(data, table).toBeNull();
     }
   });
 
-  it("hides question_keys from authenticated users", async () => {
-    const { data } = await a.client.from("question_keys").select("*");
-    expect(data ?? []).toHaveLength(0);
+  it("denies question_keys to authenticated users while admin can read it", async () => {
+    const adminRead = await admin()
+      .from("question_keys")
+      .select("explanation")
+      .eq("question_id", QUESTION)
+      .single();
+    expect(adminRead.data?.explanation).toBe("secret");
+
+    const { data, error } = await a.client.from("question_keys").select("*");
+    expect(error?.code).toBe(DENIED);
+    expect(data).toBeNull();
   });
 
   it("blocks updating xp_total but allows time_zone", async () => {
@@ -95,11 +141,6 @@ describe("row level security", () => {
   });
 
   it("scopes lesson_attempts to the owner and blocks client inserts", async () => {
-    const { error: insErr } = await admin()
-      .from("lesson_attempts")
-      .insert({ user_id: a.id, lesson_id: LESSON });
-    expect(insErr).toBeNull();
-
     const asA = await a.client.from("lesson_attempts").select("id");
     expect(asA.data).toHaveLength(1);
     const asB = await b.client.from("lesson_attempts").select("id");
