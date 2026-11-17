@@ -1,0 +1,170 @@
+id: level-test-4
+kind: level_test
+level: 4
+questions:
+  - id: level-test-4-q1
+    level: 4
+    type: review_ai
+    prompt: An AI assistant wrote this helper to add up a list of prices. Approve it, or request changes and pick the main problem.
+    code: |
+      def total(prices):
+          return prices.sum()
+    choices:
+      - { id: r1, text: "Lists have no sum method; the built-in is sum(prices)" }
+      - { id: r2, text: "It should loop with range(len(prices))" }
+      - { id: r3, text: "Prices must be converted to strings first" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "The AI borrowed .sum() from other libraries, but a plain list has no such method, so this raises AttributeError. Python's built-in sum(prices) does the job."
+  - id: level-test-4-q2
+    level: 4
+    type: pick_fix
+    prompt: The AI wrote this log check, but it raises AttributeError. Which fix is right?
+    code: |
+      def has_error(line):
+          return line.contains("ERROR")
+    choices:
+      - { id: a, text: "return \"ERROR\" in line" }
+      - { id: b, text: "return line.includes(\"ERROR\")" }
+      - { id: c, text: "return line.has(\"ERROR\")" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "Python strings have no contains method; substring tests use the in operator. includes and has are borrowed from other languages and do not exist either."
+  - id: level-test-4-q3
+    level: 4
+    type: tap_bug
+    prompt: The AI wrote this to find the highest scores, but it raises TypeError. Tap the buggy line.
+    code: |
+      def top_three(scores):
+          ranked = sorted(scores, reversed=True)
+          return ranked[:3]
+    answer: { kind: line, line: 2 }
+    explanation: "sorted has no reversed argument; the keyword is reverse=True. Python rejects the unknown keyword with TypeError."
+  - id: level-test-4-q4
+    level: 4
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      import json
+      data = json.loads('{"a": 1, "b": [true, null]}')
+      print(data["b"], type(data["a"]).__name__)
+    choices:
+      - { id: a, text: "[True, None] int" }
+      - { id: b, text: "[true, null] int" }
+      - { id: c, text: "[True, None] str" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "json.loads turns JSON true and null into Python True and None, and the number 1 into an int."
+  - id: level-test-4-q5
+    level: 4
+    type: breaking_input
+    prompt: Which input makes this function raise an exception?
+    code: |
+      from datetime import datetime
+
+      def parse_day(text):
+          return datetime.strptime(text, "%Y-%m-%d")
+    choices:
+      - { id: a, text: "\"2024-03-15\"" }
+      - { id: b, text: "\"2024-3-5\"" }
+      - { id: c, text: "\"15/03/2024\"" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "strptime needs the text to match the format, and 15/03/2024 does not, so it raises ValueError. It does accept 2024-3-5, since %m and %d allow a single digit."
+  - id: level-test-4-q6
+    level: 4
+    type: review_ai
+    prompt: An AI assistant wrote this to mask a word in a text, ignoring upper or lower case. Approve it, or request changes and pick the main problem.
+    code: |
+      import re
+
+      def hide_word(text, word):
+          return re.sub(word, "***", text, re.IGNORECASE)
+    choices:
+      - { id: r1, text: "The fourth argument of re.sub is count, so re.IGNORECASE is read as a limit on replacements" }
+      - { id: r2, text: "re.IGNORECASE does not exist" }
+      - { id: r3, text: "The replacement text must be a function" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "re.sub's signature is (pattern, repl, string, count, flags), so the flag lands in count and matches are neither case-insensitive nor unlimited. Pass flags=re.IGNORECASE by name."
+  - id: level-test-4-q7
+    level: 4
+    type: pick_fix
+    prompt: The comment says this returns the lowest price, but the code returns the highest. Which fix makes the code match the comment?
+    code: |
+      def cheapest(prices):
+          # return the lowest price
+          return sorted(prices)[-1]
+    choices:
+      - { id: a, text: "return sorted(prices)[0]" }
+      - { id: b, text: "return sorted(prices, reverse=True)[0]" }
+      - { id: c, text: "return sorted(prices)[1]" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "sorted goes from lowest to highest, so index 0 is the lowest price (min(prices) says it more directly). Option b still returns the highest and c returns the second lowest."
+  - id: level-test-4-q8
+    level: 4
+    type: predict_output
+    prompt: What does this code print? Trust the code, not the comment.
+    code: |
+      def median(nums):
+          # return the median
+          nums = sorted(nums)
+          return nums[len(nums) // 2]
+
+      print(median([1, 2, 3, 4]))
+    choices:
+      - { id: a, text: "2.5" }
+      - { id: b, text: "3" }
+      - { id: c, text: "2" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "len is 4, so the index is 2 and the item there is 3. For an even number of items the real median is 2.5, so the comment overclaims."
+  - id: level-test-4-q9
+    level: 4
+    type: tap_bug
+    prompt: The docstring says 8 characters are enough, but is_strong("abcdefg1") returns False. Tap the buggy line.
+    code: |
+      def is_strong(password):
+          """At least 8 characters and at least one digit."""
+          has_digit = any(c.isdigit() for c in password)
+          return len(password) > 8 and has_digit
+    answer: { kind: line, line: 4 }
+    explanation: "> 8 requires 9 or more characters. At least 8 means >= 8."
+  - id: level-test-4-q10
+    level: 4
+    type: breaking_input
+    prompt: The comment says this is safe for any input. Which call raises an exception?
+    code: |
+      def percent(part, whole):
+          # safe for any numbers
+          return part / whole * 100
+    choices:
+      - { id: a, text: "percent(1, 2)" }
+      - { id: b, text: "percent(0, 5)" }
+      - { id: c, text: "percent(5, 0)" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "Dividing by a whole of 0 raises ZeroDivisionError, so the comment is wrong. A part of 0 is fine."
+  - id: level-test-4-q11
+    level: 4
+    type: review_ai
+    prompt: An AI assistant wrote this function and docstring. Approve it, or request changes and pick the main problem.
+    code: |
+      def chunk(items, size):
+          """Split items into lists of size items (size >= 1).
+          The last list may be shorter."""
+          return [items[i:i + size] for i in range(0, len(items), size)]
+    choices:
+      - { id: r1, text: "range cannot take a step argument here" }
+      - { id: r2, text: "The last, shorter chunk is dropped" }
+      - { id: r3, text: "It returns a generator, not a list" }
+    answer: { kind: review, verdict: approve }
+    explanation: "Slices stop at the end of the list, so the final chunk is kept even when shorter, and the comprehension builds a real list. chunk([1, 2, 3], 2) gives [[1, 2], [3]], as documented."
+  - id: level-test-4-q12
+    level: 4
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      from datetime import date, timedelta
+
+      d = date(2024, 1, 31) + timedelta(days=30)
+      print(d)
+    choices:
+      - { id: a, text: "2024-03-01" }
+      - { id: b, text: "2024-03-02" }
+      - { id: c, text: "2024-02-30" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "Adding 29 days to January 31 reaches February 29 in the leap year 2024, and the 30th day lands on March 1. date arithmetic never produces an invalid date like February 30."

@@ -1,0 +1,168 @@
+id: level-test-3
+kind: level_test
+level: 3
+questions:
+  - id: level-test-3-q1
+    level: 3
+    type: breaking_input
+    prompt: Which input makes this function raise an exception?
+    code: |
+      def initial(name):
+          return name[0]
+    choices:
+      - { id: a, text: "\"Ada\"" }
+      - { id: b, text: "\" \"" }
+      - { id: c, text: "\"\"" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "An empty string has no character at index 0, so this raises IndexError. A single space still has one character."
+  - id: level-test-3-q2
+    level: 3
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      def label(n):
+          if not n:
+              return "none"
+          return "some"
+
+      print(label(0), label([0]), label(""))
+    choices:
+      - { id: a, text: "none none none" }
+      - { id: b, text: "none some none" }
+      - { id: c, text: "some some some" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "0 and the empty string are falsy, but [0] is a non-empty list, which is truthy even though its item is zero."
+  - id: level-test-3-q3
+    level: 3
+    type: pick_fix
+    prompt: first_or_none([]) raises IndexError, but it should return None for an empty list. Which fix is right?
+    code: |
+      def first_or_none(items):
+          return items[0]
+    choices:
+      - { id: a, text: "return items[0] if items else None" }
+      - { id: b, text: "return items[0] or None" }
+      - { id: c, text: "return items[-1]" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "Checking whether the list is empty before indexing avoids the error. `items[0] or None` and items[-1] both still index an empty list."
+  - id: level-test-3-q4
+    level: 3
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      print("5" + "5", 5 * "5", int("5") + 5)
+    choices:
+      - { id: a, text: "10 25 10" }
+      - { id: b, text: "55 55555 10" }
+      - { id: c, text: "55 25 10" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "+ joins two strings, a number times a string repeats it, and int turns the text into a number before the addition."
+  - id: level-test-3-q5
+    level: 3
+    type: breaking_input
+    prompt: biggest should return the numerically larger value. Which call returns the wrong one (no exception is raised)?
+    code: |
+      def biggest(a, b):
+          return a if a > b else b
+    choices:
+      - { id: a, text: "biggest(9, 10)" }
+      - { id: b, text: "biggest(\"9\", \"10\")" }
+      - { id: c, text: "biggest(9.5, 10)" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "Strings compare character by character, and \"9\" is greater than \"1\", so \"9\" wins over \"10\". Numbers compare by value."
+  - id: level-test-3-q6
+    level: 3
+    type: tap_bug
+    prompt: The AI wrote this to count distinct values, but count_unique([1, 1, 2]) returns 1 instead of 2. Tap the buggy line.
+    code: |
+      def count_unique(items):
+          total = 0
+          for x in items:
+              if items.count(x) == 1:
+                  total += 1
+          return total
+    answer: { kind: line, line: 4 }
+    explanation: "This only counts values that appear exactly once, so a repeated value is not counted at all. Distinct values can be counted with len(set(items))."
+  - id: level-test-3-q7
+    level: 3
+    type: review_ai
+    prompt: An AI assistant wrote this to count how often each word appears in a text. Approve it, or request changes and pick the main problem.
+    code: |
+      def count_words(text):
+          counts = {}
+          for word in text.lower().split():
+              counts[word] = counts.get(word, 0) + 1
+          return counts
+    choices:
+      - { id: r1, text: "It crashes when the text is empty" }
+      - { id: r2, text: "counts.get returns None for a new word, so the addition fails" }
+      - { id: r3, text: "split cannot handle repeated spaces" }
+    answer: { kind: review, verdict: approve }
+    explanation: "An empty text gives an empty dict, get(word, 0) supplies a starting zero, and split() ignores repeated spaces. It makes one pass, so large texts are fine too."
+  - id: level-test-3-q8
+    level: 3
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      s = "hello"
+      print(len(s[1:1]), s[4:10], s[-2:])
+    choices:
+      - { id: a, text: "0 o lo" }
+      - { id: b, text: "1 o lo" }
+      - { id: c, text: "It raises an IndexError" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "A slice with equal start and stop is empty, and a stop past the end is clipped to the end. Slices never raise IndexError."
+  - id: level-test-3-q9
+    level: 3
+    type: pick_fix
+    prompt: last_n([1, 2, 3], 0) should return [] but returns the whole list. Which fix is right?
+    code: |
+      def last_n(items, n):
+          return items[-n:]
+    choices:
+      - { id: a, text: "return items[-n:] if n else []" }
+      - { id: b, text: "return items[-n - 1:]" }
+      - { id: c, text: "return items[:-n]" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "-0 is 0, so items[-0:] starts at the beginning and returns everything. Handling n == 0 separately fixes that; items[-n - 1:] returns one item too many and items[:-n] returns the wrong end."
+  - id: level-test-3-q10
+    level: 3
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      s = "naïve"
+      print(len(s), len(s.encode("utf-8")), s.upper())
+    choices:
+      - { id: a, text: "5 5 NAÏVE" }
+      - { id: b, text: "5 6 NAÏVE" }
+      - { id: c, text: "6 6 NAÏVE" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "The string has 5 characters, but ï takes two bytes in UTF-8, so the encoded form is 6 bytes long. upper handles non-ASCII letters too."
+  - id: level-test-3-q11
+    level: 3
+    type: breaking_input
+    prompt: Which input makes this function raise an exception?
+    code: |
+      def add_digits(s):
+          return sum(int(c) for c in s if c.isdigit())
+    choices:
+      - { id: a, text: "\"123\"" }
+      - { id: b, text: "\"a1b2\"" }
+      - { id: c, text: "\"x²\"" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "isdigit is True for the superscript ², but int cannot convert it, so it raises ValueError. Checking c in \"0123456789\" accepts only the plain digits."
+  - id: level-test-3-q12
+    level: 3
+    type: review_ai
+    prompt: An AI assistant wrote this to combine two score dicts, adding the scores when a name appears in both. Approve it, or request changes and pick the main problem.
+    code: |
+      def merge_scores(a, b):
+          result = dict(a)
+          result.update(b)
+          return result
+    choices:
+      - { id: r1, text: "update replaces the first score when a name is in both, instead of adding them" }
+      - { id: r2, text: "dict(a) changes the original dict a" }
+      - { id: r3, text: "update returns None, so the function returns None" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "For a duplicated name, update keeps only the value from b, so the two scores are never added. Loop over b and set result[k] = result.get(k, 0) + v instead."

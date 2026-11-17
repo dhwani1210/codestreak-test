@@ -1,0 +1,181 @@
+id: level-test-5
+kind: level_test
+level: 5
+questions:
+  - id: level-test-5-q1
+    level: 5
+    type: tap_bug
+    prompt: The AI wrote this item search. Tap the line that makes it open to SQL injection.
+    code: |
+      def search(db, term):
+          cur = db.cursor()
+          query = f"SELECT * FROM items WHERE title LIKE '%{term}%'"
+          cur.execute(query)
+          return cur.fetchall()
+    answer: { kind: line, line: 3 }
+    explanation: "The user's term is pasted into the SQL text, so a quote in it can change the query. Keep the SQL fixed and pass the value as a parameter, with execute(\"... LIKE ?\", (f\"%{term}%\",))."
+  - id: level-test-5-q2
+    level: 5
+    type: pick_fix
+    prompt: The AI lets users pick a function by name, but eval lets them run anything. Which fix is safe and still works?
+    code: |
+      def run(op, x):
+          return eval(op + "(x)")
+    choices:
+      - { id: a, text: "OPS = {\"abs\": abs, \"len\": len}; return OPS[op](x)" }
+      - { id: b, text: "return eval(op.strip() + \"(x)\")" }
+      - { id: c, text: "return exec(op + \"(x)\")" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "A dict of allowed functions only ever runs functions you listed; an unknown name just raises KeyError. strip does not stop eval running arbitrary text, and exec is just as dangerous."
+  - id: level-test-5-q3
+    level: 5
+    type: review_ai
+    prompt: An AI assistant wrote this archive helper for a web tool. Approve it, or request changes and pick the main problem.
+    code: |
+      import subprocess
+
+      def archive(folder):
+          subprocess.run(f"tar czf out.tgz {folder}", shell=True)
+    choices:
+      - { id: r1, text: "shell=True with a user-controlled folder allows command injection; pass the arguments as a list instead" }
+      - { id: r2, text: "subprocess.run cannot run tar" }
+      - { id: r3, text: "The output file should be written by Python, not tar" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "A folder value like \"x; rm -rf ~\" would be run by the shell as a second command. subprocess.run([\"tar\", \"czf\", \"out.tgz\", folder]) passes it as a single argument."
+  - id: level-test-5-q4
+    level: 5
+    type: predict_output
+    prompt: What does this code print? (CS_QUIZ_NOT_SET is not defined in the environment.)
+    code: |
+      import os
+
+      key = os.environ.get("CS_QUIZ_NOT_SET", "dev-key")
+      print(key, os.environ.get("CS_QUIZ_NOT_SET"))
+    choices:
+      - { id: a, text: "dev-key None" }
+      - { id: b, text: "dev-key dev-key" }
+      - { id: c, text: "It raises a KeyError" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "get returns the fallback only for that one call and returns None with no fallback. A built-in fallback like dev-key is risky for secrets, because a missing setting then goes unnoticed in production."
+  - id: level-test-5-q5
+    level: 5
+    type: breaking_input
+    prompt: Which name makes this function raise ValueError (the path check rejects it)?
+    code: |
+      from pathlib import Path
+
+      BASE = Path("/srv/files")
+
+      def safe_path(name):
+          p = (BASE / name).resolve()
+          if BASE not in p.parents:
+              raise ValueError("outside")
+          return p
+    choices:
+      - { id: a, text: "\"report.txt\"" }
+      - { id: b, text: "\"docs/a.txt\"" }
+      - { id: c, text: "\"sub/../../x.txt\"" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "resolve collapses the .. parts, so sub/../../x.txt ends up at /srv/x.txt, outside BASE, and the check rejects it. The other two names stay inside /srv/files."
+  - id: level-test-5-q6
+    level: 5
+    type: review_ai
+    prompt: An AI assistant wrote this to download a report. Approve it, or request changes and pick the main problem.
+    code: |
+      import requests
+
+      def fetch_report(url):
+          return requests.get(url, verify=False).text
+    choices:
+      - { id: r1, text: "verify=False turns off certificate checking, so the connection can be intercepted" }
+      - { id: r2, text: "requests.get does not accept a verify argument" }
+      - { id: r3, text: "Responses have no text attribute" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "Without certificate verification, anyone on the network path can pose as the server and read or alter the data. Remove verify=False; if a private certificate is needed, point verify at its file."
+  - id: level-test-5-q7
+    level: 5
+    type: tap_bug
+    prompt: The AI wrote this config helper. Tap the line that hard-codes a secret.
+    code: |
+      import os
+
+      def get_db_url():
+          url = os.environ.get("DB_URL")
+          if url is None:
+              url = "postgres://admin:hunter2@prod-db/main"
+          return url
+    answer: { kind: line, line: 6 }
+    explanation: "A password in the source ends up in version control and in every copy of the code. Fail loudly when DB_URL is missing instead of falling back to a real credential."
+  - id: level-test-5-q8
+    level: 5
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      seen = set()
+      dups = []
+      for x in [3, 1, 3, 2, 1, 3]:
+          if x in seen and x not in dups:
+              dups.append(x)
+          seen.add(x)
+      print(dups)
+    choices:
+      - { id: a, text: "[3, 1, 3]" }
+      - { id: b, text: "[3, 1]" }
+      - { id: c, text: "[1, 3]" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "A value is added to dups the first time it is seen a second time: 3 at index 2, then 1 at index 4. The later 3 is skipped because it is already in dups."
+  - id: level-test-5-q9
+    level: 5
+    type: pick_fix
+    prompt: b holds a million ids and this is slow. Which rewrite is faster and returns exactly the same result?
+    code: |
+      def common(a, b):
+          return [x for x in a if x in b]
+    choices:
+      - { id: a, text: "bs = set(b); return [x for x in a if x in bs]" }
+      - { id: b, text: "return [x for x in a if b.count(x) > 0]" }
+      - { id: c, text: "return list(set(a) & set(b))" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "A set lookup takes constant time, while `in` on a list scans every item, and the new code keeps the order and repeats of a. count also scans the whole list, and the set intersection loses order and duplicates."
+  - id: level-test-5-q10
+    level: 5
+    type: review_ai
+    prompt: An AI assistant wrote this to read a text file into a list of lines. Approve it, or request changes and pick the main problem.
+    code: |
+      def read_lines(path):
+          with open(path, encoding="utf-8") as f:
+              return [line.rstrip("\n") for line in f]
+    choices:
+      - { id: r1, text: "The file is never closed" }
+      - { id: r2, text: "encoding is not a valid argument of open" }
+      - { id: r3, text: "A for loop over a file cannot be used in a comprehension" }
+    answer: { kind: review, verdict: approve }
+    explanation: "The with block closes the file even if an error occurs, encoding is a valid argument, and iterating over a file inside a comprehension is normal. It is short and readable."
+  - id: level-test-5-q11
+    level: 5
+    type: review_ai
+    prompt: An AI assistant wrote this to let users edit their profile from submitted form data. Approve it, or request changes and pick the main problem.
+    code: |
+      def update_profile(user, data):
+          for key, value in data.items():
+              setattr(user, key, value)
+    choices:
+      - { id: r1, text: "It lets the caller set any attribute, such as is_admin; only a fixed list of fields should be allowed" }
+      - { id: r2, text: "setattr cannot be used with a loop" }
+      - { id: r3, text: "It should return the user" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "A visitor can add an is_admin field to the form and the code will happily set it. Loop over an allowlist such as (\"name\", \"email\") and copy only those keys."
+  - id: level-test-5-q12
+    level: 5
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      import shlex
+
+      print(shlex.split("ls -l 'my docs'"))
+    choices:
+      - { id: a, text: "['ls', '-l', \"'my\", \"docs'\"]" }
+      - { id: b, text: "['ls', '-l', 'my docs']" }
+      - { id: c, text: "['ls -l my docs']" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "shlex.split splits like a shell would, keeping the quoted my docs together as one argument. Passing such a list to subprocess.run avoids the shell, so user text cannot add commands."
