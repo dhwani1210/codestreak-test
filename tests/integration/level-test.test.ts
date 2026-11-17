@@ -58,7 +58,7 @@ describe("level tests", () => {
     expect((await getLearningPath(db, u, NOW)).levelTestLevel).toBe(2);
     await expect(startSession(db, u, "level_test", { level: 3 }, NOW)).rejects.toThrow("not_available");
     await expect(startSession(db, u, "level_test", { level: 1 }, NOW)).rejects.toThrow("not_available");
-    await expect(startSession(db, u, "level_test", {}, NOW)).rejects.toThrow("not_available");
+    await expect(startSession(db, u, "level_test", {}, NOW)).rejects.toThrow("invalid_level");
 
     const s = await startSession(db, u, "level_test", { level: 2 }, NOW);
     expect(s.kind).toBe("level_test");
@@ -70,12 +70,59 @@ describe("level tests", () => {
       .eq("pool", "level_test")
       .eq("level_number", 2)
       .order("position");
-    expect(s.questions.map((q) => q.id)).toEqual(pool!.map((q) => q.id));
+    expect(s.questions.map((q) => q.id).sort()).toEqual(pool!.map((q) => q.id).sort());
     const json = JSON.stringify(s);
     expect(json).not.toContain('"explanation"');
     expect(json).not.toContain('"answer"');
-    expect((await startSession(db, u, "level_test", { level: 2 }, NOW)).sessionId).toBe(s.sessionId);
+    const again = await startSession(db, u, "level_test", { level: 2 }, NOW);
+    expect(again.sessionId).toBe(s.sessionId);
+    // Resume shows the same questions with the same choice order.
+    expect(again.questions).toEqual(s.questions);
   });
+
+  it("samples the pool per session and shuffles choice order without changing choice ids", async () => {
+    const u = await placedUser();
+    const { data: pool } = await db
+      .from("questions")
+      .select("id, choices")
+      .eq("pool", "level_test")
+      .eq("level_number", 2);
+    const s = await startSession(db, u, "level_test", { level: 2 }, NOW);
+    expect(s.questions).toHaveLength(Math.min(8, pool!.length));
+    const byId = new Map(pool!.map((q) => [q.id as string, q]));
+    for (const q of s.questions) {
+      const stored = byId.get(q.id)!.choices as { id: string }[] | null;
+      if (!stored) continue;
+      expect((q.choices ?? []).map((c) => c.id).sort()).toEqual(stored.map((c) => c.id).sort());
+    }
+    // Grading is by choice id, so a correct answer passes regardless of display order.
+    await answerAll(u, s);
+    expect(await finishSession(db, u, s.sessionId, NOW)).toMatchObject({ passed: true });
+  }, 60000);
+
+  it("requires a level for level tests and a placed learner", async () => {
+    const id = (await createTestUser()).id;
+    users.push(id);
+    await expect(startSession(db, id, "level_test", { level: 2 }, NOW)).rejects.toThrow("not_placed");
+    await expect(startSession(db, id, "practice", {}, NOW)).rejects.toThrow("not_placed");
+    await expect(startSession(db, id, "mistakes", {}, NOW)).rejects.toThrow("not_placed");
+  });
+
+  it("a passed level test is today's streak credit: doneToday, level_unlocked, freeze shown", async () => {
+    const u = await placedUser();
+    // Missed 12-04, one freeze held: finishing today spends it.
+    await db
+      .from("profiles")
+      .update({ current_streak: 3, longest_streak: 3, last_completed_date: "2026-12-03", streak_freezes: 1 })
+      .eq("id", u);
+    expect((await getLearningPath(db, u, NOW)).doneToday).toBe(false);
+    const s = await startSession(db, u, "level_test", { level: 2 }, NOW);
+    await answerAll(u, s);
+    const sum = await finishSession(db, u, s.sessionId, NOW);
+    expect(sum.celebrations).toContain("level_unlocked");
+    expect(sum.streak).toMatchObject({ current: 4, increased: true, freezesUsed: 1 });
+    expect((await getLearningPath(db, u, NOW)).doneToday).toBe(true);
+  }, 60000);
 
   it("8/8 passes: unlocks the level, 80 XP, counts for the streak", async () => {
     const u = await placedUser();
@@ -128,7 +175,7 @@ describe("level tests", () => {
     const p = await profile(u);
     expect(p.xp_total).toBe(0);
     expect(p.unlocked_level).toBe(2);
-  });
+  }, 60000);
 
   it("fail (0 XP), then first pass earns 80, then a second pass earns 0", async () => {
     const u = await placedUser();

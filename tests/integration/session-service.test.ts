@@ -50,9 +50,9 @@ describe("placement sessions", () => {
     await deleteTestUser(b);
   });
 
-  it("practice and mistakes are not offered yet", async () => {
-    await expect(startSession(db, a, "practice", {}, NOW)).rejects.toThrow("not_available");
-    await expect(startSession(db, a, "mistakes", {}, NOW)).rejects.toThrow("not_available");
+  it("practice and mistakes need a placed learner", async () => {
+    await expect(startSession(db, a, "practice", {}, NOW)).rejects.toThrow("not_placed");
+    await expect(startSession(db, a, "mistakes", {}, NOW)).rejects.toThrow("not_placed");
   });
 
   it("placement: 8 public questions, resumes, no keys leak", async () => {
@@ -124,6 +124,17 @@ describe("placement sessions", () => {
     expect(p.unlocked_level).toBe(1);
     expect(p.placed_at).not.toBeNull();
     await expect(startSession(db, b, "placement", {}, NOW)).rejects.toThrow("not_available");
+  });
+
+  it("placing never lowers an already higher unlocked level", async () => {
+    const c = await createTestUser();
+    try {
+      await db.from("profiles").update({ unlocked_level: 3 }).eq("id", c.id);
+      await skipPlacement(db, c.id, NOW);
+      expect((await profile(c.id)).unlocked_level).toBe(3);
+    } finally {
+      await deleteTestUser(c.id);
+    }
   });
 
   it("rejects answers for foreign sessions", async () => {

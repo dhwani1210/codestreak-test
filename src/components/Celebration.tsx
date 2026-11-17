@@ -5,6 +5,7 @@ import type { CourseStats } from "@/server/lesson-service";
 const BANNERS: Record<Exclude<Celebration, "course_complete">, string> = {
   unit_complete: "Unit complete!",
   level_complete: "Level complete!",
+  level_unlocked: "Level unlocked!",
   streak_7: "7-day streak!",
   streak_30: "30-day streak!",
   streak_100: "100-day streak!",
@@ -12,7 +13,14 @@ const BANNERS: Record<Exclude<Celebration, "course_complete">, string> = {
 };
 
 /** One banner per celebration; the course-complete one has its own full screen. */
-export function CelebrationBanners({ celebrations }: { celebrations: Celebration[] }) {
+export function CelebrationBanners({
+  celebrations,
+  unlockedLevel,
+}: {
+  celebrations: Celebration[];
+  /** When given, the level_unlocked banner reads "Level N unlocked!". */
+  unlockedLevel?: number;
+}) {
   const items = celebrations.filter(
     (c): c is Exclude<Celebration, "course_complete"> => c !== "course_complete",
   );
@@ -22,7 +30,9 @@ export function CelebrationBanners({ celebrations }: { celebrations: Celebration
       {items.map((c) => (
         <li key={c} className="celebration">
           <span aria-hidden="true">🎉 </span>
-          {BANNERS[c]}
+          {c === "level_unlocked" && unlockedLevel !== undefined
+            ? `Level ${unlockedLevel} unlocked!`
+            : BANNERS[c]}
         </li>
       ))}
     </ul>

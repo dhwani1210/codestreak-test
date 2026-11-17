@@ -1,6 +1,7 @@
 export type Celebration =
   | "unit_complete"
   | "level_complete"
+  | "level_unlocked"
   | "streak_7"
   | "streak_30"
   | "streak_100"
@@ -16,6 +17,8 @@ const MILESTONES: { at: number; celebration: Celebration }[] = [
 export type CelebrationInput = {
   unitCompleted: boolean;
   levelCompleted: boolean;
+  /** A level test pass that newly unlocked a level. */
+  levelUnlocked?: boolean;
   streakBefore: number;
   streakAfter: number;
   freezeEarned: boolean;
@@ -27,6 +30,7 @@ export function celebrationsFor(input: CelebrationInput): Celebration[] {
   const out: Celebration[] = [];
   if (input.unitCompleted) out.push("unit_complete");
   if (input.levelCompleted) out.push("level_complete");
+  if (input.levelUnlocked) out.push("level_unlocked");
   for (const m of MILESTONES) {
     if (input.streakBefore < m.at && m.at <= input.streakAfter) out.push(m.celebration);
   }

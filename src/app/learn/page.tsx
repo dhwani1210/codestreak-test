@@ -58,10 +58,20 @@ async function Body() {
       {path.levelTestLevel !== null && (
         <section className="card" aria-labelledby="level-test-h">
           <h2 id="level-test-h">Level {path.levelTestLevel} test — skip ahead</h2>
-          <p className="auth-note">Pass with {passMark(8)} of 8 to unlock Level {path.levelTestLevel}.</p>
+          {path.levelTestQuestionCount !== null && (
+            <p className="auth-note">
+              Pass with {passMark(path.levelTestQuestionCount)} of {path.levelTestQuestionCount} to
+              unlock Level {path.levelTestLevel}.
+            </p>
+          )}
           <Link href={`/level-test/${path.levelTestLevel}`} className="auth-btn btn-link">
             Take the test
           </Link>
+        </section>
+      )}
+      {path.practiceDoneToday && (
+        <section className="card" aria-labelledby="practice-done-h">
+          <h2 id="practice-done-h">Practice done for today ✓</h2>
         </section>
       )}
       {path.practiceAvailable && (

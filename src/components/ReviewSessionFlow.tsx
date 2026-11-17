@@ -46,6 +46,11 @@ function ReviewResult({ summary, heading }: { summary: SessionSummary; heading: 
           Streak: {summary.streak.current} {summary.streak.current === 1 ? "day" : "days"}
         </p>
       )}
+      {summary.streak && summary.streak.freezesUsed > 0 && (
+        <p>
+          <span aria-hidden="true">🧊 </span>A streak freeze saved your streak
+        </p>
+      )}
       <Link href="/learn" className="auth-btn btn-link">
         Back to path
       </Link>

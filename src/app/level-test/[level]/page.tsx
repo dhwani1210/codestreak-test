@@ -12,7 +12,7 @@ async function Body({ params }: { params: Promise<{ level: string }> }) {
   const user = await requireUser();
   const path = await getLearningPath(createAdminSupabase(), user.id, new Date());
   if (!path.placed || path.levelTestLevel !== level) redirect("/learn");
-  return <LevelTestFlow level={level} />;
+  return <LevelTestFlow level={level} total={path.levelTestQuestionCount ?? 0} />;
 }
 
 export default function LevelTestPage({ params }: { params: Promise<{ level: string }> }) {

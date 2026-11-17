@@ -23,6 +23,11 @@ export function LessonSummary({ summary }: { summary: Summary }) {
         🔥 Streak: {summary.streak.current} {summary.streak.current === 1 ? "day" : "days"}
         {summary.streak.increased ? " (extended today)" : ""}
       </p>
+      {summary.streak.freezesUsed > 0 && (
+        <p>
+          <span aria-hidden="true">🧊 </span>A streak freeze saved your streak
+        </p>
+      )}
       <Link href="/learn" className="auth-btn btn-link">
         Back to path
       </Link>

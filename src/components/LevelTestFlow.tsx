@@ -12,13 +12,11 @@ import { CelebrationBanners, CourseComplete } from "@/components/Celebration";
 import { passMark } from "@/rules/xp";
 import { SessionPlayer } from "@/components/SessionPlayer";
 
-export const LEVEL_TEST_QUESTIONS = 8;
-
 function LevelTestResult({ summary, level }: { summary: SessionSummary; level: number }) {
   if (summary.courseStats) {
     return (
       <>
-        <CelebrationBanners celebrations={summary.celebrations} />
+        <CelebrationBanners celebrations={summary.celebrations} unlockedLevel={level} />
         <CourseComplete stats={summary.courseStats} />
       </>
     );
@@ -26,7 +24,7 @@ function LevelTestResult({ summary, level }: { summary: SessionSummary; level: n
   return (
     <section className="summary" aria-labelledby="level-test-result-h">
       <h1 id="level-test-result-h">{summary.passed ? "Passed" : "Not passed"}</h1>
-      <CelebrationBanners celebrations={summary.celebrations} />
+      <CelebrationBanners celebrations={summary.celebrations} unlockedLevel={level} />
       <p className="summary-score">
         Score: {summary.correctCount} / {summary.total}
       </p>
@@ -34,6 +32,11 @@ function LevelTestResult({ summary, level }: { summary: SessionSummary; level: n
       {summary.streak && (
         <p>
           Streak: {summary.streak.current} {summary.streak.current === 1 ? "day" : "days"}
+        </p>
+      )}
+      {summary.streak && summary.streak.freezesUsed > 0 && (
+        <p>
+          <span aria-hidden="true">🧊 </span>A streak freeze saved your streak
         </p>
       )}
       <p className="auth-note">
@@ -48,7 +51,7 @@ function LevelTestResult({ summary, level }: { summary: SessionSummary; level: n
   );
 }
 
-export function LevelTestFlow({ level }: { level: number }) {
+export function LevelTestFlow({ level, total }: { level: number; total: number }) {
   const [session, setSession] = useState<SessionView | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
@@ -83,8 +86,8 @@ export function LevelTestFlow({ level }: { level: number }) {
   return (
     <section className="card" aria-labelledby="level-test-h">
       <h1 id="level-test-h">
-        Level {level} test — {LEVEL_TEST_QUESTIONS} questions, pass with {passMark(LEVEL_TEST_QUESTIONS)} of{" "}
-        {LEVEL_TEST_QUESTIONS} to unlock Level {level}
+        Level {level} test — {total} questions, pass with {passMark(total)} of {total} to unlock Level{" "}
+        {level}
       </h1>
       <div className="player-actions">
         <button type="button" className="auth-btn" disabled={pending} onClick={start}>

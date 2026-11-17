@@ -33,6 +33,9 @@ export function scoreLesson(results: boolean[]): number {
 
 const LEVEL_TEST_PASS_RATIO = 0.8;
 
+/** A level test asks at most this many questions, sampled from the level's pool. */
+export const LEVEL_TEST_MAX_QUESTIONS = 8;
+
 /** Correct answers needed to pass a level test of `total` questions (80%, rounded up). */
 export function passMark(total: number): number {
   return Math.ceil(total * LEVEL_TEST_PASS_RATIO);

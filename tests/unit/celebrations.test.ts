@@ -25,6 +25,10 @@ describe("celebrationsFor", () => {
   it("does not fire when the streak reset", () => {
     expect(celebrationsFor({ ...base, streakBefore: 10, streakAfter: 1 })).toEqual([]);
   });
+  it("fires level_unlocked when a level test unlocked a level", () => {
+    expect(celebrationsFor({ ...base, levelUnlocked: true })).toEqual(["level_unlocked"]);
+    expect(celebrationsFor({ ...base, levelUnlocked: false })).toEqual([]);
+  });
   it("combines unit, level, freeze and course", () => {
     expect(
       celebrationsFor({

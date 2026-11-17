@@ -16,6 +16,8 @@ const username2 = `e2e_${Math.random().toString(36).slice(2, 8)}`;
 type Q = {
   id: string;
   type: string;
+  prompt: string;
+  code: string;
   choices?: { id: string; text: string }[];
   answer: { kind: string; choiceId?: string; line?: number; verdict?: string; reasonId?: string };
 };
@@ -23,6 +25,9 @@ type Q = {
 const levelTest = parse(readFileSync("content/python/level-tests/level-2.yaml", "utf8")) as {
   questions: Q[];
 };
+
+/** Whitespace and digits (line numbers) removed, so rendered code compares with the source. */
+const norm = (t: string) => t.replace(/[\s\d]/g, "");
 
 async function selectAnswer(page: Page, q: Q) {
   const a = q.answer;
@@ -74,7 +79,13 @@ test("learner skips ahead by passing the Level 2 test", async ({ page }) => {
 
   for (let i = 0; i < levelTest.questions.length; i++) {
     await expect(page.getByText(`Question ${i + 1} of 8`)).toBeVisible();
-    await selectAnswer(page, levelTest.questions[i]);
+    // Level tests sample and shuffle each session: find the shown question by prompt + code.
+    const shownCode = norm(await page.getByTestId("code-box").innerText());
+    const current = levelTest.questions.find(
+      (q) => norm(q.code) === shownCode,
+    ) as Q | undefined;
+    expect(current, "the shown question is one of the level's pool").toBeDefined();
+    await selectAnswer(page, current!);
     await page.getByRole("button", { name: "Check" }).click();
     await expect(page.getByRole("status")).toContainText(/Correct|Not quite|Incorrect/);
     await page.getByRole("button", { name: i === 7 ? "Finish" : "Continue" }).click();

@@ -94,6 +94,16 @@ describe("practice and mistakes review", () => {
     expect(json).not.toContain('"explanation"');
     expect(json).not.toContain('"answer"');
     expect((await startSession(db, u, "mistakes", {}, NOW)).sessionId).toBe(s.sessionId);
+    // A level is only for level tests; passing one must not open a second session.
+    await expect(startSession(db, u, "mistakes", { level: 3 }, NOW)).rejects.toThrow("invalid_level");
+    await expect(startSession(db, u, "practice", { level: 3 }, NOW)).rejects.toThrow("invalid_level");
+    expect((await startSession(db, u, "mistakes", {}, NOW)).sessionId).toBe(s.sessionId);
+    const { count } = await db
+      .from("review_sessions")
+      .select("*", { count: "exact", head: true })
+      .eq("user_id", u)
+      .eq("kind", "mistakes");
+    expect(count).toBe(1);
 
     await answerAll(u, s);
     const sum = await finishSession(db, u, s.sessionId, NOW);
@@ -161,6 +171,43 @@ describe("practice and mistakes review", () => {
     expect((await profile(u)).xp_total).toBe(xpBefore + 10);
     expect((await getLearningPath(db, u, NOW)).mistakesCount).toBe(1);
   }, 60000);
+
+  it("practice is offered once per local day", async () => {
+    const u = await doneUser();
+    const s = await startSession(db, u, "practice", {}, NOW);
+    await answerAll(u, s);
+    await finishSession(db, u, s.sessionId, NOW);
+    const path = await getLearningPath(db, u, NOW);
+    expect(path).toMatchObject({ practiceAvailable: false, practiceDoneToday: true });
+    await expect(startSession(db, u, "practice", {}, NOW)).rejects.toThrow("not_available");
+
+    const tomorrow = new Date(NOW.getTime() + 24 * 3600 * 1000);
+    expect(await getLearningPath(db, u, tomorrow)).toMatchObject({
+      practiceAvailable: true,
+      practiceDoneToday: false,
+    });
+    const next = await startSession(db, u, "practice", {}, tomorrow);
+    expect(next.sessionId).not.toBe(s.sessionId);
+  }, 60000);
+
+  it("an open session whose question was removed by a sync is replaced", async () => {
+    const u = await placedUser();
+    const lesson = await startLesson(db, u, "l1-u1-lesson1");
+    const q = lesson.questions[0];
+    await submitAnswer(db, u, lesson.attemptId!, q.id, wrong(await key(q.id)));
+    // Simulate a sync that removed a question: an open session pointing at a missing id.
+    const ins = await db
+      .from("review_sessions")
+      .insert({ user_id: u, kind: "mistakes", question_ids: [q.id, "removed-question-id"] })
+      .select("id")
+      .single();
+    expect(ins.error).toBeNull();
+    const s = await startSession(db, u, "mistakes", {}, NOW);
+    expect(s.sessionId).not.toBe(ins.data!.id);
+    expect(s.questions.map((x) => x.id)).toEqual([q.id]);
+    const { data: gone } = await db.from("review_sessions").select("id").eq("id", ins.data!.id);
+    expect(gone).toHaveLength(0);
+  });
 
   it("practice starts with outstanding mistakes the learner can see, never unseen ones", async () => {
     const u = await doneUser();

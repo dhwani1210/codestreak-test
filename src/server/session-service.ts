@@ -1,16 +1,18 @@
+import { createHash } from "node:crypto";
 import type { PublicQuestion } from "@/content/schema";
 import { toLocalDate } from "@/rules/dates";
 import { isCorrect } from "@/rules/check";
 import { recommendLevel } from "@/rules/placement";
 import { applyCompletion } from "@/rules/streak";
 import { celebrationsFor, type Celebration } from "@/rules/celebrations";
-import { passMark, scoreLevelTest, scorePractice } from "@/rules/xp";
-import type { Answer, AnswerKey } from "@/rules/types";
+import { LEVEL_TEST_MAX_QUESTIONS, passMark, scoreLevelTest, scorePractice } from "@/rules/xp";
+import { ANSWER_KIND, type Answer, type AnswerKey } from "@/rules/types";
 import {
   getProfile,
   computeUserPath,
   loadCourseOrder,
   must,
+  practiceCompletedOn,
   recordMistake,
   streakState,
   toPublicQuestion,
@@ -85,7 +87,7 @@ type Strategy = {
   countsForStreak: boolean;
   recordsMistakes: boolean;
   clearsMistakes: boolean;
-  assertOffered(db: Db, userId: string, opts: { level?: number }): Promise<void>;
+  assertOffered(db: Db, userId: string, opts: { level?: number }, now: Date): Promise<void>;
   pickQuestions(db: Db, userId: string, opts: { level?: number }): Promise<string[]>;
   evaluate(db: Db, userId: string, input: EvalInput): Promise<Outcome>;
 };
@@ -175,7 +177,8 @@ const levelTest: Strategy = {
         .returns<{ id: string }[]>(),
     );
     if (rows.length === 0) throw new Error("not_available");
-    return rows.map((r) => r.id);
+    // A fresh random sample per session, so a retake is not a memorised one.
+    return shuffle(rows.map((r) => r.id)).slice(0, LEVEL_TEST_MAX_QUESTIONS);
   },
   async evaluate(db, userId, { session, correct }) {
     const results = session.question_ids.map((id) => correct.get(id) === true);
@@ -268,9 +271,13 @@ const practice: Strategy = {
   countsForStreak: true,
   recordsMistakes: true,
   clearsMistakes: true,
-  async assertOffered(db, userId) {
-    const { computed } = await computeUserPath(db, userId);
+  async assertOffered(db, userId, _opts, now) {
+    const { computed, profile } = await computeUserPath(db, userId);
     if (!computed.practiceAvailable) throw new Error("not_available");
+    // Practice is a daily session: once per local day.
+    if (await practiceCompletedOn(db, userId, toLocalDate(now, profile.time_zone))) {
+      throw new Error("not_available");
+    }
   },
   async pickQuestions(db, userId) {
     const visible = await visibleQuestionIds(db, userId);
@@ -335,7 +342,33 @@ async function findOpen(db: Db, userId: string, kind: SessionKind, level: number
   return must(await q.maybeSingle<SessionRow>());
 }
 
-async function loadSessionQuestions(db: Db, ids: string[]): Promise<PublicQuestion[]> {
+/** Deterministic per (session, question): the same order on every resume. */
+function seededShuffle<T>(items: T[], seed: string): T[] {
+  const digest = createHash("sha256").update(seed).digest();
+  let state = digest.readUInt32BE(0);
+  const next = () => {
+    // mulberry32
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const SHUFFLED_KINDS: SessionKind[] = ["level_test", "placement"];
+
+async function loadSessionQuestions(
+  db: Db,
+  session: Pick<SessionRow, "id" | "kind" | "question_ids">,
+): Promise<PublicQuestion[]> {
+  const ids = session.question_ids;
   const rows = must(
     await db
       .from("questions")
@@ -344,7 +377,14 @@ async function loadSessionQuestions(db: Db, ids: string[]): Promise<PublicQuesti
       .returns<QuestionRow[]>(),
   );
   const byId = new Map(rows.map((r) => [r.id, r]));
-  return ids.map((id) => toPublicQuestion(byId.get(id)!));
+  return ids.map((id) => {
+    const q = toPublicQuestion(byId.get(id)!);
+    // Choice ids are unchanged, so grading is unaffected by the display order.
+    if (q.choices && SHUFFLED_KINDS.includes(session.kind) && ANSWER_KIND[q.type] === "choice") {
+      q.choices = seededShuffle(q.choices, `${session.id}:${q.id}`);
+    }
+    return q;
+  });
 }
 
 async function loadAnswered(db: Db, sessionId: string) {
@@ -370,19 +410,54 @@ async function ownedSession(db: Db, userId: string, sessionId: string): Promise<
   return row;
 }
 
+/**
+ * An open session can outlive a question removed by a content sync. Drop it (or, when it already
+ * has answers, close it with 0 XP) so the learner starts a fresh one. Returns true when discarded.
+ */
+async function discardIfStale(db: Db, session: SessionRow, now: Date): Promise<boolean> {
+  const rows = must(
+    await db.from("questions").select("id").in("id", session.question_ids),
+  );
+  if (rows.length === session.question_ids.length) return false;
+  const answers = must(
+    await db.from("review_answers").select("question_id").eq("session_id", session.id).limit(1),
+  );
+  const res =
+    answers.length === 0
+      ? await db.from("review_sessions").delete().eq("id", session.id).is("completed_at", null)
+      : await db
+          .from("review_sessions")
+          .update({ completed_at: now.toISOString(), xp_earned: 0 })
+          .eq("id", session.id)
+          .is("completed_at", null);
+  if (res.error) throw new Error(res.error.message);
+  return true;
+}
+
 export async function startSession(
   db: Db,
   userId: string,
   kind: SessionKind,
   opts: { level?: number },
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept for the kinds added later
-  _now: Date,
+  now: Date,
 ): Promise<SessionView> {
   const strategy = strategyFor(kind);
-  await strategy.assertOffered(db, userId, opts);
-  const level = opts.level ?? null;
+  // Only a level test is tied to a level. Anywhere else a level would let one learner hold many
+  // open sessions at once (the one-open index is per level) and farm XP from the same mistakes.
+  if (kind === "level_test") {
+    if (opts.level === undefined) throw new Error("invalid_level");
+  } else if (opts.level !== undefined) {
+    throw new Error("invalid_level");
+  }
+  if (kind !== "placement") {
+    const profile = await getProfile(db, userId);
+    if (!profile.placed_at) throw new Error("not_placed");
+  }
+  await strategy.assertOffered(db, userId, opts, now);
+  const level = kind === "level_test" ? (opts.level ?? null) : null;
 
-  let session = await findOpen(db, userId, kind, level);
+  let session: SessionRow | null = await findOpen(db, userId, kind, level);
+  if (session && (await discardIfStale(db, session, now))) session = null;
   if (!session) {
     const questionIds = await strategy.pickQuestions(db, userId, opts);
     const ins = await db
@@ -404,7 +479,7 @@ export async function startSession(
     sessionId: session.id,
     kind,
     level,
-    questions: await loadSessionQuestions(db, session.question_ids),
+    questions: await loadSessionQuestions(db, session),
     answered: await loadAnswered(db, session.id),
   };
 }
@@ -581,6 +656,8 @@ export async function finishSession(
       celebrations: celebrationsFor({
         unitCompleted: false,
         levelCompleted: false,
+        levelUnlocked:
+          outcome.unlockLevel !== null && profile.unlocked_level < outcome.unlockLevel,
         streakBefore: before.current,
         streakAfter: result.increased ? state.current : before.current,
         freezeEarned: result.freezeEarned,
@@ -593,10 +670,11 @@ export async function finishSession(
 
 async function setPlaced(db: Db, userId: string, level: number, now: Date): Promise<void> {
   // The `placed_at is null` guard makes concurrent calls safe: only one wins.
+  const current = (await getProfile(db, userId)).unlocked_level;
   const rows = must(
     await db
       .from("profiles")
-      .update({ unlocked_level: level, placed_at: now.toISOString() })
+      .update({ unlocked_level: Math.max(current, level), placed_at: now.toISOString() })
       .eq("id", userId)
       .is("placed_at", null)
       .select("id"),

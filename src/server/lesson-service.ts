@@ -3,7 +3,7 @@ import type { PublicQuestion } from "@/content/schema";
 import { toLocalDate } from "@/rules/dates";
 import { isCorrect } from "@/rules/check";
 import { applyCompletion, displayStreak, type StreakState } from "@/rules/streak";
-import { scoreLesson } from "@/rules/xp";
+import { LEVEL_TEST_MAX_QUESTIONS, scoreLesson } from "@/rules/xp";
 import type { Answer, AnswerKey } from "@/rules/types";
 
 import { computePath, type LessonStatus } from "@/rules/path";
@@ -26,11 +26,15 @@ export type PathView = {
   streak: number;
   xpTotal: number;
   levelTestLevel: number | null;
+  /** Questions the next level test will ask (pool size, capped); null when no test is on offer. */
+  levelTestQuestionCount: number | null;
   courseComplete: boolean;
   freezes: number;
   mistakesCount: number;
   /** True when no available, non-completed lesson remains at or above the learner's unlocked level. */
   practiceAvailable: boolean;
+  /** Practice was already completed today (profile time zone); it is offered once per local day. */
+  practiceDoneToday: boolean;
   placed: boolean;
 };
 
@@ -57,7 +61,7 @@ export type LessonSummary = {
   correctCount: number;
   total: number;
   xpEarned: number;
-  streak: { current: number; longest: number; increased: boolean };
+  streak: { current: number; longest: number; increased: boolean; freezesUsed: number };
   celebrations: Celebration[];
   /** Present only on the one finish that completed the course. */
   courseStats: CourseStats | null;
@@ -150,11 +154,14 @@ export async function loadCourseOrder(db: Db): Promise<CourseLevel[]> {
     .filter((l) => l.units.some((u) => u.lessons.length > 0));
 }
 
-async function levelTestLevels(db: Db): Promise<Set<number>> {
+/** Level-test pool size per level. */
+async function levelTestPools(db: Db): Promise<Map<number, number>> {
   const rows = must(
     await db.from("questions").select("level_number").eq("pool", "level_test"),
   );
-  return new Set(rows.map((r) => r.level_number as number));
+  const out = new Map<number, number>();
+  for (const r of rows) out.set(r.level_number as number, (out.get(r.level_number as number) ?? 0) + 1);
+  return out;
 }
 
 /** Shared by the path view and startLesson so both use the same unlocking rules. */
@@ -168,7 +175,7 @@ export async function computeUserPath(db: Db, userId: string) {
       .eq("user_id", userId)
       .not("completed_at", "is", null)
       .then((r) => must(r)),
-    levelTestLevels(db),
+    levelTestPools(db),
     db
       .from("mistakes")
       .select("*", { count: "exact", head: true })
@@ -191,13 +198,29 @@ export async function computeUserPath(db: Db, userId: string) {
     profile.unlocked_level,
     (n) => tests.has(n),
   );
-  return { course, profile, attempts, computed, mistakes };
+  return { course, profile, attempts, computed, mistakes, tests };
+}
+
+/** Whether the learner finished a practice session on the given local date. */
+export async function practiceCompletedOn(db: Db, userId: string, localDate: string): Promise<boolean> {
+  const rows = must(
+    await db
+      .from("review_sessions")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("kind", "practice")
+      .eq("completed_local_date", localDate)
+      .limit(1),
+  );
+  return rows.length > 0;
 }
 
 export async function getLearningPath(db: Db, userId: string, now: Date): Promise<PathView> {
-  const { course, profile, attempts, computed, mistakes } = await computeUserPath(db, userId);
+  const { course, profile, computed, mistakes, tests } = await computeUserPath(db, userId);
   const today = toLocalDate(now, profile.time_zone);
-  const doneToday = attempts.some((a) => a.completed_local_date === today);
+  // Any activity that earns streak credit counts, so this follows the streak's last completed date.
+  const doneToday = profile.last_completed_date !== null && profile.last_completed_date >= today;
+  const practiceDoneToday = computed.practiceAvailable && (await practiceCompletedOn(db, userId, today));
 
   const levels = course.map((level) => ({
     number: level.number,
@@ -220,10 +243,15 @@ export async function getLearningPath(db: Db, userId: string, now: Date): Promis
     streak: displayStreak(streakState(profile), today),
     xpTotal: profile.xp_total,
     levelTestLevel: computed.levelTestLevel,
+    levelTestQuestionCount:
+      computed.levelTestLevel === null
+        ? null
+        : Math.min(LEVEL_TEST_MAX_QUESTIONS, tests.get(computed.levelTestLevel) ?? 0),
     courseComplete: computed.courseComplete,
     freezes: profile.streak_freezes,
     mistakesCount: mistakes,
-    practiceAvailable: computed.practiceAvailable,
+    practiceAvailable: computed.practiceAvailable && !practiceDoneToday,
+    practiceDoneToday,
     placed: profile.placed_at !== null,
   };
 }
@@ -446,7 +474,12 @@ async function storedSummary(
     correctCount: answers.filter((a) => a.is_correct).length,
     total,
     xpEarned: attempt.xp_earned,
-    streak: { current: profile.current_streak, longest: profile.longest_streak, increased: false },
+    streak: {
+      current: profile.current_streak,
+      longest: profile.longest_streak,
+      increased: false,
+      freezesUsed: 0,
+    },
     celebrations: [],
     courseStats: null,
   };
@@ -547,7 +580,7 @@ export async function finishLesson(
     const profile = await getProfile(db, userId);
     const today = toLocalDate(now, profile.time_zone);
     const before = streakState(profile);
-    const { state, increased, freezeEarned } = applyCompletion(before, today);
+    const { state, increased, freezeEarned, freezesUsed } = applyCompletion(before, today);
 
     const { data: claimed, error } = await db.rpc("complete_lesson_attempt", {
       p_attempt_id: attemptId,
@@ -578,7 +611,7 @@ export async function finishLesson(
       correctCount: results.filter(Boolean).length,
       total,
       xpEarned: xp,
-      streak: { current: state.current, longest: state.longest, increased },
+      streak: { current: state.current, longest: state.longest, increased, freezesUsed },
       celebrations: celebrationsFor({
         unitCompleted,
         levelCompleted,
