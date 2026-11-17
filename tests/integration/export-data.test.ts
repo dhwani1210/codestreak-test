@@ -133,9 +133,18 @@ describe("data export", () => {
       expect(data.review_sessions).toHaveLength(N);
       expect(data.review_answers).toHaveLength(N);
     } finally {
-      await db.from("review_sessions").delete().eq("user_id", a.id);
+      await db.from("review_sessions").delete().in(
+        "id",
+        sessions.map((x) => x.id),
+      );
     }
   }, 120000);
+
+  it("a nonexistent user exports profile null without throwing", async () => {
+    const data = await exportUserData(db, randomUUID());
+    expect(data.profile).toBeNull();
+    expect(data.lesson_attempts).toEqual([]);
+  });
 
   it("backup script refuses a non-dev URL: non-zero exit, no backups dir", () => {
     const cwd = mkdtempSync(path.join(tmpdir(), "backup-"));
