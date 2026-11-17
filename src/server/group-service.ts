@@ -370,3 +370,37 @@ export async function listMyGroups(
   }
   return out;
 }
+
+async function callLeave(db: Db, groupId: string, userId: string, now: Date): Promise<"left" | "deleted"> {
+  const result = must(
+    await db.rpc("leave_group", { p_group_id: groupId, p_user_id: userId, p_now: now.toISOString() }),
+  ) as string;
+  if (result === "left" || result === "deleted") return result;
+  throw new Error("not_member");
+}
+
+/** Leaves the group (ownership passes on / empty group is deleted atomically). Throws not_member. */
+export async function leaveGroup(
+  db: Db,
+  userId: string,
+  groupId: string,
+  now: Date,
+): Promise<{ result: "left" | "deleted" }> {
+  return { result: await callLeave(db, groupId, userId, now) };
+}
+
+/** Owner removes another active member. Throws use_leave (self), not_owner or not_member. */
+export async function removeMember(
+  db: Db,
+  ownerId: string,
+  groupId: string,
+  memberId: string,
+  now: Date,
+): Promise<void> {
+  const group = must(
+    await db.from("groups").select("owner_id").eq("id", groupId).maybeSingle<{ owner_id: string | null }>(),
+  );
+  if (!group || group.owner_id !== ownerId) throw new Error("not_owner");
+  if (memberId === ownerId) throw new Error("use_leave");
+  await callLeave(db, groupId, memberId, now);
+}

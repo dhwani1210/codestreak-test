@@ -7,6 +7,7 @@ import { getGroupView } from "@/server/group-service";
 import { CopyCode } from "@/components/CopyCode";
 import { GroupRoster } from "@/components/GroupRoster";
 import { Leaderboard } from "@/components/Leaderboard";
+import { GroupManage } from "@/components/GroupManage";
 import { JoinGroupForm } from "@/components/GroupForms";
 
 async function Body({ params }: { params: Promise<{ groupId: string }> }) {
@@ -53,6 +54,12 @@ async function Body({ params }: { params: Promise<{ groupId: string }> }) {
       </section>
       <GroupRoster today={view.today} />
       <Leaderboard rows={view.leaderboard} />
+      <GroupManage
+        groupId={view.id}
+        isOwner={view.isOwner}
+        currentUserId={user.id}
+        members={view.leaderboard.map((r) => ({ userId: r.userId, username: r.username }))}
+      />
     </>
   );
 }

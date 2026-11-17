@@ -1,9 +1,52 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
-import { createGroup, joinGroup } from "@/server/group-service";
+import { createGroup, joinGroup, leaveGroup, removeMember } from "@/server/group-service";
+
+export type LeaveActionResult = { ok: false; error: "invalid" | "not_member" | "failed" };
+export type RemoveActionResult =
+  | { ok: true }
+  | { ok: false; error: "invalid" | "not_owner" | "use_leave" | "not_member" | "failed" };
+
+const idSchema = z.string().uuid();
+
+/** Leaves the group and redirects to /groups; returns a result object only on failure. */
+export async function leaveGroupAction(groupId: string): Promise<LeaveActionResult> {
+  const user = await requireUser();
+  const parsed = idSchema.safeParse(groupId);
+  if (!parsed.success) return { ok: false, error: "invalid" };
+  try {
+    await leaveGroup(createAdminSupabase(), user.id, parsed.data, new Date());
+  } catch (err) {
+    if (err instanceof Error && err.message === "not_member") return { ok: false, error: "not_member" };
+    console.error("leaveGroup failed", err);
+    return { ok: false, error: "failed" };
+  }
+  redirect("/groups");
+}
+
+export async function removeMemberAction(groupId: string, memberId: string): Promise<RemoveActionResult> {
+  const user = await requireUser();
+  const g = idSchema.safeParse(groupId);
+  const m = idSchema.safeParse(memberId);
+  if (!g.success || !m.success) return { ok: false, error: "invalid" };
+  try {
+    await removeMember(createAdminSupabase(), user.id, g.data, m.data, new Date());
+    revalidatePath(`/groups/${g.data}`);
+    return { ok: true };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "";
+    if (message === "not_owner" || message === "use_leave" || message === "not_member") {
+      return { ok: false, error: message };
+    }
+    console.error("removeMember failed", err);
+    return { ok: false, error: "failed" };
+  }
+}
 
 export type GroupActionResult =
   | { ok: true; groupId: string }

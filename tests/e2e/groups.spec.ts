@@ -141,4 +141,27 @@ test("create, join and view a study group", async ({ browser }) => {
   await pageC.getByLabel("Invite code").fill("ZZZZZZZZ");
   await pageC.getByRole("button", { name: "Join group" }).click();
   await expect(pageC.getByText("That code doesn't match any group.")).toBeVisible();
+
+  // Owner A removes B (after confirming); B no longer sees the group.
+  pageA.on("dialog", (d) => void d.accept());
+  await pageA.goto(url);
+  await expect(pageA.getByRole("button", { name: `Remove ${A.username}` })).toHaveCount(0);
+  await pageA.getByRole("button", { name: `Remove ${B.username}` }).click();
+  await expect(pageA.getByRole("button", { name: `Remove ${B.username}` })).toHaveCount(0);
+  await pageB.goto(url);
+  await expect(pageB.getByRole("heading", { name: "You're not in this group" })).toBeVisible();
+
+  // C joins, then owner A leaves: ownership passes to C (Remove buttons only for owners).
+  await pageC.goto("/groups");
+  await pageC.getByLabel("Invite code").fill(code);
+  await pageC.getByRole("button", { name: "Join group" }).click();
+  await expect(pageC).toHaveURL(url);
+  await expect(pageC.getByRole("button", { name: /^Remove / })).toHaveCount(0);
+  await pageA.getByRole("button", { name: "Leave group" }).click();
+  await expect(pageA).toHaveURL(/\/groups$/);
+  await pageC.goto(url);
+  await expect(pageC.getByRole("heading", { name: "Night owls" })).toBeVisible();
+  pageC.on("dialog", (d) => void d.accept());
+  await pageC.getByRole("button", { name: "Leave group" }).click();
+  await expect(pageC).toHaveURL(/\/groups$/);
 });
