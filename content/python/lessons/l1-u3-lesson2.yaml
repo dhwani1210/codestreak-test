@@ -1,0 +1,37 @@
+id: l1-u3-lesson2
+title: Sets
+questions:
+  - id: l1-u3-lesson2-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      print(sorted({3, 1, 3, 2} & {2, 3, 4}))
+    choices:
+      - { id: a, text: "[2, 3]" }
+      - { id: b, text: "[1, 2, 3, 4]" }
+      - { id: c, text: "[3, 3, 2]" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "& keeps only items in both sets, which are 2 and 3. Sets hold each value once, and sorted turns the result into an ordered list."
+  - id: l1-u3-lesson2-q2
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      print(len(set("hello")), {} == set())
+    choices:
+      - { id: a, text: "4 True" }
+      - { id: b, text: "5 False" }
+      - { id: c, text: "4 False" }
+    answer: { kind: choice, choiceId: c }
+    explanation: '"hello" has four distinct letters because "l" repeats. {} is an empty dict, not an empty set, so it does not equal set().'
+  - id: l1-u3-lesson2-q3
+    type: pick_fix
+    prompt: The AI wants to remove duplicates but keep the first-seen order ['b', 'a', 'c']. Sets do not keep that order. Which fix is right?
+    code: |
+      items = ["b", "a", "b", "c", "a"]
+      print(list(set(items)))
+    choices:
+      - { id: a, text: "Use list(dict.fromkeys(items))" }
+      - { id: b, text: "Use sorted(set(items))" }
+      - { id: c, text: "Use set(list(items))" }
+    answer: { kind: choice, choiceId: a }
+    explanation: Dict keys are unique and keep insertion order, so dict.fromkeys drops duplicates in first-seen order. sorted gives ['a', 'b', 'c'] and set(list(items)) is still unordered.

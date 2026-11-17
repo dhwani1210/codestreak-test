@@ -18,6 +18,13 @@ levels:
           - l1-u2-lesson2
           - l1-u2-lesson3
           - l1-u2-lesson4
+      - id: l1-u3
+        title: Dicts, sets and comprehensions
+        lessons:
+          - l1-u3-lesson1
+          - l1-u3-lesson2
+          - l1-u3-lesson3
+          - l1-u3-lesson4
   - number: 2
     title: Spot the bug
     units:

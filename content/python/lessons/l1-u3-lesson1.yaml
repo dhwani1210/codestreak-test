@@ -1,0 +1,38 @@
+id: l1-u3-lesson1
+title: Dict lookups and iteration
+questions:
+  - id: l1-u3-lesson1-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      d = {"a": 1, "b": 2}
+      print(d.get("c", 0), d.get("a", 0), list(d))
+    choices:
+      - { id: a, text: "0 1 ['a', 'b']" }
+      - { id: b, text: "0 1 [1, 2]" }
+      - { id: c, text: "None 1 ['a', 'b']" }
+    answer: { kind: choice, choiceId: a }
+    explanation: get returns the default 0 for a missing key and the stored value otherwise. list(d) lists the keys, not the values.
+  - id: l1-u3-lesson1-q2
+    type: tap_bug
+    prompt: The AI wrote this to total the prices in a dict, but it raises TypeError. Tap the buggy line.
+    code: |
+      def total(prices):
+          t = 0
+          for item in prices:
+              t += item
+          return t
+    answer: { kind: line, line: 4 }
+    explanation: Looping over a dict yields its keys, which are names, not prices. It should add prices[item], or loop over prices.values().
+  - id: l1-u3-lesson1-q3
+    type: breaking_input
+    prompt: Which call makes this function raise an error?
+    code: |
+      def price(menu, item):
+          return menu[item]
+    choices:
+      - { id: a, text: "price({\"tea\": 2}, \"tea\")" }
+      - { id: b, text: "price({\"tea\": 2, \"cake\": 5}, \"cake\")" }
+      - { id: c, text: "price({\"tea\": 2}, \"Tea\")" }
+    answer: { kind: choice, choiceId: c }
+    explanation: Dict keys are case-sensitive, so "Tea" is not found and menu["Tea"] raises KeyError. The other two keys exist.

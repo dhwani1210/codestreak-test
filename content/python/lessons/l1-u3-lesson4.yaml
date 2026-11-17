@@ -1,0 +1,44 @@
+id: l1-u3-lesson4
+title: Sharing, hashing and grouping
+questions:
+  - id: l1-u3-lesson4-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      d = {"a": 1}
+      d2 = d
+      d2["b"] = 2
+      print(len(d), d is d2)
+    choices:
+      - { id: a, text: "1 False" }
+      - { id: b, text: "2 True" }
+      - { id: c, text: "2 False" }
+    answer: { kind: choice, choiceId: b }
+    explanation: d2 = d does not copy, it makes a second name for the same dict. Adding "b" through d2 is visible through d.
+  - id: l1-u3-lesson4-q2
+    type: breaking_input
+    prompt: Which input makes this function raise an error?
+    code: |
+      def unique(items):
+          return set(items)
+    choices:
+      - { id: a, text: "[1, 2, 2]" }
+      - { id: b, text: "[\"a\", \"b\"]" }
+      - { id: c, text: "[[1], [2]]" }
+    answer: { kind: choice, choiceId: c }
+    explanation: Set items must be hashable, and lists are not, so set([[1], [2]]) raises TypeError. Numbers and strings are hashable.
+  - id: l1-u3-lesson4-q3
+    type: review_ai
+    prompt: "An AI assistant wrote this function to group words by length, like {3: ['cat', 'dog']}. Approve it, or request changes and pick the main problem."
+    code: |
+      def group_by_len(words):
+          groups = {}
+          for w in words:
+              groups[len(w)] = w
+          return groups
+    choices:
+      - { id: r1, text: "Each assignment overwrites the previous word of that length, so only the last one is kept" }
+      - { id: r2, text: "Integers cannot be used as dict keys" }
+      - { id: r3, text: "It should return a set instead of a dict" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "Assigning to groups[len(w)] replaces any earlier value. It should append to a list, for example groups.setdefault(len(w), []).append(w)."
