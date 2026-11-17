@@ -256,3 +256,51 @@ describe("lesson service", () => {
     for (const a of answered) expect(a.explanation).toBeTruthy();
   });
 });
+
+describe("choice order", () => {
+  const db = admin();
+  let userId: string;
+
+  async function key(questionId: string): Promise<Answer> {
+    const { data } = await db.from("question_keys").select("answer").eq("question_id", questionId).single();
+    return data!.answer as Answer;
+  }
+  async function complete(lessonId: string) {
+    const s = await startLesson(db, userId, lessonId);
+    for (const q of s.questions) await submitAnswer(db, userId, s.attemptId!, q.id, await key(q.id));
+    await finishLesson(db, userId, s.attemptId!, new Date("2026-12-05T15:00:00Z"));
+  }
+
+  beforeAll(async () => {
+    await syncCourse(db, await loadCourse());
+    userId = (await createTestUser()).id;
+  });
+  afterAll(async () => {
+    await deleteTestUser(userId);
+  });
+
+  it("lesson choices (and review_ai reasons) are a stable permutation of the YAML order; grading unaffected", async () => {
+    const { lessons } = await loadCourse();
+    await complete(L1);
+    await complete(L2);
+    const first = await startLesson(db, userId, L3);
+    const again = await startLesson(db, userId, L3);
+    expect(again.questions).toEqual(first.questions);
+    const yaml = lessons.get(L3)!.questions;
+    const review = first.questions.find((q) => q.type === "review_ai")!;
+    expect(review).toBeDefined();
+    for (const q of first.questions) {
+      if (!q.choices) continue;
+      const src = yaml.find((y) => y.id === q.id)!.choices!;
+      expect([...q.choices].sort((x, y) => x.id.localeCompare(y.id))).toEqual(
+        [...src].sort((x, y) => x.id.localeCompare(y.id)),
+      );
+    }
+    // Grading is by choice id, so the shuffled order does not matter.
+    for (const q of first.questions) {
+      const res = await submitAnswer(db, userId, first.attemptId!, q.id, await key(q.id));
+      expect(res.correct).toBe(true);
+    }
+  }, 60000);
+});
+

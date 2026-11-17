@@ -83,7 +83,7 @@ describe("placement sessions", () => {
       total: 8,
       xpEarned: 0,
       passed: null,
-      recommendedLevel: 4,
+      recommendedLevel: 5,
       streak: null,
       celebrations: [],
     });
@@ -95,13 +95,41 @@ describe("placement sessions", () => {
     expect(sess).toEqual({ score: 8, passed: null });
 
     // A repeated finish returns the same summary.
-    expect(await finishSession(db, a, s.sessionId, NOW)).toMatchObject({ correctCount: 8, recommendedLevel: 4 });
+    expect(await finishSession(db, a, s.sessionId, NOW)).toMatchObject({ correctCount: 8, recommendedLevel: 5 });
     // A second placement is not offered.
     await expect(startSession(db, a, "placement", {}, NOW)).rejects.toThrow("not_available");
   });
 
+  it("Levels 1-3 right and Level 4 wrong recommends Level 4; above that is rejected", async () => {
+    const c = await createTestUser();
+    try {
+      const s = await startSession(db, c.id, "placement", {}, NOW);
+      const { data: lv } = await db.from("questions").select("id, level_number").in("id", s.questions.map((q) => q.id));
+      const level = new Map(lv!.map((r) => [r.id as string, r.level_number as number]));
+      for (const q of s.questions) {
+        const k = await key(q.id);
+        await submitSessionAnswer(db, c.id, s.sessionId, q.id, level.get(q.id)! <= 3 ? k : wrong(k));
+      }
+      expect(await finishSession(db, c.id, s.sessionId, NOW)).toMatchObject({ correctCount: 6, recommendedLevel: 4 });
+      await expect(choosePlacementLevel(db, c.id, 5)).rejects.toThrow("level_not_allowed");
+      await choosePlacementLevel(db, c.id, 4, NOW);
+    } finally {
+      await deleteTestUser(c.id);
+    }
+  }, 60000);
+
   it("choosePlacementLevel: above recommended is rejected; a valid level places once", async () => {
-    await expect(choosePlacementLevel(db, a, 5)).rejects.toThrow("level_not_allowed");
+    // The perfect placement above recommended Level 5; a learner who scored lower cannot pick above it.
+    const d = await createTestUser();
+    try {
+      const s = await startSession(db, d.id, "placement", {}, NOW);
+      await answerAll(d.id, s, false);
+      await finishSession(db, d.id, s.sessionId, NOW);
+      await expect(choosePlacementLevel(db, d.id, 3)).rejects.toThrow("level_not_allowed");
+    } finally {
+      await deleteTestUser(d.id);
+    }
+    await expect(choosePlacementLevel(db, a, 6)).rejects.toThrow("level_not_allowed");
     await expect(choosePlacementLevel(db, a, 0)).rejects.toThrow("level_not_allowed");
     await choosePlacementLevel(db, a, 2, NOW);
     const p = await profile(a);

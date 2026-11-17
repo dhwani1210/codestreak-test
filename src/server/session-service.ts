@@ -1,12 +1,16 @@
-import { createHash } from "node:crypto";
 import type { PublicQuestion } from "@/content/schema";
 import { toLocalDate } from "@/rules/dates";
 import { isCorrect } from "@/rules/check";
 import { recommendLevel } from "@/rules/placement";
 import { applyCompletion } from "@/rules/streak";
 import { celebrationsFor, type Celebration } from "@/rules/celebrations";
-import { LEVEL_TEST_MAX_QUESTIONS, passMark, scoreLevelTest, scorePractice } from "@/rules/xp";
-import { ANSWER_KIND, type Answer, type AnswerKey } from "@/rules/types";
+import {
+  LEVEL_TEST_MAX_QUESTIONS,
+  passMark,
+  scoreLevelTest,
+  scorePractice,
+} from "@/rules/xp";
+import { type Answer, type AnswerKey } from "@/rules/types";
 import {
   getProfile,
   computeUserPath,
@@ -23,6 +27,7 @@ import {
   type Db,
   type QuestionRow,
 } from "@/server/lesson-service";
+import { shuffleChoices } from "@/server/shuffle";
 
 export type SessionKind = "placement" | "level_test" | "practice" | "mistakes";
 
@@ -87,8 +92,17 @@ type Strategy = {
   countsForStreak: boolean;
   recordsMistakes: boolean;
   clearsMistakes: boolean;
-  assertOffered(db: Db, userId: string, opts: { level?: number }, now: Date): Promise<void>;
-  pickQuestions(db: Db, userId: string, opts: { level?: number }): Promise<string[]>;
+  assertOffered(
+    db: Db,
+    userId: string,
+    opts: { level?: number },
+    now: Date,
+  ): Promise<void>;
+  pickQuestions(
+    db: Db,
+    userId: string,
+    opts: { level?: number },
+  ): Promise<string[]>;
   evaluate(db: Db, userId: string, input: EvalInput): Promise<Outcome>;
 };
 
@@ -99,7 +113,11 @@ async function highestPublishedLevel(db: Db): Promise<number> {
   return course.reduce((max, l) => Math.max(max, l.number), 0);
 }
 
-async function finishedSession(db: Db, userId: string, kind: SessionKind): Promise<SessionRow | null> {
+async function finishedSession(
+  db: Db,
+  userId: string,
+  kind: SessionKind,
+): Promise<SessionRow | null> {
   const rows = must(
     await db
       .from("review_sessions")
@@ -121,7 +139,8 @@ const placement: Strategy = {
   async assertOffered(db, userId) {
     const profile = await getProfile(db, userId);
     if (profile.placed_at) throw new Error("not_available");
-    if (await finishedSession(db, userId, "placement")) throw new Error("not_available");
+    if (await finishedSession(db, userId, "placement"))
+      throw new Error("not_available");
   },
   async pickQuestions(db) {
     const rows = must(
@@ -146,16 +165,17 @@ const placement: Strategy = {
     const correctByLevel = new Map<number, number>();
     for (const q of levels) {
       if (correct.get(q.id)) {
-        correctByLevel.set(q.level_number, (correctByLevel.get(q.level_number) ?? 0) + 1);
+        correctByLevel.set(
+          q.level_number,
+          (correctByLevel.get(q.level_number) ?? 0) + 1,
+        );
       }
     }
-    // Placement can only vouch for the levels it asks about: a perfect score places the learner
-    // at the highest level it covers (they still take that level), never beyond it.
-    const highestTested = Math.max(0, ...levels.map((q) => q.level_number));
+    // Never recommend above the highest published level.
     const recommendedLevel = recommendLevel(
       correctByLevel,
       PLACEMENT_PER_LEVEL,
-      Math.min(await highestPublishedLevel(db), highestTested),
+      await highestPublishedLevel(db),
     );
     return { xp: 0, passed: null, unlockLevel: null, recommendedLevel };
   },
@@ -167,7 +187,8 @@ const levelTest: Strategy = {
   clearsMistakes: false,
   async assertOffered(db, userId, { level }) {
     const { computed } = await computeUserPath(db, userId);
-    if (level === undefined || computed.levelTestLevel !== level) throw new Error("not_available");
+    if (level === undefined || computed.levelTestLevel !== level)
+      throw new Error("not_available");
   },
   async pickQuestions(db, _userId, { level }) {
     const rows = must(
@@ -186,7 +207,8 @@ const levelTest: Strategy = {
   async evaluate(db, userId, { session, correct }) {
     const results = session.question_ids.map((id) => correct.get(id) === true);
     const passed =
-      results.length > 0 && results.filter(Boolean).length >= passMark(results.length);
+      results.length > 0 &&
+      results.filter(Boolean).length >= passMark(results.length);
     const earlier = must(
       await db
         .from("review_sessions")
@@ -221,11 +243,16 @@ async function completedLessonIds(db: Db, userId: string): Promise<string[]> {
 }
 
 /** Question ids the learner has legitimately seen: completed lessons' questions and level-test questions they answered. */
-async function visibleQuestionIds(db: Db, userId: string): Promise<Set<string>> {
+async function visibleQuestionIds(
+  db: Db,
+  userId: string,
+): Promise<Set<string>> {
   const lessonIds = await completedLessonIds(db, userId);
   const ids = new Set<string>();
   if (lessonIds.length > 0) {
-    const qs = must(await db.from("questions").select("id").in("lesson_id", lessonIds));
+    const qs = must(
+      await db.from("questions").select("id").in("lesson_id", lessonIds),
+    );
     for (const q of qs) ids.add(q.id as string);
   }
   const answered = must(
@@ -239,7 +266,10 @@ async function visibleQuestionIds(db: Db, userId: string): Promise<Set<string>> 
   return ids;
 }
 
-async function outstandingMistakeIds(db: Db, userId: string): Promise<string[]> {
+async function outstandingMistakeIds(
+  db: Db,
+  userId: string,
+): Promise<string[]> {
   const rows = must(
     await db
       .from("mistakes")
@@ -261,9 +291,14 @@ function shuffle<T>(items: T[]): T[] {
   return a;
 }
 
-async function evaluatePractice({ session, correct }: EvalInput): Promise<Outcome> {
+async function evaluatePractice({
+  session,
+  correct,
+}: EvalInput): Promise<Outcome> {
   return {
-    xp: scorePractice(session.question_ids.map((id) => correct.get(id) === true)),
+    xp: scorePractice(
+      session.question_ids.map((id) => correct.get(id) === true),
+    ),
     passed: null,
     unlockLevel: null,
     recommendedLevel: null,
@@ -278,7 +313,9 @@ const practice: Strategy = {
     const { computed, profile } = await computeUserPath(db, userId);
     if (!computed.practiceAvailable) throw new Error("not_available");
     // Practice is a daily session: once per local day.
-    if (await practiceCompletedOn(db, userId, toLocalDate(now, profile.time_zone))) {
+    if (
+      await practiceCompletedOn(db, userId, toLocalDate(now, profile.time_zone))
+    ) {
       throw new Error("not_available");
     }
   },
@@ -290,9 +327,13 @@ const practice: Strategy = {
     if (picked.length < PRACTICE_SIZE) {
       const lessonIds = await completedLessonIds(db, userId);
       if (lessonIds.length > 0) {
-        const pool = must(await db.from("questions").select("id").in("lesson_id", lessonIds));
+        const pool = must(
+          await db.from("questions").select("id").in("lesson_id", lessonIds),
+        );
         const taken = new Set(picked);
-        const rest = shuffle(pool.map((q) => q.id as string).filter((id) => !taken.has(id)));
+        const rest = shuffle(
+          pool.map((q) => q.id as string).filter((id) => !taken.has(id)),
+        );
         picked.push(...rest.slice(0, PRACTICE_SIZE - picked.length));
       }
     }
@@ -312,7 +353,10 @@ const mistakes: Strategy = {
     // Availability is decided by pickQuestions (none outstanding -> not_available); an open session resumes.
   },
   async pickQuestions(db, userId) {
-    const ids = (await outstandingMistakeIds(db, userId)).slice(0, PRACTICE_SIZE);
+    const ids = (await outstandingMistakeIds(db, userId)).slice(
+      0,
+      PRACTICE_SIZE,
+    );
     if (ids.length === 0) throw new Error("not_available");
     return ids;
   },
@@ -332,9 +376,15 @@ function strategyFor(kind: SessionKind): Strategy {
   return STRATEGIES[kind];
 }
 
-const SESSION_COLUMNS = "id, user_id, kind, level_number, question_ids, completed_at, xp_earned, score, passed";
+const SESSION_COLUMNS =
+  "id, user_id, kind, level_number, question_ids, completed_at, xp_earned, score, passed";
 
-async function findOpen(db: Db, userId: string, kind: SessionKind, level: number | null) {
+async function findOpen(
+  db: Db,
+  userId: string,
+  kind: SessionKind,
+  level: number | null,
+) {
   let q = db
     .from("review_sessions")
     .select(SESSION_COLUMNS)
@@ -344,28 +394,6 @@ async function findOpen(db: Db, userId: string, kind: SessionKind, level: number
   q = level === null ? q.is("level_number", null) : q.eq("level_number", level);
   return must(await q.maybeSingle<SessionRow>());
 }
-
-/** Deterministic per (session, question): the same order on every resume. */
-function seededShuffle<T>(items: T[], seed: string): T[] {
-  const digest = createHash("sha256").update(seed).digest();
-  let state = digest.readUInt32BE(0);
-  const next = () => {
-    // mulberry32
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  const a = [...items];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(next() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-const SHUFFLED_KINDS: SessionKind[] = ["level_test", "placement"];
 
 async function loadSessionQuestions(
   db: Db,
@@ -383,10 +411,7 @@ async function loadSessionQuestions(
   return ids.map((id) => {
     const q = toPublicQuestion(byId.get(id)!);
     // Choice ids are unchanged, so grading is unaffected by the display order.
-    if (q.choices && SHUFFLED_KINDS.includes(session.kind) && ANSWER_KIND[q.type] === "choice") {
-      q.choices = seededShuffle(q.choices, `${session.id}:${q.id}`);
-    }
-    return q;
+    return shuffleChoices(q, `${session.id}:${q.id}`);
   });
 }
 
@@ -400,7 +425,11 @@ async function loadAnswered(db: Db, sessionId: string) {
   return withKeys(db, stored);
 }
 
-async function ownedSession(db: Db, userId: string, sessionId: string): Promise<SessionRow> {
+async function ownedSession(
+  db: Db,
+  userId: string,
+  sessionId: string,
+): Promise<SessionRow> {
   const row = must(
     await db
       .from("review_sessions")
@@ -417,20 +446,32 @@ async function ownedSession(db: Db, userId: string, sessionId: string): Promise<
  * An open session can outlive a question removed by a content sync. Drop it (or, when it already
  * has answers, close it with 0 XP) so the learner starts a fresh one. Returns true when discarded.
  */
-async function discardIfStale(db: Db, session: SessionRow, now: Date): Promise<boolean> {
+async function discardIfStale(
+  db: Db,
+  session: SessionRow,
+  now: Date,
+): Promise<boolean> {
   const rows = must(
     await db.from("questions").select("id").in("id", session.question_ids),
   );
   if (rows.length === session.question_ids.length) return false;
   const answers = must(
-    await db.from("review_answers").select("question_id").eq("session_id", session.id).limit(1),
+    await db
+      .from("review_answers")
+      .select("question_id")
+      .eq("session_id", session.id)
+      .limit(1),
   );
   // A placement with answers must not linger as a "finished" placement (it would lock the learner
   // out or recommend a level from a partial quiz), so placement sessions are always deleted
   // (their answers cascade). Other kinds with answers are closed with 0 XP.
   const res =
     answers.length === 0 || session.kind === "placement"
-      ? await db.from("review_sessions").delete().eq("id", session.id).is("completed_at", null)
+      ? await db
+          .from("review_sessions")
+          .delete()
+          .eq("id", session.id)
+          .is("completed_at", null)
       : await db
           .from("review_sessions")
           .update({ completed_at: now.toISOString(), xp_earned: 0 })
@@ -468,7 +509,12 @@ export async function startSession(
     const questionIds = await strategy.pickQuestions(db, userId, opts);
     const ins = await db
       .from("review_sessions")
-      .insert({ user_id: userId, kind, level_number: level, question_ids: questionIds })
+      .insert({
+        user_id: userId,
+        kind,
+        level_number: level,
+        question_ids: questionIds,
+      })
       .select(SESSION_COLUMNS)
       .single<SessionRow>();
     if (ins.error) {
@@ -499,7 +545,8 @@ export async function submitSessionAnswer(
 ): Promise<AnswerResult> {
   const session = await ownedSession(db, userId, sessionId);
   if (session.completed_at) throw new Error("session_completed");
-  if (!session.question_ids.includes(questionId)) throw new Error("question_not_in_session");
+  if (!session.question_ids.includes(questionId))
+    throw new Error("question_not_in_session");
   const strategy = strategyFor(session.kind);
 
   const key = must(
@@ -543,17 +590,33 @@ export async function submitSessionAnswer(
     if (res.error) throw new Error(res.error.message);
   }
 
-  return { correct: stored.is_correct, correctAnswer: key.answer, explanation: key.explanation };
+  return {
+    correct: stored.is_correct,
+    correctAnswer: key.answer,
+    explanation: key.explanation,
+  };
 }
 
-async function sessionCorrectness(db: Db, sessionId: string): Promise<Map<string, boolean>> {
+async function sessionCorrectness(
+  db: Db,
+  sessionId: string,
+): Promise<Map<string, boolean>> {
   const answers = must(
-    await db.from("review_answers").select("question_id, is_correct").eq("session_id", sessionId),
+    await db
+      .from("review_answers")
+      .select("question_id, is_correct")
+      .eq("session_id", sessionId),
   );
-  return new Map(answers.map((a) => [a.question_id as string, a.is_correct as boolean]));
+  return new Map(
+    answers.map((a) => [a.question_id as string, a.is_correct as boolean]),
+  );
 }
 
-async function storedSummary(db: Db, userId: string, session: SessionRow): Promise<SessionSummary> {
+async function storedSummary(
+  db: Db,
+  userId: string,
+  session: SessionRow,
+): Promise<SessionSummary> {
   const strategy = strategyFor(session.kind);
   const correct = await sessionCorrectness(db, session.id);
   const outcome = await strategy.evaluate(db, userId, { session, correct });
@@ -582,7 +645,10 @@ async function storedSummary(db: Db, userId: string, session: SessionRow): Promi
 }
 
 /** The finished placement's summary, or null when the learner has not finished one. */
-export async function getPlacementResult(db: Db, userId: string): Promise<SessionSummary | null> {
+export async function getPlacementResult(
+  db: Db,
+  userId: string,
+): Promise<SessionSummary | null> {
   const done = await finishedSession(db, userId, "placement");
   return done ? storedSummary(db, userId, done) : null;
 }
@@ -600,9 +666,12 @@ export async function finishSession(
 
   const strategy = strategyFor(session.kind);
   const correct = await sessionCorrectness(db, sessionId);
-  if (session.question_ids.some((id) => !correct.has(id))) throw new Error("session_incomplete");
+  if (session.question_ids.some((id) => !correct.has(id)))
+    throw new Error("session_incomplete");
 
-  const correctCount = session.question_ids.filter((id) => correct.get(id)).length;
+  const correctCount = session.question_ids.filter((id) =>
+    correct.get(id),
+  ).length;
   const outcome = await strategy.evaluate(db, userId, { session, correct });
 
   for (let tries = 0; ; tries++) {
@@ -611,7 +680,12 @@ export async function finishSession(
     const before = streakState(profile);
     const result = strategy.countsForStreak
       ? applyCompletion(before, today)
-      : { state: before, increased: false, freezesUsed: 0, freezeEarned: false };
+      : {
+          state: before,
+          increased: false,
+          freezesUsed: 0,
+          freezeEarned: false,
+        };
     const { state } = result;
 
     const { data: claimed, error } = await db.rpc("complete_review_session", {
@@ -634,13 +708,24 @@ export async function finishSession(
       p_unlock_level: outcome.unlockLevel,
     });
     if (error) {
-      if (error.message === "profile_changed" && tries < MAX_FINISH_RETRIES) continue;
+      if (error.message === "profile_changed" && tries < MAX_FINISH_RETRIES)
+        continue;
       throw new Error(error.message);
     }
-    if (!claimed) return storedSummary(db, userId, await ownedSession(db, userId, sessionId));
+    if (!claimed)
+      return storedSummary(
+        db,
+        userId,
+        await ownedSession(db, userId, sessionId),
+      );
     let courseStats: CourseStats | null = null;
     if (session.kind !== "placement") {
-      courseStats = await claimCourseComplete(db, userId, await computeUserPath(db, userId), now);
+      courseStats = await claimCourseComplete(
+        db,
+        userId,
+        await computeUserPath(db, userId),
+        now,
+      );
     }
     return {
       kind: session.kind,
@@ -662,7 +747,8 @@ export async function finishSession(
         unitCompleted: false,
         levelCompleted: false,
         levelUnlocked:
-          outcome.unlockLevel !== null && profile.unlocked_level < outcome.unlockLevel,
+          outcome.unlockLevel !== null &&
+          profile.unlocked_level < outcome.unlockLevel,
         streakBefore: before.current,
         streakAfter: result.increased ? state.current : before.current,
         freezeEarned: result.freezeEarned,
@@ -673,13 +759,21 @@ export async function finishSession(
   }
 }
 
-async function setPlaced(db: Db, userId: string, level: number, now: Date): Promise<void> {
+async function setPlaced(
+  db: Db,
+  userId: string,
+  level: number,
+  now: Date,
+): Promise<void> {
   // The `placed_at is null` guard makes concurrent calls safe: only one wins.
   const current = (await getProfile(db, userId)).unlocked_level;
   const rows = must(
     await db
       .from("profiles")
-      .update({ unlocked_level: Math.max(current, level), placed_at: now.toISOString() })
+      .update({
+        unlocked_level: Math.max(current, level),
+        placed_at: now.toISOString(),
+      })
       .eq("id", userId)
       .is("placed_at", null)
       .select("id"),
@@ -696,14 +790,20 @@ export async function choosePlacementLevel(
   const profile = await getProfile(db, userId);
   if (profile.placed_at) throw new Error("already_placed");
   const done = await finishedSession(db, userId, "placement");
-  const recommended = done ? ((await storedSummary(db, userId, done)).recommendedLevel ?? 1) : 1;
+  const recommended = done
+    ? ((await storedSummary(db, userId, done)).recommendedLevel ?? 1)
+    : 1;
   if (!Number.isInteger(level) || level < 1 || level > recommended) {
     throw new Error("level_not_allowed");
   }
   await setPlaced(db, userId, level, now);
 }
 
-export async function skipPlacement(db: Db, userId: string, now: Date = new Date()): Promise<void> {
+export async function skipPlacement(
+  db: Db,
+  userId: string,
+  now: Date = new Date(),
+): Promise<void> {
   const profile = await getProfile(db, userId);
   if (profile.placed_at) throw new Error("already_placed");
   await setPlaced(db, userId, 1, now);
