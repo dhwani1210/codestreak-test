@@ -58,6 +58,8 @@ type ProfileRow = {
   longest_streak: number;
   last_completed_date: string | null;
   time_zone: string;
+  // Added by a later migration; not selected yet, so it is undefined and reads as 0.
+  streak_freezes?: number;
 };
 
 function must<T>(res: { data: T | null; error: { message: string } | null }): T {
@@ -81,6 +83,7 @@ function streakState(p: ProfileRow): StreakState {
     current: p.current_streak,
     longest: p.longest_streak,
     lastCompletedDate: p.last_completed_date,
+    freezes: p.streak_freezes ?? 0,
   };
 }
 
