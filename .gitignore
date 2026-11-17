@@ -49,3 +49,6 @@ test-results/
 
 # owner backups
 /backups/
+
+# Separate user-testing repo
+/codestreak-user-testing/
