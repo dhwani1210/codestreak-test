@@ -18,16 +18,16 @@ questions:
   - id: level-test-4-q2
     level: 4
     type: pick_fix
-    prompt: The AI wrote this log check, but it raises AttributeError. Which fix is right?
+    prompt: The AI wrote this blank-line check, but it raises AttributeError. Which fix is right?
     code: |
-      def has_error(line):
-          return line.contains("ERROR")
+      def is_blank(line):
+          return line.isblank()
     choices:
-      - { id: a, text: "return \"ERROR\" in line" }
-      - { id: b, text: "return line.includes(\"ERROR\")" }
-      - { id: c, text: "return line.has(\"ERROR\")" }
+      - { id: a, text: "return not line.strip()" }
+      - { id: b, text: "return line.isempty()" }
+      - { id: c, text: "return line.blank()" }
     answer: { kind: choice, choiceId: a }
-    explanation: "Python strings have no contains method; substring tests use the in operator. includes and has are borrowed from other languages and do not exist either."
+    explanation: "Python strings have no isblank method. Stripping the whitespace and testing whether anything is left does the job; isempty and blank are invented too."
   - id: level-test-4-q3
     level: 4
     type: tap_bug
@@ -127,17 +127,18 @@ questions:
   - id: level-test-4-q10
     level: 4
     type: breaking_input
-    prompt: The comment says this is safe for any input. Which call raises an exception?
+    prompt: The comment says this accepts any "x,y" text. Which call raises an exception?
     code: |
-      def percent(part, whole):
-          # safe for any numbers
-          return part / whole * 100
+      def parse_point(text):
+          # accepts any "x,y" text
+          x, y = text.split(",")
+          return int(x), int(y)
     choices:
-      - { id: a, text: "percent(1, 2)" }
-      - { id: b, text: "percent(0, 5)" }
-      - { id: c, text: "percent(5, 0)" }
+      - { id: a, text: "parse_point(\"3,4\")" }
+      - { id: b, text: "parse_point(\"0,0\")" }
+      - { id: c, text: "parse_point(\"3,4,5\")" }
     answer: { kind: choice, choiceId: c }
-    explanation: "Dividing by a whole of 0 raises ZeroDivisionError, so the comment is wrong. A part of 0 is fine."
+    explanation: "Three comma-separated parts cannot be unpacked into two names, so Python raises ValueError. The comment overclaims what the function accepts."
   - id: level-test-4-q11
     level: 4
     type: review_ai

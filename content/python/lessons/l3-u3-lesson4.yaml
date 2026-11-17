@@ -5,18 +5,18 @@ questions:
     type: predict_output
     prompt: What does this code print?
     code: |
-      a = "café"
-      b = "café"
+      a = "caf\u00e9"
+      b = "cafe\u0301"
       print(a == b, len(a), len(b))
     choices:
       - { id: a, text: "True 4 4" }
       - { id: b, text: "False 4 5" }
       - { id: c, text: "True 4 5" }
     answer: { kind: choice, choiceId: b }
-    explanation: "Both strings display as the same word with an accent, but a uses one precomposed character and b uses e plus a combining accent. They are different code point sequences, so they are unequal and have different lengths."
+    explanation: "Both strings display as the same word with an accent, but a uses the single character \\u00e9 and b uses e plus the combining accent \\u0301. They are different code point sequences, so they are unequal and have different lengths."
   - id: l3-u3-lesson4-q2
     type: pick_fix
-    prompt: same_text("café", "café") returns False although both display as the same word. Which fix makes them equal?
+    prompt: same_text("caf\u00e9", "cafe\u0301") returns False although both display as the same word. Which fix makes them equal?
     code: |
       import unicodedata
 
