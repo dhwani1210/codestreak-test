@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { toLocalDate } from "@/rules/dates";
+import { evaluateGroup } from "@/server/group-service";
 
 export type OnboardingError =
   | "username_taken"
@@ -120,4 +121,53 @@ export async function timeZoneLocked(
   if (newZone !== null && newZone === data.time_zone) return false;
   const last = data.last_completed_date as string | null;
   return last !== null && last >= toLocalDate(now, data.time_zone as string);
+}
+
+export type DeleteAccountResult =
+  | { ok: true }
+  | { ok: false; error: "confirmation_mismatch" };
+
+/**
+ * Deletes the account. The typed confirmation must equal the stored username (case-insensitive).
+ * For every active group: settle the finished days first (so the user's activity still counts for
+ * them), then leave (ownership passes on, an emptied group is deleted). Finally the auth user is
+ * removed, which cascades to the profile and all of the user's activity. Each leave is atomic, so
+ * a crash part-way leaves a still-existing, retryable account.
+ */
+export async function deleteAccount(
+  db: SupabaseClient,
+  userId: string,
+  confirmUsername: string,
+  now: Date = new Date(),
+): Promise<DeleteAccountResult> {
+  const { data: profile, error: pErr } = await db
+    .from("profiles")
+    .select("username")
+    .eq("id", userId)
+    .single();
+  if (pErr || !profile) throw new Error(pErr?.message ?? "profile_missing");
+  const stored = ((profile.username as string | null) ?? "").toLowerCase();
+  if (!stored || confirmUsername.trim().toLowerCase() !== stored)
+    return { ok: false, error: "confirmation_mismatch" };
+
+  const { data: memberships, error: mErr } = await db
+    .from("group_members")
+    .select("group_id")
+    .eq("user_id", userId)
+    .is("left_at", null);
+  if (mErr) throw new Error(mErr.message);
+  for (const { group_id } of memberships ?? []) {
+    await evaluateGroup(db, group_id as string, now);
+    const { error } = await db.rpc("leave_group", {
+      p_group_id: group_id,
+      p_user_id: userId,
+      p_now: now.toISOString(),
+      p_actor: null,
+    });
+    if (error) throw new Error(error.message);
+  }
+
+  const { error: dErr } = await db.auth.admin.deleteUser(userId);
+  if (dErr) throw new Error(dErr.message);
+  return { ok: true };
 }

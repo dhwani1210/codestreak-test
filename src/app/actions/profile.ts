@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/supabase/server";
+import { createServerSupabase, requireUser } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
-import { completeOnboarding, updateSettings } from "@/server/profile-service";
+import { completeOnboarding, deleteAccount, updateSettings } from "@/server/profile-service";
 import type { FormState } from "./auth";
 
 const MESSAGES = {
@@ -45,4 +45,23 @@ export async function submitSettings(
   if (!result.ok) return { error: MESSAGES[result.error] };
   revalidatePath("/", "layout");
   return { ok: "Settings saved." };
+}
+
+export async function deleteAccountAction(
+  _prev: SettingsState,
+  formData: FormData,
+): Promise<SettingsState> {
+  const user = await requireUser();
+  const result = await deleteAccount(
+    createAdminSupabase(),
+    user.id,
+    String(formData.get("confirmUsername") ?? ""),
+    new Date(),
+  );
+  if (!result.ok)
+    return { error: "That does not match your username. Nothing was deleted." };
+  // The auth user is gone; clear the local session cookies without a server round trip.
+  const supabase = await createServerSupabase();
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/account-deleted");
 }

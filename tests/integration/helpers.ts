@@ -20,6 +20,7 @@ export function admin(): SupabaseClient {
 export async function createTestUser(): Promise<{
   id: string;
   email: string;
+  password: string;
   client: SupabaseClient;
 }> {
   const email = `test-${randomUUID()}@example.com`;
@@ -40,7 +41,7 @@ export async function createTestUser(): Promise<{
     password,
   });
   if (signInError) throw signInError;
-  return { id: data.user.id, email, client };
+  return { id: data.user.id, email, password, client };
 }
 
 export async function deleteTestUser(id: string): Promise<void> {

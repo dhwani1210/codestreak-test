@@ -38,8 +38,8 @@ test("change username in settings and see it on a group page", async ({ page }) 
 
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page).toHaveURL(/\/settings$/);
-  await expect(page.getByLabel("Username")).toHaveValue(username);
-  await page.getByLabel("Username").fill(renamed);
+  await expect(page.getByLabel("Username", { exact: true })).toHaveValue(username);
+  await page.getByLabel("Username", { exact: true }).fill(renamed);
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Settings saved." })).toBeVisible();
 
@@ -51,4 +51,33 @@ test("change username in settings and see it on a group page", async ({ page }) 
   await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
   await expect(page.getByText(renamed).first()).toBeVisible();
   await expect(page.getByText(username)).toHaveCount(0);
+});
+
+test("delete account from settings", async ({ page }) => {
+  const delEmail = `e2e-${rand()}${rand()}@example.com`;
+  const delName = `e2e_d${rand()}`;
+  await page.goto("/signup");
+  await page.getByLabel("Email").fill(delEmail);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await page.getByLabel("Username").fill(delName);
+  await page.getByRole("button", { name: "Start learning" }).click();
+  await skipPlacement(page);
+
+  await page.goto("/settings");
+  await page.getByLabel("Type your username to confirm").fill("not_my_name");
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Nothing was deleted" })).toBeVisible();
+
+  await page.getByLabel("Type your username to confirm").fill(delName);
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await expect(page).toHaveURL(/\/account-deleted$/);
+  await expect(page.getByText("Your account has been deleted.").first()).toBeVisible();
+
+  await page.goto("/learn");
+  await expect(page).toHaveURL(/\/login$/);
+
+  const { data } = await admin().auth.admin.listUsers({ perPage: 1000 });
+  expect(data?.users.find((u) => u.email === delEmail)).toBeUndefined();
 });

@@ -26,7 +26,7 @@ test("sign up, onboard, sign out, guarded", async ({ page }) => {
 
   await page.goto("/signup");
   await expect(
-    page.getByText("To delete your account, email the CodeStreak team and we'll remove your data."),
+    page.getByText("You can delete your account at any time in Settings."),
   ).toBeVisible();
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);

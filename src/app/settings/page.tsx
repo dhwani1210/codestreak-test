@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { SettingsForm } from "@/components/SettingsForm";
 import { timeZoneLocked } from "@/server/profile-service";
+import { DeleteAccountForm } from "@/components/DeleteAccountForm";
 import { MuteToggle } from "@/components/MuteToggle";
 
 async function Body() {
@@ -27,6 +28,7 @@ async function Body() {
         <p className="auth-note">Feedback tones and vibration after each answer.</p>
         <MuteToggle />
       </section>
+      <DeleteAccountForm />
     </>
   );
 }
