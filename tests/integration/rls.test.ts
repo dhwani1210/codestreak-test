@@ -217,6 +217,21 @@ describe("row level security", () => {
     for (const res of await Promise.all(attempts)) expect(res.error?.code).toBe(DENIED);
   });
 
+  it("denies clients (authenticated and anon) any access to the group tables", async () => {
+    const anon = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      { auth: { persistSession: false, autoRefreshToken: false } },
+    );
+    for (const table of ["groups", "group_members", "nudges"]) {
+      for (const [who, client] of [["authenticated", a.client], ["anon", anon]] as const) {
+        const { data, error } = await client.from(table).select("*");
+        expect(error?.code, `${who} ${table}`).toBe(DENIED);
+        expect(data, `${who} ${table}`).toBeNull();
+      }
+    }
+  });
+
   it("clients cannot execute complete_lesson_attempt or complete_review_session", async () => {
     const lesson = await a.client.rpc("complete_lesson_attempt", {
       p_attempt_id: attemptId,
