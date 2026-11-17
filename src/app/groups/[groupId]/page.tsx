@@ -52,7 +52,7 @@ async function Body({ params }: { params: Promise<{ groupId: string }> }) {
           Today ends {deadline} ({view.timeZone})
         </p>
       </section>
-      <GroupRoster today={view.today} />
+      <GroupRoster today={view.today} groupId={view.id} currentUserId={user.id} />
       <Leaderboard rows={view.leaderboard} />
       <GroupManage
         groupId={view.id}

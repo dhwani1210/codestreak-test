@@ -4,13 +4,20 @@ import { requireUser } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { signOut } from "@/app/actions/auth";
 import { getLearningPath } from "@/server/lesson-service";
+import { pendingNudges } from "@/server/group-service";
+import { NudgeBanner } from "@/components/NudgeBanner";
 import { passMark } from "@/rules/xp";
 import { PathMap } from "@/components/PathMap";
 import { MuteToggle } from "@/components/MuteToggle";
 
 async function Body() {
   const user = await requireUser();
-  const path = await getLearningPath(createAdminSupabase(), user.id, new Date());
+  const db = createAdminSupabase();
+  const now = new Date();
+  const [path, nudges] = await Promise.all([
+    getLearningPath(db, user.id, now),
+    pendingNudges(db, user.id, now),
+  ]);
   return (
     <>
       <header className="learn-head">
@@ -36,6 +43,7 @@ async function Body() {
           </button>
         </form>
       </header>
+      <NudgeBanner nudges={nudges} lessonHref={path.nextLessonId ? `/lesson/${path.nextLessonId}` : null} />
       {path.nextLessonId ? (
         path.doneToday ? (
           <section className="card" aria-labelledby="today-h">

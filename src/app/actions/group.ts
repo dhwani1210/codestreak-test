@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
-import { createGroup, joinGroup, leaveGroup, removeMember } from "@/server/group-service";
+import { createGroup, joinGroup, leaveGroup, nudge, removeMember } from "@/server/group-service";
 
 export type LeaveActionResult = { ok: false; error: "invalid" | "not_member" | "failed" };
 export type RemoveActionResult =
@@ -44,6 +44,37 @@ export async function removeMemberAction(groupId: string, memberId: string): Pro
       return { ok: false, error: message };
     }
     console.error("removeMember failed", err);
+    return { ok: false, error: "failed" };
+  }
+}
+
+export type NudgeActionResult =
+  | { ok: true }
+  | {
+      ok: false;
+      error: "invalid" | "cannot_nudge_self" | "not_member" | "already_finished" | "already_nudged" | "failed";
+    };
+
+export async function nudgeAction(groupId: string, toUserId: string): Promise<NudgeActionResult> {
+  const user = await requireUser();
+  const g = idSchema.safeParse(groupId);
+  const t = idSchema.safeParse(toUserId);
+  if (!g.success || !t.success) return { ok: false, error: "invalid" };
+  try {
+    await nudge(createAdminSupabase(), user.id, g.data, t.data, new Date());
+    revalidatePath(`/groups/${g.data}`);
+    return { ok: true };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "";
+    if (
+      message === "cannot_nudge_self" ||
+      message === "not_member" ||
+      message === "already_finished" ||
+      message === "already_nudged"
+    ) {
+      return { ok: false, error: message };
+    }
+    console.error("nudge failed", err);
     return { ok: false, error: "failed" };
   }
 }

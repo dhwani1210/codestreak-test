@@ -411,3 +411,98 @@ export async function removeMember(
 ): Promise<void> {
   await callLeave(db, groupId, memberId, now, ownerId);
 }
+
+/** Whether the user has any qualifying activity on the group's current day (group time zone). */
+async function activeToday(db: Db, userId: string, tz: string, now: Date): Promise<boolean> {
+  const date = toLocalDate(now, tz);
+  const start = startOfLocalDay(date, tz);
+  const end = startOfLocalDay(addDays(date, 1), tz);
+  return (await loadActivity(db, [userId], start, end)).length > 0;
+}
+
+/**
+ * Nudges a groupmate who has not finished today. Throws cannot_nudge_self, not_member,
+ * already_finished or already_nudged (once per sender, recipient and group day).
+ */
+export async function nudge(
+  db: Db,
+  fromUser: string,
+  groupId: string,
+  toUser: string,
+  now: Date,
+): Promise<void> {
+  if (fromUser === toUser) throw new Error("cannot_nudge_self");
+  const exists = must(
+    await db.from("groups").select("id").eq("id", groupId).maybeSingle<{ id: string }>(),
+  );
+  if (!exists || !(await isActiveMember(db, fromUser, groupId)) || !(await isActiveMember(db, toUser, groupId))) {
+    throw new Error("not_member");
+  }
+  const group = await loadGroup(db, groupId);
+  if (await activeToday(db, toUser, group.time_zone, now)) throw new Error("already_finished");
+  const res = await db.from("nudges").insert({
+    group_id: groupId,
+    from_user: fromUser,
+    to_user: toUser,
+    group_date: toLocalDate(now, group.time_zone),
+  });
+  if (res.error) {
+    if (res.error.code === "23505") throw new Error("already_nudged");
+    throw new Error(res.error.message);
+  }
+}
+
+/**
+ * Nudges addressed to the user on each of their groups' current day, while the user has not yet
+ * finished anything today. One entry per (group, sender).
+ */
+export async function pendingNudges(
+  db: Db,
+  userId: string,
+  now: Date,
+): Promise<{ groupId: string; groupName: string; fromUsername: string }[]> {
+  const memberships = must(
+    await db
+      .from("group_members")
+      .select("group_id")
+      .eq("user_id", userId)
+      .is("left_at", null)
+      .returns<{ group_id: string }[]>(),
+  );
+  const out: { groupId: string; groupName: string; fromUsername: string }[] = [];
+  for (const groupId of new Set(memberships.map((m) => m.group_id))) {
+    const group = must(
+      await db
+        .from("groups")
+        .select("name, time_zone")
+        .eq("id", groupId)
+        .single<{ name: string; time_zone: string }>(),
+    );
+    const date = toLocalDate(now, group.time_zone);
+    const nudges = must(
+      await db
+        .from("nudges")
+        .select("from_user")
+        .eq("group_id", groupId)
+        .eq("to_user", userId)
+        .eq("group_date", date)
+        .order("created_at")
+        .returns<{ from_user: string }[]>(),
+    );
+    if (nudges.length === 0) continue;
+    if (await activeToday(db, userId, group.time_zone, now)) continue;
+    const senders = [...new Set(nudges.map((n) => n.from_user))];
+    const profiles = must(
+      await db
+        .from("profiles")
+        .select("id, username")
+        .in("id", senders)
+        .returns<{ id: string; username: string | null }[]>(),
+    );
+    const names = new Map(profiles.map((p) => [p.id, p.username]));
+    for (const s of senders) {
+      out.push({ groupId, groupName: group.name, fromUsername: names.get(s) ?? "A groupmate" });
+    }
+  }
+  return out;
+}

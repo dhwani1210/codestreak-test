@@ -15,6 +15,13 @@ const people = ["a", "b", "c"].map((k) => ({
   username: `e2e_${k}${rand()}`,
 }));
 const [A, B, C] = people;
+const nudgers = ["n1", "n2"].map((k) => ({
+  k,
+  email: `e2e-${rand()}${rand()}@example.com`,
+  password: `pw-${rand()}-xx`,
+  username: `e2e_${k}${rand()}`,
+}));
+const [N1, N2] = nudgers;
 
 type Q = {
   type: string;
@@ -33,7 +40,7 @@ const admin = () =>
 test.afterAll(async () => {
   const db = admin();
   const { data } = await db.auth.admin.listUsers({ perPage: 1000 });
-  const mine = data?.users.filter((u) => people.some((p) => p.email === u.email)) ?? [];
+  const mine = data?.users.filter((u) => [...people, ...nudgers].some((p) => p.email === u.email)) ?? [];
   const ids = mine.map((u) => u.id);
   if (ids.length > 0) await db.from("groups").delete().in("owner_id", ids);
   for (const u of mine) await db.auth.admin.deleteUser(u.id);
@@ -164,4 +171,68 @@ test("create, join and view a study group", async ({ browser }) => {
   pageC.on("dialog", (d) => void d.accept());
   await pageC.getByRole("button", { name: "Leave group" }).click();
   await expect(pageC).toHaveURL(/\/groups$/);
+});
+
+test("nudge a groupmate; banner shows on /learn until they finish", async ({ browser }) => {
+  const page1 = await signUp(browser, N1);
+  const page2 = await signUp(browser, N2);
+
+  await page1.goto("/groups");
+  await page1.getByLabel("Group name").fill("Nudge club");
+  await page1.getByRole("button", { name: "Create group" }).click();
+  await expect(page1).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
+  const url = page1.url();
+  const code = (await page1.getByTestId("invite-code").innerText()).trim();
+
+  await page2.goto("/groups");
+  await page2.getByLabel("Invite code").fill(code);
+  await page2.getByRole("button", { name: "Join group" }).click();
+  await expect(page2).toHaveURL(url);
+
+  const db = admin();
+  const { data: listed } = await db.auth.admin.listUsers({ perPage: 1000 });
+  const ids = (listed?.users ?? [])
+    .filter((u) => u.email === N1.email || u.email === N2.email)
+    .map((u) => u.id);
+  const backdated = await db
+    .from("group_members")
+    .update({ joined_at: new Date(Date.now() - 3 * 86_400_000).toISOString() })
+    .in("user_id", ids);
+  expect(backdated.error).toBeNull();
+
+  // N2 has no banner yet.
+  await page2.goto("/learn");
+  await expect(page2.getByTestId("nudge-banner")).toHaveCount(0);
+
+  // N1 has no Nudge button for themselves, and nudges N2.
+  await page1.goto(url);
+  await expect(page1.getByRole("button", { name: `Nudge ${N1.username}` })).toHaveCount(0);
+  await page1.getByRole("button", { name: `Nudge ${N2.username}` }).click();
+  await expect(page1.getByRole("button", { name: `Nudged ${N2.username}` })).toBeDisabled();
+
+  // N2 sees the banner and a link to start today's lesson.
+  await page2.goto("/learn");
+  const banner = page2.getByTestId("nudge-banner");
+  await expect(banner).toContainText(`${N1.username} nudged you in Nudge club`);
+  await expect(banner.getByRole("link", { name: "Start today's lesson" })).toBeVisible();
+
+  // After finishing a lesson the banner is gone.
+  await page2.getByRole("link", { name: "Start", exact: true }).click();
+  await expect(page2.getByText("Question 1 of 3")).toBeVisible();
+  for (const [i, q] of lesson1.questions.entries()) {
+    await answer(page2, q);
+    await page2.getByRole("button", { name: "Check" }).click();
+    await expect(page2.getByRole("status")).toContainText("Correct");
+    await page2
+      .getByRole("button", { name: i === lesson1.questions.length - 1 ? "Finish" : "Continue" })
+      .click();
+  }
+  await expect(page2.getByRole("link", { name: "Back to path" })).toBeVisible();
+  await page2.goto("/learn");
+  await expect(page2.getByRole("heading", { name: /Daily goal done/ })).toBeVisible();
+  await expect(page2.getByTestId("nudge-banner")).toHaveCount(0);
+
+  // N1 no longer sees a Nudge button for the finished N2.
+  await page1.goto(url);
+  await expect(page1.getByRole("button", { name: /^Nudge/ })).toHaveCount(0);
 });
