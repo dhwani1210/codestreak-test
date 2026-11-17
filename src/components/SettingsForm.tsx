@@ -6,9 +6,11 @@ import { submitSettings } from "@/app/actions/profile";
 export function SettingsForm({
   username,
   timeZone,
+  timeZoneLocked,
 }: {
   username: string;
   timeZone: string;
+  timeZoneLocked: boolean;
 }) {
   const [state, formAction, pending] = useActionState(submitSettings, null);
   const [zones, setZones] = useState<string[]>([timeZone]);
@@ -50,6 +52,7 @@ export function SettingsForm({
           className="auth-input"
           name="timeZone"
           value={zone}
+          disabled={timeZoneLocked}
           onChange={(e) => setZone(e.target.value)}
         >
           {zones.map((z) => (
@@ -59,6 +62,11 @@ export function SettingsForm({
           ))}
         </select>
       </label>
+      {timeZoneLocked && (
+        <p className="auth-note">
+          You can change your time zone tomorrow — you&apos;ve already practised today.
+        </p>
+      )}
       <p className="auth-note">
         Your day ends at midnight in this time zone. Past lessons keep their dates.
       </p>

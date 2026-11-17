@@ -12,6 +12,8 @@ const MESSAGES = {
   username_invalid:
     "Usernames are 3-20 characters: letters, numbers and underscores.",
   timezone_invalid: "Pick a valid time zone.",
+  timezone_locked_today:
+    "You can change your time zone tomorrow — you've already practised today.",
 } as const;
 
 export async function submitOnboarding(
@@ -34,9 +36,11 @@ export async function submitSettings(
   formData: FormData,
 ): Promise<SettingsState> {
   const user = await requireUser();
+  // A locked (disabled) zone select is not submitted at all, so leave the zone alone then.
+  const tz = formData.get("timeZone");
   const result = await updateSettings(createAdminSupabase(), user.id, {
     username: String(formData.get("username") ?? ""),
-    timeZone: String(formData.get("timeZone") ?? ""),
+    ...(tz === null ? {} : { timeZone: String(tz) }),
   });
   if (!result.ok) return { error: MESSAGES[result.error] };
   revalidatePath("/", "layout");

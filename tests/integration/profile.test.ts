@@ -141,32 +141,59 @@ describe("updateSettings", () => {
     expect(await row(a.id)).toEqual(before);
   });
 
-  it("a time zone change that moves today backwards gives no second streak increment", async () => {
+  it("rejects offset and Etc zones, accepts UTC", async () => {
+    for (const timeZone of ["+05:00", "-03:30", "Etc/GMT+5"]) {
+      expect(await updateSettings(db, a.id, { timeZone })).toEqual({ ok: false, error: "timezone_invalid" });
+      expect(await completeOnboarding(db, a.id, { username: nameA + "x", timeZone })).toEqual({
+        ok: false,
+        error: "timezone_invalid",
+      });
+    }
+    expect(await updateSettings(db, a.id, { timeZone: "UTC" })).toEqual({ ok: true });
+    expect((await row(a.id)).time_zone).toBe("UTC");
+  });
+
+  async function finishFirstLesson(userId: string, lessonId: string, now: Date) {
+    const s = await startLesson(db, userId, lessonId);
+    for (const q of s.questions) {
+      const { data } = await db.from("question_keys").select("answer").eq("question_id", q.id).single();
+      await submitAnswer(db, userId, s.attemptId!, q.id, data!.answer as Answer);
+    }
+    return finishLesson(db, userId, s.attemptId!, now);
+  }
+
+  it("with no activity today the time zone change succeeds", async () => {
+    const u = await createTestUser();
+    ids.push(u.id);
+    await updateSettings(db, u.id, { timeZone: "America/Toronto" });
+    expect(await updateSettings(db, u.id, { timeZone: "Pacific/Auckland" })).toEqual({ ok: true });
+    expect((await row(u.id)).time_zone).toBe("Pacific/Auckland");
+  });
+
+  it("locks the time zone after today's lesson (backward and forward moves), but not usernames", async () => {
     const u = await createTestUser();
     ids.push(u.id);
     const now = new Date("2026-12-05T01:00:00Z"); // 12-05 in Auckland, 12-04 in Toronto
-    await updateSettings(db, u.id, { timeZone: "Pacific/Auckland" });
-
-    async function finish(lessonId: string) {
-      const s = await startLesson(db, u.id, lessonId);
-      for (const q of s.questions) {
-        const { data } = await db.from("question_keys").select("answer").eq("question_id", q.id).single();
-        await submitAnswer(db, u.id, s.attemptId!, q.id, data!.answer as Answer);
-      }
-      return finishLesson(db, u.id, s.attemptId!, now);
-    }
-
-    const first = await finish("l1-u1-lesson1");
+    await updateSettings(db, u.id, { timeZone: "America/Toronto" }, now);
+    const first = await finishFirstLesson(u.id, "l1-u1-lesson1", now);
     expect(first.streak).toMatchObject({ current: 1, increased: true });
 
-    await updateSettings(db, u.id, { timeZone: "America/Toronto" });
-    const second = await finish("l1-u1-lesson2");
-    expect(second.streak).toMatchObject({ current: 1, increased: false });
-    const { data: p } = await db
-      .from("profiles")
-      .select("current_streak,last_completed_date")
-      .eq("id", u.id)
-      .single();
-    expect(p).toEqual({ current_streak: 1, last_completed_date: "2026-12-05" });
+    // Forward exploit: Toronto finish, then Auckland would make "today" a day later.
+    expect(await updateSettings(db, u.id, { timeZone: "Pacific/Auckland" }, now)).toEqual({
+      ok: false,
+      error: "timezone_locked_today",
+    });
+    // Backward move is locked too.
+    expect(await updateSettings(db, u.id, { timeZone: "Pacific/Honolulu" }, now)).toEqual({
+      ok: false,
+      error: "timezone_locked_today",
+    });
+    expect((await row(u.id)).time_zone).toBe("America/Toronto");
+    // Re-saving the same zone and renaming are fine.
+    expect(await updateSettings(db, u.id, { timeZone: "america/toronto" }, now)).toEqual({ ok: true });
+    expect(await updateSettings(db, u.id, { username: `lock_${rand()}` }, now)).toEqual({ ok: true });
+    // Next local day it unlocks.
+    const later = new Date("2026-12-06T12:00:00Z");
+    expect(await updateSettings(db, u.id, { timeZone: "Pacific/Auckland" }, later)).toEqual({ ok: true });
   });
 });

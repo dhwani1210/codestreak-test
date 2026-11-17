@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { SettingsForm } from "@/components/SettingsForm";
+import { timeZoneLocked } from "@/server/profile-service";
 import { MuteToggle } from "@/components/MuteToggle";
 
 async function Body() {
@@ -13,11 +14,13 @@ async function Body() {
     .eq("id", user.id)
     .single();
   if (error || !data) throw new Error(error?.message ?? "profile_missing");
+  const locked = await timeZoneLocked(createAdminSupabase(), user.id, null, new Date());
   return (
     <>
       <SettingsForm
         username={(data.username as string | null) ?? ""}
         timeZone={data.time_zone as string}
+        timeZoneLocked={locked}
       />
       <section className="card" aria-labelledby="sound-h">
         <h2 id="sound-h">Sound</h2>
