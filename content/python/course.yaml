@@ -1,0 +1,25 @@
+id: python
+title: "Don't Trust, Verify"
+levels:
+  - number: 1
+    title: Read it
+    units:
+      - id: l1-u1
+        title: Reading loops and functions
+        lessons:
+          - l1-u1-lesson1
+          - l1-u1-lesson2
+          - l1-u1-lesson3
+          - l1-u1-lesson4
+  - number: 2
+    title: Spot the bug
+    units: []
+  - number: 3
+    title: Break it
+    units: []
+  - number: 4
+    title: Don't trust the AI
+    units: []
+  - number: 5
+    title: Ship it safely
+    units: []

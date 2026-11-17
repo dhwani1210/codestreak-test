@@ -1,0 +1,41 @@
+id: l1-u1-lesson4
+title: Strings and numbers
+questions:
+  - id: l1-u1-lesson4-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      name = "Ada"
+      n = 3
+      print(f"{name} has {n + 1} items")
+    choices:
+      - { id: a, text: "Ada has 4 items" }
+      - { id: b, text: "Ada has 3 + 1 items" }
+      - { id: c, text: "Ada has 3 items" }
+    answer: { kind: choice, choiceId: a }
+    explanation: An f-string evaluates the expression inside the braces, so {n + 1} becomes 4.
+  - id: l1-u1-lesson4-q2
+    type: breaking_input
+    prompt: Which call crashes?
+    code: |
+      def percent(part, total):
+          return part / total * 100
+    choices:
+      - { id: a, text: "percent(1, 4)" }
+      - { id: b, text: "percent(0, 5)" }
+      - { id: c, text: "percent(5, 0)" }
+    answer: { kind: choice, choiceId: c }
+    explanation: Dividing by zero raises ZeroDivisionError. A zero numerator is fine, since 0 / 5 is 0.0.
+  - id: l1-u1-lesson4-q3
+    type: review_ai
+    prompt: An AI assistant wrote this to print a greeting for every name in a list. Approve it, or request changes?
+    code: |
+      def greet(names):
+          for name in names:
+              print(f"Hello, {name}!")
+    choices:
+      - { id: r1, text: "The loop skips the last name" }
+      - { id: r2, text: "The f-string syntax is invalid" }
+      - { id: r3, text: "It must return the greetings instead of printing them" }
+    answer: { kind: review, verdict: approve }
+    explanation: The loop visits every name and the f-string is valid, so it does exactly what was asked. Printing instead of returning is fine here.

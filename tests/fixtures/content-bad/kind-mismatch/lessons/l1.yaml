@@ -1,0 +1,33 @@
+id: l1
+title: T
+questions:
+  - id: q1
+    type: predict_output
+    prompt: p
+    code: |
+      print(1)
+    choices:
+      - { id: a, text: "1" }
+      - { id: b, text: "2" }
+    answer: { kind: line, line: 1 }
+    explanation: e.
+  - id: q2
+    type: predict_output
+    prompt: p
+    code: |
+      print(1)
+    choices:
+      - { id: a, text: "1" }
+      - { id: b, text: "2" }
+    answer: { kind: choice, choiceId: a }
+    explanation: e.
+  - id: q3
+    type: predict_output
+    prompt: p
+    code: |
+      print(1)
+    choices:
+      - { id: a, text: "1" }
+      - { id: b, text: "2" }
+    answer: { kind: choice, choiceId: a }
+    explanation: e.

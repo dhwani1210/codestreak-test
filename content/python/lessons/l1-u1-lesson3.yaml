@@ -1,0 +1,44 @@
+id: l1-u1-lesson3
+title: Lists and dicts
+questions:
+  - id: l1-u1-lesson3-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      scores = {"ann": 3, "bob": 5}
+      scores["ann"] += 2
+      scores["cy"] = 1
+      print(len(scores), scores["ann"])
+    choices:
+      - { id: a, text: "3 5" }
+      - { id: b, text: "2 5" }
+      - { id: c, text: "3 3" }
+    answer: { kind: choice, choiceId: a }
+    explanation: Assigning a new key adds an entry, so the dict has 3 keys, and "ann" went from 3 to 5.
+  - id: l1-u1-lesson3-q2
+    type: tap_bug
+    prompt: The AI wrote this to find the largest number, but max_of([-5, -2]) returns 0. Tap the buggy line.
+    code: |
+      def max_of(nums):
+          best = 0
+          for n in nums:
+              if n > best:
+                  best = n
+          return best
+    answer: { kind: line, line: 2 }
+    explanation: Starting best at 0 means all-negative lists never beat it. It should start from nums[0].
+  - id: l1-u1-lesson3-q3
+    type: review_ai
+    prompt: An AI assistant wrote this word counter. Approve it, or request changes and pick the main problem.
+    code: |
+      def count_words(text):
+          counts = {}
+          for w in text.split():
+              counts[w] += 1
+          return counts
+    choices:
+      - { id: r1, text: "counts[w] is read before the key exists, so it raises KeyError" }
+      - { id: r2, text: "str.split() cannot be used on a string" }
+      - { id: r3, text: "It should return a list instead of a dict" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "`counts[w] += 1` reads a key that has not been set yet, so the first word raises KeyError. Use counts.get(w, 0) + 1."

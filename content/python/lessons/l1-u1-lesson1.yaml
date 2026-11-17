@@ -1,0 +1,42 @@
+id: l1-u1-lesson1
+title: Loops and range
+questions:
+  - id: l1-u1-lesson1-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      total = 0
+      for n in range(1, 4):
+          total += n
+      print(total)
+    choices:
+      - { id: a, text: "6" }
+      - { id: b, text: "10" }
+      - { id: c, text: "3" }
+    answer: { kind: choice, choiceId: a }
+    explanation: range(1, 4) gives 1, 2, 3 — the stop value is excluded — so total is 6.
+  - id: l1-u1-lesson1-q2
+    type: tap_bug
+    prompt: The AI wrote this to average a list. Tap the line with the bug.
+    code: |
+      def average(nums):
+          total = 0
+          for n in nums:
+              total += n
+          return total / len(nums) - 1
+    answer: { kind: line, line: 5 }
+    explanation: "`- 1` subtracts one from the average; it should be total / len(nums)."
+  - id: l1-u1-lesson1-q3
+    type: pick_fix
+    prompt: The AI wants the sum of 1 to 5 (which is 15), but this prints 10. Which fix is right?
+    code: |
+      total = 0
+      for i in range(5):
+          total += i
+      print(total)
+    choices:
+      - { id: a, text: "Change range(5) to range(1, 6)" }
+      - { id: b, text: "Change range(5) to range(1, 5)" }
+      - { id: c, text: "Change range(5) to range(5, 0)" }
+    answer: { kind: choice, choiceId: a }
+    explanation: range(1, 6) yields 1 through 5, which sum to 15. range(1, 5) stops at 4 and range(5, 0) is empty.

@@ -1,0 +1,44 @@
+id: l1-u1-lesson2
+title: Functions and returns
+questions:
+  - id: l1-u1-lesson2-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      def double(x):
+          x * 2
+
+      print(double(4))
+    choices:
+      - { id: a, text: "8" }
+      - { id: b, text: "None" }
+      - { id: c, text: "It raises an error" }
+    answer: { kind: choice, choiceId: b }
+    explanation: The function computes x * 2 but never returns it, so a call gives back None.
+  - id: l1-u1-lesson2-q2
+    type: pick_fix
+    prompt: total([1, 2, 3]) returns 1 instead of 6. Which fix is right?
+    code: |
+      def total(nums):
+          s = 0
+          for n in nums:
+              s += n
+              return s
+    choices:
+      - { id: a, text: "Dedent return s so it lines up with for" }
+      - { id: b, text: "Change s = 0 to s = 1" }
+      - { id: c, text: "Change return s to print(s)" }
+    answer: { kind: choice, choiceId: a }
+    explanation: The return sits inside the loop, so the function exits after the first item. Dedenting lets the loop finish first.
+  - id: l1-u1-lesson2-q3
+    type: breaking_input
+    prompt: Which input makes this function crash?
+    code: |
+      def first_word(text):
+          return text.split()[0]
+    choices:
+      - { id: a, text: "\"hello world\"" }
+      - { id: b, text: "\"  hi  \"" }
+      - { id: c, text: "\"\"" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "\"\".split() returns an empty list, so indexing [0] raises IndexError. The other inputs each contain at least one word."

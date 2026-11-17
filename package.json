@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "content:validate": "tsx scripts/validate-content.ts",
     "test:integration": "vitest run --config vitest.integration.config.mts --no-file-parallelism --passWithNoTests",
     "test:e2e": "playwright test"
   },
