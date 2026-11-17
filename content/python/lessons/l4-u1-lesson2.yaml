@@ -1,0 +1,42 @@
+id: l4-u1-lesson2
+title: Dict and type assumptions
+questions:
+  - id: l4-u1-lesson2-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      stock = {"apple": 3}
+      print(stock.get("pear"), stock.get("pear", 0))
+    choices:
+      - { id: a, text: "None 0" }
+      - { id: b, text: "0 0" }
+      - { id: c, text: "It raises KeyError" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "get never raises for a missing key; it returns None, or the default you pass as the second argument."
+  - id: l4-u1-lesson2-q2
+    type: pick_fix
+    prompt: The AI wrote this to store a value in a dict, but it raises AttributeError. Which fix is right?
+    code: |
+      def remember(cache, key, value):
+          cache.add(key, value)
+          return cache
+    choices:
+      - { id: a, text: "Replace the call with cache.set(key, value)" }
+      - { id: b, text: "Replace the call with cache.update(key, value)" }
+      - { id: c, text: "Replace the call with cache[key] = value" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "A dict is written with item assignment. It has no add or set methods (add belongs to sets), and update takes a dict or key=value pairs, so update(key, value) raises TypeError."
+  - id: l4-u1-lesson2-q3
+    type: review_ai
+    prompt: An AI assistant wrote this lookup. Approve it, or request changes and pick the main problem.
+    code: |
+      def greet(users, name):
+          if users.has_key(name):
+              return "Hi " + users[name]
+          return "Hi stranger"
+    choices:
+      - { id: r1, text: "dict.has_key only existed in Python 2; Python 3 uses name in users" }
+      - { id: r2, text: "Dict keys cannot be strings" }
+      - { id: r3, text: "users[name] always raises KeyError" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "has_key was removed in Python 3, so the call raises AttributeError. Test membership with name in users."

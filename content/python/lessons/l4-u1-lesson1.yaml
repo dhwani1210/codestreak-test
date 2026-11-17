@@ -1,0 +1,40 @@
+id: l4-u1-lesson1
+title: Methods that do not exist
+questions:
+  - id: l4-u1-lesson1-q1
+    type: review_ai
+    prompt: An AI assistant wrote this helper to add an item to a list. Approve it, or request changes and pick the main problem.
+    code: |
+      def add_item(items, item):
+          items.push(item)
+          return items
+    choices:
+      - { id: r1, text: "Lists have no push method; the method that adds an item is append" }
+      - { id: r2, text: "Lists are immutable, so no item can be added to one" }
+      - { id: r3, text: "It should return a new tuple instead of the list" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "push is a JavaScript habit; a Python list has no such method, so the call raises AttributeError. items.append(item) is the real way to add one item."
+  - id: l4-u1-lesson1-q2
+    type: pick_fix
+    prompt: The AI wrote this check, but it raises AttributeError. Which fix is right?
+    code: |
+      def has_error(text):
+          if text.contains("error"):
+              return True
+          return False
+    choices:
+      - { id: a, text: "Replace text.contains(\"error\") with text.includes(\"error\")" }
+      - { id: b, text: "Replace text.contains(\"error\") with \"error\" in text" }
+      - { id: c, text: "Replace text.contains(\"error\") with text.find(\"error\")" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "Python tests for a substring with the in operator; str has neither contains nor includes. find returns -1 when the text is missing, and -1 is truthy, so it gives the wrong answer."
+  - id: l4-u1-lesson1-q3
+    type: tap_bug
+    prompt: The AI wrote this palindrome check, but it raises AttributeError. Tap the buggy line.
+    code: |
+      def is_palindrome(text):
+          cleaned = text.lower()
+          backwards = cleaned.reverse()
+          return cleaned == backwards
+    answer: { kind: line, line: 3 }
+    explanation: "Strings have no reverse method (only lists do, and it works in place). cleaned[::-1] returns the reversed string."

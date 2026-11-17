@@ -1,0 +1,42 @@
+id: l4-u1-lesson3
+title: Functions that sound real
+questions:
+  - id: l4-u1-lesson3-q1
+    type: review_ai
+    prompt: An AI assistant wrote this to keep a volume setting in range. Approve it, or request changes and pick the main problem.
+    code: |
+      import math
+
+      def set_volume(level):
+          return math.clamp(level, 0, 100)
+    choices:
+      - { id: r1, text: "math.clamp is not in the math module; use max(0, min(level, 100))" }
+      - { id: r2, text: "math functions only accept strings" }
+      - { id: r3, text: "level should be rounded before the call" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "The math module has no clamp function in Python 3.9 to 3.13, so this raises AttributeError. max(0, min(level, 100)) does the clamping with built-ins."
+  - id: l4-u1-lesson3-q2
+    type: pick_fix
+    prompt: The AI wrote this file check, but it raises AttributeError. Which fix is right?
+    code: |
+      import os
+
+      def config_exists(path):
+          return os.exists(path)
+    choices:
+      - { id: a, text: "Replace os.exists with os.isfile" }
+      - { id: b, text: "Replace os.exists with os.path.exist" }
+      - { id: c, text: "Replace os.exists with os.path.exists" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "The function lives in os.path and is spelled exists. os.exists, os.isfile and os.path.exist are all invented names that raise AttributeError."
+  - id: l4-u1-lesson3-q3
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      print(round(2.5), round(3.5), round(1.5))
+    choices:
+      - { id: a, text: "3 4 2" }
+      - { id: b, text: "2 4 2" }
+      - { id: c, text: "2 3 1" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "round on an exact tie goes to the nearest even integer, so 2.5 gives 2, 3.5 gives 4 and 1.5 gives 2. The school rule of always rounding .5 up is not what Python does."

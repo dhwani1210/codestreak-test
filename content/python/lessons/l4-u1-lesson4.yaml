@@ -1,0 +1,40 @@
+id: l4-u1-lesson4
+title: Invented imports and arguments
+questions:
+  - id: l4-u1-lesson4-q1
+    type: tap_bug
+    prompt: The AI wrote this, but importing it raises ImportError. Tap the buggy line.
+    code: |
+      from statistics import mean, average
+
+      def summary(nums):
+          return mean(nums)
+    answer: { kind: line, line: 1 }
+    explanation: "statistics has mean, median and mode, but no average, so the import fails before any function runs. The code only needs mean."
+  - id: l4-u1-lesson4-q2
+    type: pick_fix
+    prompt: The AI wrote this to sort scores from high to low, but it raises an exception. Which fix is right?
+    code: |
+      scores = [3, 9, 1]
+      scores.sort(desc=True)
+      print(scores)
+    choices:
+      - { id: a, text: "Change desc=True to reverse=True" }
+      - { id: b, text: "Change desc=True to reversed=True" }
+      - { id: c, text: "Change the call to scores.sort().reverse()" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "The keyword is spelled reverse. desc and reversed are invented keywords (TypeError), and sort() returns None, so chaining .reverse() onto it raises AttributeError."
+  - id: l4-u1-lesson4-q3
+    type: review_ai
+    prompt: An AI assistant wrote this to get a file extension. Approve it, or request changes and pick the main problem.
+    code: |
+      import os
+
+      def extension(filename):
+          return os.path.splitext(filename)[1]
+    choices:
+      - { id: r1, text: "os.path.splitext does not exist" }
+      - { id: r2, text: "splitext returns a string, so [1] picks one character" }
+      - { id: r3, text: "It needs to import os.path separately" }
+    answer: { kind: review, verdict: approve }
+    explanation: "os.path.splitext is a real function that returns a (root, extension) pair, so [1] is the extension, for example \".txt\". import os already makes os.path available."

@@ -75,7 +75,14 @@ levels:
           - l3-u3-lesson4
   - number: 4
     title: Don't trust the AI
-    units: []
+    units:
+      - id: l4-u1
+        title: Invented functions, methods and imports
+        lessons:
+          - l4-u1-lesson1
+          - l4-u1-lesson2
+          - l4-u1-lesson3
+          - l4-u1-lesson4
   - number: 5
     title: Ship it safely
     units: []
