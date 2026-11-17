@@ -37,4 +37,19 @@ describe("displayStreak", () => {
     expect(displayStreak(s, "2026-12-05")).toBe(6);
     expect(displayStreak(s, "2026-12-06")).toBe(0);
   });
+
+  test("no completion yet → 0", () =>
+    expect(displayStreak({ current: 0, longest: 0, lastCompletedDate: null }, "2026-12-05")).toBe(0));
+
+  test("completed today → current", () =>
+    expect(displayStreak({ current: 2, longest: 4, lastCompletedDate: "2026-12-05" }, "2026-12-05")).toBe(2));
+
+  test("last completion after today (time zone moved west) → current", () =>
+    expect(displayStreak({ current: 3, longest: 3, lastCompletedDate: "2026-12-06" }, "2026-12-05")).toBe(3));
+
+  test("works across month boundaries", () => {
+    const s = { current: 5, longest: 5, lastCompletedDate: "2026-11-30" };
+    expect(displayStreak(s, "2026-12-01")).toBe(5);
+    expect(displayStreak(s, "2026-12-02")).toBe(0);
+  });
 });

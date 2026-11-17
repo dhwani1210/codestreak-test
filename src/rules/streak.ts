@@ -32,12 +32,14 @@ export function applyCompletion(
   };
 }
 
-/** The streak to display: `current` if the last completion was today or yesterday, otherwise 0. */
+/**
+ * The streak to display: `current` if the last completion was yesterday or later, otherwise 0.
+ * "Later" includes a date after `today`, which happens when a learner's time zone moved west
+ * after they completed a lesson; the streak is still alive in that case.
+ */
 export function displayStreak(state: StreakState, today: string): number {
   if (state.lastCompletedDate === null) {
     return 0;
   }
-  const isActive =
-    state.lastCompletedDate === today || state.lastCompletedDate === addDays(today, -1);
-  return isActive ? state.current : 0;
+  return state.lastCompletedDate >= addDays(today, -1) ? state.current : 0;
 }

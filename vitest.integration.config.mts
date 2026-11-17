@@ -1,9 +1,14 @@
 import { defineConfig } from "vitest/config";
-import { loadEnv } from "vite";
+import { existsSync, readFileSync } from "node:fs";
+import { parseEnv } from "node:util";
 import { fileURLToPath } from "node:url";
 
-// Loads .env.test.local (if present) into process.env for integration tests.
-const env = loadEnv("test", process.cwd(), "");
+// Integration tests read ONLY .env.test.local, so they can never pick up another
+// project's keys from .env.local or .env.
+const envFile = fileURLToPath(new URL("./.env.test.local", import.meta.url));
+const env = existsSync(envFile)
+  ? (parseEnv(readFileSync(envFile, "utf8")) as Record<string, string>)
+  : {};
 
 export default defineConfig({
   resolve: {

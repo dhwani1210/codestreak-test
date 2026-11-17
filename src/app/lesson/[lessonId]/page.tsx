@@ -1,31 +1,47 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { startLesson, type LessonSession } from "@/server/lesson-service";
 import { LessonPlayer } from "./LessonPlayer";
 
+type LoadResult =
+  | { ok: true; session: LessonSession }
+  | { ok: false; reason: "locked" | "not_found" | "error" };
+
+async function load(userId: string, lessonId: string): Promise<LoadResult> {
+  try {
+    return { ok: true, session: await startLesson(createAdminSupabase(), userId, lessonId) };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "";
+    if (message === "lesson_locked") return { ok: false, reason: "locked" };
+    if (message === "lesson_not_found") return { ok: false, reason: "not_found" };
+    console.error("startLesson failed", err);
+    return { ok: false, reason: "error" };
+  }
+}
+
 async function Body({ params }: { params: Promise<{ lessonId: string }> }) {
   const { lessonId } = await params;
   const user = await requireUser();
-  let session: LessonSession | null = null;
-  try {
-    session = await startLesson(createAdminSupabase(), user.id, lessonId);
-  } catch {
-    session = null;
-  }
-  if (!session) {
-    return (
-      <>
-        <h1>This lesson is locked</h1>
-        <p className="auth-note">Finish the earlier lessons to unlock it.</p>
-        <Link href="/learn" className="auth-btn btn-link">
-          Back to path
-        </Link>
-      </>
-    );
-  }
-  return <LessonPlayer session={session} />;
+  const result = await load(user.id, lessonId);
+  if (result.ok) return <LessonPlayer session={result.session} />;
+  if (result.reason === "not_found") notFound();
+  const locked = result.reason === "locked";
+  return (
+    <>
+      <h1>{locked ? "This lesson is locked" : "Something went wrong — try again"}</h1>
+      <p className="auth-note">
+        {locked
+          ? "Finish the earlier lessons to unlock it."
+          : "We couldn't load this lesson. Go back to your path and try again."}
+      </p>
+      <Link href="/learn" className="auth-btn btn-link">
+        Back to path
+      </Link>
+    </>
+  );
 }
 
 export default function LessonPage({ params }: { params: Promise<{ lessonId: string }> }) {

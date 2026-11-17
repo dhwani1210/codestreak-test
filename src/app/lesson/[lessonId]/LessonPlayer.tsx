@@ -34,6 +34,13 @@ function toAnswer(type: string, d: Draft): Answer | null {
   return d.choiceId ? { kind: "choice", choiceId: d.choiceId } : null;
 }
 
+type Failure = "offline" | "error";
+
+/** Why a save failed: offline if the browser says so, otherwise a server-side problem. */
+function failureKind(): Failure {
+  return typeof navigator !== "undefined" && navigator.onLine === false ? "offline" : "error";
+}
+
 function draftFrom(a: Answer): Draft {
   if (a.kind === "line") return { line: a.line };
   if (a.kind === "choice") return { choiceId: a.choiceId };
@@ -50,7 +57,7 @@ export function LessonPlayer({ session }: { session: LessonSession }) {
   });
   const [draft, setDraft] = useState<Draft>({});
   const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<Failure | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
 
   const feedbackRef = useRef<HTMLDivElement>(null);
@@ -78,14 +85,14 @@ export function LessonPlayer({ session }: { session: LessonSession }) {
   async function check() {
     if (!answer || !session.attemptId || pending) return;
     setPending(true);
-    setFailed(false);
+    setFailed(null);
     try {
       const res = await submitAnswerAction(session.attemptId, q.id, answer);
       focusTarget.current = "feedback";
       setAnswered((prev) => ({ ...prev, [q.id]: { answer, ...res } }));
     } catch {
       // Production masks server errors, so any failure is treated as "not saved".
-      setFailed(true);
+      setFailed(failureKind());
     } finally {
       setPending(false);
     }
@@ -95,18 +102,18 @@ export function LessonPlayer({ session }: { session: LessonSession }) {
     if (!isLast) {
       focusTarget.current = "prompt";
       setDraft({});
-      setFailed(false);
+      setFailed(null);
       setIndex(index + 1);
       return;
     }
     if (mode === "review") return;
     if (!session.attemptId || pending) return;
     setPending(true);
-    setFailed(false);
+    setFailed(null);
     try {
       setSummary(await finishLessonAction(session.attemptId));
     } catch {
-      setFailed(true);
+      setFailed(failureKind());
     } finally {
       setPending(false);
     }
@@ -175,7 +182,9 @@ export function LessonPlayer({ session }: { session: LessonSession }) {
       <div aria-live="assertive">
         {failed && (
           <p className="player-error" role="alert">
-            Not saved — check your connection{" "}
+            {failed === "offline"
+              ? "Not saved — check your connection"
+              : "Couldn't save — try again"}{" "}
             <button
               type="button"
               className="auth-btn auth-btn-secondary"

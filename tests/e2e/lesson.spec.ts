@@ -89,6 +89,10 @@ test.describe.serial("lesson flow", () => {
     await expect(page.getByRole("heading", { name: "This lesson is locked" })).toBeVisible();
     await page.getByRole("link", { name: "Back to path" }).click();
     await expect(page).toHaveURL(/\/learn$/);
+
+    await page.goto("/lesson/no-such-lesson");
+    await expect(page.getByText("This page could not be found.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "This lesson is locked" })).toHaveCount(0);
   });
 
   test("resume, offline retry, completion, summary", async () => {
@@ -118,7 +122,21 @@ test.describe.serial("lesson flow", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 
     await expect(page.getByText("Question 3 of 3")).toBeVisible();
-    await answerCorrectly(page, lesson1.questions[2]);
+
+    // Online but the server fails: a different message, Retry still saves.
+    const q3 = lesson1.questions[2];
+    await selectAnswer(page, q3);
+    const failServerActions = (route: import("@playwright/test").Route) =>
+      route.request().method() === "POST"
+        ? route.fulfill({ status: 500, body: "boom" })
+        : route.fallback();
+    await page.route("**/lesson/**", failServerActions);
+    await page.getByRole("button", { name: "Check" }).click();
+    await expect(page.getByText("Couldn't save — try again")).toBeVisible();
+    await expect(page.getByText("check your connection")).toHaveCount(0);
+    await page.unroute("**/lesson/**", failServerActions);
+    await page.getByRole("button", { name: "Retry" }).click();
+    await expect(page.getByRole("status")).toContainText("Correct");
     await page.getByRole("button", { name: "Finish" }).click();
 
     await expect(page.getByText("+45 XP")).toBeVisible();

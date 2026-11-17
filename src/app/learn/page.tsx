@@ -14,7 +14,10 @@ async function Body() {
       <header className="learn-head">
         <h1>Your lessons</h1>
         <p className="learn-stats">
-          <span aria-label={`Streak: ${path.streak} days`}>🔥 {path.streak}</span>
+          <span>
+            <span aria-hidden="true">🔥 {path.streak}</span>
+            <span className="sr-only">Streak: {path.streak} days</span>
+          </span>
           <span>{path.xpTotal} XP</span>
         </p>
         <form action={signOut}>
