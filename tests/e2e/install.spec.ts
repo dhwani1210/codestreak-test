@@ -90,16 +90,18 @@ test("install card: dismissible, and hidden when installed (standalone)", async 
   const p2 = await ctx.newPage();
   await p2.addInitScript(() => {
     const orig = window.matchMedia.bind(window);
-    window.matchMedia = (q: string) =>
-      q.includes("display-mode: standalone")
-        ? ({ ...orig(q), matches: true, media: q } as MediaQueryList)
-        : orig(q);
+    window.matchMedia = (q: string) => {
+      if (!q.includes("display-mode: standalone")) return orig(q);
+      (window as unknown as { __standaloneQueried?: boolean }).__standaloneQueried = true;
+      return { ...orig(q), matches: true, media: q } as MediaQueryList;
+    };
   });
   await p2.goto("/learn");
   await expect(p2.getByRole("heading", { name: "Your lessons" })).toBeVisible();
-  // Let hydration and effects settle (two frames after network idle) before asserting absence.
-  await p2.waitForLoadState("networkidle");
-  await p2.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  // InstallCard's effect has run once it has evaluated the standalone query.
+  await p2.waitForFunction(
+    () => (window as unknown as { __standaloneQueried?: boolean }).__standaloneQueried === true,
+  );
   await expect(p2.getByRole("link", { name: "Install CodeStreak" })).toHaveCount(0);
   await ctx.close();
 });
