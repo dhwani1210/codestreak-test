@@ -33,7 +33,8 @@ export async function proxy(request: NextRequest) {
     path === "/learn" ||
     path.startsWith("/learn/") ||
     path.startsWith("/lesson/") ||
-    path === "/onboarding";
+    path === "/onboarding" ||
+    path === "/placement";
   const isAuthPage = path === "/login" || path === "/signup";
 
   if (path === "/") return redirectTo(userId ? "/learn" : "/login");
@@ -42,7 +43,7 @@ export async function proxy(request: NextRequest) {
   if (isProtected || isAuthPage) {
     const { data: profile } = await supabase
       .from("profiles")
-      .select("username")
+      .select("username, placed_at")
       .eq("id", userId)
       .maybeSingle();
     const hasUsername = !!profile?.username;
@@ -50,6 +51,9 @@ export async function proxy(request: NextRequest) {
       return redirectTo("/onboarding");
     if (hasUsername && (path === "/onboarding" || isAuthPage))
       return redirectTo("/learn");
+    // Everyone is placed (by quiz or skip) before they see the path or a lesson.
+    if (hasUsername && !profile?.placed_at && (path.startsWith("/learn") || path.startsWith("/lesson/")))
+      return redirectTo("/placement");
   }
   return response;
 }

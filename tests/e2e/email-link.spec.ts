@@ -20,7 +20,7 @@ test.beforeAll(async () => {
   });
   if (error || !data.user) throw error ?? new Error("createUser failed");
   userId = data.user.id;
-  const upd = await admin().from("profiles").update({ username }).eq("id", userId);
+  const upd = await admin().from("profiles").update({ username, placed_at: new Date().toISOString() }).eq("id", userId);
   if (upd.error) throw upd.error;
 });
 

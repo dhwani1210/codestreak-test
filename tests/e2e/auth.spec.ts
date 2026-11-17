@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { loadEnvFile } from "node:process";
 import { expect, test } from "@playwright/test";
+import { skipPlacement } from "./helpers";
 
 loadEnvFile(".env.test.local");
 
@@ -34,7 +35,7 @@ test("sign up, onboard, sign out, guarded", async ({ page }) => {
 
   await page.getByLabel("Username").fill(username);
   await page.getByRole("button", { name: "Start learning" }).click();
-  await expect(page).toHaveURL(/\/learn$/);
+  await skipPlacement(page);
   await expect(page.getByRole("heading", { name: "Your lessons" })).toBeVisible();
   // Streak count is announced through visually hidden text, not an aria-label on a span.
   await expect(page.getByText("Streak: 0 days")).toHaveClass(/sr-only/);

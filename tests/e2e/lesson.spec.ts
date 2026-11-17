@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 import { loadEnvFile } from "node:process";
 import { expect, test, type Page } from "@playwright/test";
+import { skipPlacement } from "./helpers";
 import { parse } from "yaml";
 
 loadEnvFile(".env.test.local");
@@ -75,7 +76,7 @@ test.describe.serial("lesson flow", () => {
     await expect(page).toHaveURL(/\/onboarding$/);
     await page.getByLabel("Username").fill(username);
     await page.getByRole("button", { name: "Start learning" }).click();
-    await expect(page).toHaveURL(/\/learn$/);
+    await skipPlacement(page);
   });
 
   test.afterAll(async () => {

@@ -23,5 +23,5 @@ export async function submitOnboarding(
     timeZone: String(formData.get("timeZone") ?? ""),
   });
   if (!result.ok) return { error: MESSAGES[result.error] };
-  redirect("/learn");
+  redirect("/placement");
 }

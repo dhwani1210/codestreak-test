@@ -51,7 +51,7 @@ export type LessonSummary = {
   streak: { current: number; longest: number; increased: boolean };
 };
 
-type Db = SupabaseClient;
+export type Db = SupabaseClient;
 
 type AttemptRow = {
   id: string;
@@ -61,7 +61,7 @@ type AttemptRow = {
   xp_earned: number;
 };
 
-type ProfileRow = {
+export type ProfileRow = {
   xp_total: number;
   current_streak: number;
   longest_streak: number;
@@ -72,12 +72,12 @@ type ProfileRow = {
   placed_at: string | null;
 };
 
-function must<T>(res: { data: T | null; error: { message: string } | null }): T {
+export function must<T>(res: { data: T | null; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message);
   return res.data as T;
 }
 
-async function getProfile(db: Db, userId: string): Promise<ProfileRow> {
+export async function getProfile(db: Db, userId: string): Promise<ProfileRow> {
   const row = must(
     await db
       .from("profiles")
@@ -88,7 +88,7 @@ async function getProfile(db: Db, userId: string): Promise<ProfileRow> {
   return row;
 }
 
-function streakState(p: ProfileRow): StreakState {
+export function streakState(p: ProfileRow): StreakState {
   return {
     current: p.current_streak,
     longest: p.longest_streak,
@@ -102,7 +102,7 @@ type CourseUnit = { id: string; title: string; lessons: CourseLesson[] };
 type CourseLevel = { number: number; title: string; units: CourseUnit[] };
 
 /** Course structure in order: level number, unit position, lesson position. Levels without units are dropped. */
-async function loadCourseOrder(db: Db): Promise<CourseLevel[]> {
+export async function loadCourseOrder(db: Db): Promise<CourseLevel[]> {
   const levels = must(
     await db.from("levels").select("number, title").order("number", { ascending: true }),
   );
@@ -207,7 +207,7 @@ export async function getLearningPath(db: Db, userId: string, now: Date): Promis
   };
 }
 
-type QuestionRow = {
+export type QuestionRow = {
   id: string;
   type: PublicQuestion["type"];
   prompt: string;
@@ -224,12 +224,14 @@ async function loadQuestions(db: Db, lessonId: string): Promise<PublicQuestion[]
       .order("position")
       .returns<QuestionRow[]>(),
   );
-  // Built field by field so no answer/explanation key can ever slip in.
-  return rows.map((r) => {
-    const q: PublicQuestion = { id: r.id, type: r.type, prompt: r.prompt, code: r.code ?? "" };
-    if (r.choices) q.choices = r.choices;
-    return q;
-  });
+  return rows.map(toPublicQuestion);
+}
+
+/** Built field by field so no answer/explanation key can ever slip in. */
+export function toPublicQuestion(r: QuestionRow): PublicQuestion {
+  const q: PublicQuestion = { id: r.id, type: r.type, prompt: r.prompt, code: r.code ?? "" };
+  if (r.choices) q.choices = r.choices;
+  return q;
 }
 
 async function loadAnswered(
@@ -242,6 +244,14 @@ async function loadAnswered(
       .select("question_id, answer, is_correct")
       .eq("attempt_id", attemptId),
   );
+  return withKeys(db, stored);
+}
+
+/** Attaches the correct answer and explanation to already-submitted answers. */
+export async function withKeys(
+  db: Db,
+  stored: { question_id: unknown; answer: unknown; is_correct: unknown }[],
+): Promise<Record<string, { answer: Answer } & AnswerResult>> {
   if (stored.length === 0) return {};
   const keys = must(
     await db
