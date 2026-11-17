@@ -77,7 +77,7 @@ test("learner skips ahead by passing the Level 2 test", async ({ page }) => {
   ).toBeVisible();
   await page.getByRole("button", { name: "Start", exact: true }).click();
 
-  for (let i = 0; i < levelTest.questions.length; i++) {
+  for (let i = 0; i < 8; i++) {
     await expect(page.getByText(`Question ${i + 1} of 8`)).toBeVisible();
     // Level tests sample and shuffle each session: find the shown question by prompt + code.
     const shownCode = norm(await page.getByTestId("code-box").innerText());

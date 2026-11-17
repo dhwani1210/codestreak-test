@@ -46,7 +46,7 @@ test.afterAll(async () => {
   if (user) await admin.auth.admin.deleteUser(user.id);
 });
 
-test("new user takes the placement quiz and starts at Level 2", async ({ page }) => {
+test("new user takes the placement quiz and starts at Level 4", async ({ page }) => {
   await page.goto("/signup");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
@@ -70,15 +70,15 @@ test("new user takes the placement quiz and starts at Level 2", async ({ page })
     await page.getByRole("button", { name: i === 7 ? "Finish" : "Continue" }).click();
   }
 
-  await expect(page.getByRole("heading", { name: "We recommend Level 2" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "We recommend Level 4" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Start at Level 1/ })).toBeVisible();
-  await page.getByRole("button", { name: /Start at Level 2/ }).click();
+  await page.getByRole("button", { name: /Start at Level 4/ }).click();
 
   await expect(page).toHaveURL(/\/learn$/);
   const level1 = page.locator("section", { has: page.getByRole("heading", { name: /^Level 1:/ }) });
-  const level2 = page.locator("section", { has: page.getByRole("heading", { name: /^Level 2:/ }) });
+  const level4 = page.locator("section", { has: page.getByRole("heading", { name: /^Level 4:/ }) });
   await expect(level1.getByRole("link", { name: /Available/ }).first()).toBeVisible();
-  await expect(level2.getByRole("link", { name: /Available/ }).first()).toBeVisible();
+  await expect(level4.getByRole("link", { name: /Available/ }).first()).toBeVisible();
 
   // Placed: the placement page is no longer reachable.
   await page.goto("/placement");

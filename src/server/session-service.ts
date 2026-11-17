@@ -149,10 +149,13 @@ const placement: Strategy = {
         correctByLevel.set(q.level_number, (correctByLevel.get(q.level_number) ?? 0) + 1);
       }
     }
+    // Placement can only vouch for the levels it asks about: a perfect score places the learner
+    // at the highest level it covers (they still take that level), never beyond it.
+    const highestTested = Math.max(0, ...levels.map((q) => q.level_number));
     const recommendedLevel = recommendLevel(
       correctByLevel,
       PLACEMENT_PER_LEVEL,
-      await highestPublishedLevel(db),
+      Math.min(await highestPublishedLevel(db), highestTested),
     );
     return { xp: 0, passed: null, unlockLevel: null, recommendedLevel };
   },

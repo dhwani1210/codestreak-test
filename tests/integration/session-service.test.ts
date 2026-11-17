@@ -83,7 +83,7 @@ describe("placement sessions", () => {
       total: 8,
       xpEarned: 0,
       passed: null,
-      recommendedLevel: 2,
+      recommendedLevel: 4,
       streak: null,
       celebrations: [],
     });
@@ -95,13 +95,13 @@ describe("placement sessions", () => {
     expect(sess).toEqual({ score: 8, passed: null });
 
     // A repeated finish returns the same summary.
-    expect(await finishSession(db, a, s.sessionId, NOW)).toMatchObject({ correctCount: 8, recommendedLevel: 2 });
+    expect(await finishSession(db, a, s.sessionId, NOW)).toMatchObject({ correctCount: 8, recommendedLevel: 4 });
     // A second placement is not offered.
     await expect(startSession(db, a, "placement", {}, NOW)).rejects.toThrow("not_available");
   });
 
   it("choosePlacementLevel: above recommended is rejected; a valid level places once", async () => {
-    await expect(choosePlacementLevel(db, a, 3)).rejects.toThrow("level_not_allowed");
+    await expect(choosePlacementLevel(db, a, 5)).rejects.toThrow("level_not_allowed");
     await expect(choosePlacementLevel(db, a, 0)).rejects.toThrow("level_not_allowed");
     await choosePlacementLevel(db, a, 2, NOW);
     const p = await profile(a);

@@ -70,7 +70,11 @@ describe("level tests", () => {
       .eq("pool", "level_test")
       .eq("level_number", 2)
       .order("position");
-    expect(s.questions.map((q) => q.id).sort()).toEqual(pool!.map((q) => q.id).sort());
+    // The pool has 12 questions; a session samples 8 distinct ones from it.
+    expect(pool).toHaveLength(12);
+    const ids = s.questions.map((q) => q.id);
+    expect(new Set(ids).size).toBe(8);
+    for (const id of ids) expect(pool!.map((q) => q.id)).toContain(id);
     const json = JSON.stringify(s);
     expect(json).not.toContain('"explanation"');
     expect(json).not.toContain('"answer"');
@@ -236,4 +240,18 @@ describe("level tests", () => {
     // The test is still on offer for a retake.
     expect((await getLearningPath(db, u, NOW)).levelTestLevel).toBe(2);
   });
+  it("from Level 4 the Level 5 test is offered; 12-question pool is sampled down to 8; passing unlocks Level 5", async () => {
+    const u = await placedUser();
+    await db.from("profiles").update({ unlocked_level: 4 }).eq("id", u);
+    const path = await getLearningPath(db, u, NOW);
+    expect(path.levelTestLevel).toBe(5);
+    expect(path.levelTestQuestionCount).toBe(8);
+    const s = await startSession(db, u, "level_test", { level: 5 }, NOW);
+    expect(s.questions).toHaveLength(8);
+    await answerAll(u, s);
+    const sum = await finishSession(db, u, s.sessionId, NOW);
+    expect(sum).toMatchObject({ kind: "level_test", correctCount: 8, total: 8, passed: true });
+    expect((await profile(u)).unlocked_level).toBe(5);
+    expect((await getLearningPath(db, u, NOW)).levelTestLevel).toBeNull();
+  }, 60000);
 });
