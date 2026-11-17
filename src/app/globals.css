@@ -5,3 +5,75 @@ body {
   color: var(--color-text);
   font-family: var(--font-sans);
 }
+
+.auth-main {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.auth-label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+.auth-input {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-weight: 400;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.auth-btn {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-bg);
+  background: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.auth-btn:disabled {
+  opacity: 0.6;
+}
+.auth-btn-secondary {
+  color: var(--color-text);
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
+.auth-error {
+  color: var(--color-incorrect);
+}
+.auth-ok {
+  color: var(--color-correct);
+}
+.auth-note,
+.auth-links {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+.auth-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.auth-links a {
+  color: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
