@@ -36,6 +36,9 @@ async function Body() {
         <Link href="/groups" className="auth-btn auth-btn-secondary btn-link">
           Groups
         </Link>
+        <Link href="/settings" className="auth-btn auth-btn-secondary btn-link">
+          Settings
+        </Link>
         <MuteToggle />
         <form action={signOut}>
           <button className="auth-btn auth-btn-secondary" type="submit">

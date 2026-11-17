@@ -1,0 +1,45 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { requireUser } from "@/lib/supabase/server";
+import { createAdminSupabase } from "@/lib/supabase/admin";
+import { SettingsForm } from "@/components/SettingsForm";
+import { MuteToggle } from "@/components/MuteToggle";
+
+async function Body() {
+  const user = await requireUser();
+  const { data, error } = await createAdminSupabase()
+    .from("profiles")
+    .select("username, time_zone")
+    .eq("id", user.id)
+    .single();
+  if (error || !data) throw new Error(error?.message ?? "profile_missing");
+  return (
+    <>
+      <SettingsForm
+        username={(data.username as string | null) ?? ""}
+        timeZone={data.time_zone as string}
+      />
+      <section className="card" aria-labelledby="sound-h">
+        <h2 id="sound-h">Sound</h2>
+        <p className="auth-note">Feedback tones and vibration after each answer.</p>
+        <MuteToggle />
+      </section>
+    </>
+  );
+}
+
+export default function SettingsPage() {
+  return (
+    <main className="page-main">
+      <h1>Settings</h1>
+      <Suspense fallback={<p className="auth-note">Loading…</p>}>
+        <Body />
+      </Suspense>
+      <p>
+        <Link href="/learn" className="auth-btn auth-btn-secondary btn-link">
+          Back to lessons
+        </Link>
+      </p>
+    </main>
+  );
+}

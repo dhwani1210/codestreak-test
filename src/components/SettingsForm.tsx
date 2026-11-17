@@ -1,0 +1,76 @@
+"use client";
+
+import { useActionState, useEffect, useState } from "react";
+import { submitSettings } from "@/app/actions/profile";
+
+export function SettingsForm({
+  username,
+  timeZone,
+}: {
+  username: string;
+  timeZone: string;
+}) {
+  const [state, formAction, pending] = useActionState(submitSettings, null);
+  const [zones, setZones] = useState<string[]>([timeZone]);
+  const [zone, setZone] = useState(timeZone);
+
+  // Populated after mount so server and client markup match.
+  useEffect(() => {
+    const all = Intl.supportedValuesOf("timeZone");
+    const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const list = all.includes("UTC") ? [...all] : ["UTC", ...all];
+    for (const extra of [detected, timeZone]) {
+      if (extra && !list.includes(extra)) list.unshift(extra);
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setZones(list);
+  }, [timeZone]);
+
+  return (
+    <form action={formAction} className="auth-form card">
+      <label className="auth-label">
+        Username
+        <input
+          className="auth-input"
+          name="username"
+          defaultValue={username}
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          minLength={3}
+          maxLength={20}
+          pattern="[A-Za-z0-9_]{3,20}"
+          title="3-20 letters, numbers or underscores"
+          required
+        />
+      </label>
+      <label className="auth-label">
+        Time zone
+        <select
+          className="auth-input"
+          name="timeZone"
+          value={zone}
+          onChange={(e) => setZone(e.target.value)}
+        >
+          {zones.map((z) => (
+            <option key={z} value={z}>
+              {z}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="auth-note">
+        Your day ends at midnight in this time zone. Past lessons keep their dates.
+      </p>
+      {state?.error && (
+        <p role="alert" className="auth-error">
+          {state.error}
+        </p>
+      )}
+      {state?.ok && <p role="status">{state.ok}</p>}
+      <button className="auth-btn" type="submit" disabled={pending}>
+        {pending ? "Saving..." : "Save settings"}
+      </button>
+    </form>
+  );
+}

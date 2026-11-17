@@ -1,0 +1,54 @@
+import { createClient } from "@supabase/supabase-js";
+import { loadEnvFile } from "node:process";
+import { expect, test } from "@playwright/test";
+import { skipPlacement } from "./helpers";
+
+loadEnvFile(".env.test.local");
+
+const rand = () => Math.random().toString(36).slice(2, 8);
+const email = `e2e-${rand()}${rand()}@example.com`;
+const password = `pw-${rand()}-xx`;
+const username = `e2e_s${rand()}`;
+const renamed = `e2e_r${rand()}`;
+
+const admin = () =>
+  createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+test.afterAll(async () => {
+  const db = admin();
+  const { data } = await db.auth.admin.listUsers({ perPage: 1000 });
+  const me = data?.users.find((u) => u.email === email);
+  if (me) {
+    await db.from("groups").delete().eq("owner_id", me.id);
+    await db.auth.admin.deleteUser(me.id);
+  }
+});
+
+test("change username in settings and see it on a group page", async ({ page }) => {
+  await page.goto("/signup");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await page.getByLabel("Username").fill(username);
+  await page.getByRole("button", { name: "Start learning" }).click();
+  await skipPlacement(page);
+
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page.getByLabel("Username")).toHaveValue(username);
+  await page.getByLabel("Username").fill(renamed);
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Settings saved." })).toBeVisible();
+
+  await page.getByRole("link", { name: "Back to lessons" }).click();
+  await expect(page).toHaveURL(/\/learn$/);
+  await page.getByRole("link", { name: "Groups" }).click();
+  await page.getByLabel("Group name").fill("Renamed crew");
+  await page.getByRole("button", { name: "Create group" }).click();
+  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
+  await expect(page.getByText(renamed).first()).toBeVisible();
+  await expect(page.getByText(username)).toHaveCount(0);
+});

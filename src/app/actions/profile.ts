@@ -1,9 +1,10 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
-import { completeOnboarding } from "@/server/profile-service";
+import { completeOnboarding, updateSettings } from "@/server/profile-service";
 import type { FormState } from "./auth";
 
 const MESSAGES = {
@@ -24,4 +25,20 @@ export async function submitOnboarding(
   });
   if (!result.ok) return { error: MESSAGES[result.error] };
   redirect("/placement");
+}
+
+export type SettingsState = { ok?: string; error?: string } | null;
+
+export async function submitSettings(
+  _prev: SettingsState,
+  formData: FormData,
+): Promise<SettingsState> {
+  const user = await requireUser();
+  const result = await updateSettings(createAdminSupabase(), user.id, {
+    username: String(formData.get("username") ?? ""),
+    timeZone: String(formData.get("timeZone") ?? ""),
+  });
+  if (!result.ok) return { error: MESSAGES[result.error] };
+  revalidatePath("/", "layout");
+  return { ok: "Settings saved." };
 }
