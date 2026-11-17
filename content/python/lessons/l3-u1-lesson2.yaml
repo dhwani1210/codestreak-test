@@ -1,0 +1,39 @@
+id: l3-u1-lesson2
+title: None where a value was expected
+questions:
+  - id: l3-u1-lesson2-q1
+    type: breaking_input
+    prompt: Which input makes this function raise an exception?
+    code: |
+      def shout(name):
+          return name.upper() + "!"
+    choices:
+      - { id: a, text: "\"bob\"" }
+      - { id: b, text: "\"\"" }
+      - { id: c, text: "None" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "None has no upper method, so the call raises AttributeError. An empty string is still a string and just gives \"!\"."
+  - id: l3-u1-lesson2-q2
+    type: pick_fix
+    prompt: get_email(users, "zed") crashes with TypeError when the name is missing. It should return None instead. Which fix is right?
+    code: |
+      def get_email(users, name):
+          return users.get(name)["email"]
+    choices:
+      - { id: a, text: "Use users.get(name, [])[\"email\"]" }
+      - { id: b, text: "Set user = users.get(name) first, then return user[\"email\"] if user is not None else None" }
+      - { id: c, text: "Use users[name][\"email\"]" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "get returns None for a missing key, so check for None before indexing. A [] default still cannot be indexed with a string, and users[name] raises KeyError instead."
+  - id: l3-u1-lesson2-q3
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      name = None
+      print(name or "guest", len(name or ""))
+    choices:
+      - { id: a, text: "guest 0" }
+      - { id: b, text: "None 0" }
+      - { id: c, text: "It raises TypeError" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "None is falsy, so name or \"guest\" gives \"guest\" and name or \"\" gives an empty string with length 0. Substituting a default means len never sees None."

@@ -51,7 +51,14 @@ levels:
           - l2-u3-lesson4
   - number: 3
     title: Break it
-    units: []
+    units:
+      - id: l3-u1
+        title: Empty, None and zero
+        lessons:
+          - l3-u1-lesson1
+          - l3-u1-lesson2
+          - l3-u1-lesson3
+          - l3-u1-lesson4
   - number: 4
     title: Don't trust the AI
     units: []

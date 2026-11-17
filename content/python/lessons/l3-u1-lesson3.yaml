@@ -1,0 +1,40 @@
+id: l3-u1-lesson3
+title: Zero and negative values
+questions:
+  - id: l3-u1-lesson3-q1
+    type: breaking_input
+    prompt: Which call makes this function raise an exception?
+    code: |
+      def wrap(i, size):
+          return i % size
+    choices:
+      - { id: a, text: "wrap(0, 3)" }
+      - { id: b, text: "wrap(7, 1)" }
+      - { id: c, text: "wrap(3, 0)" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "The modulo operator, like division, raises ZeroDivisionError when the right-hand side is 0. A left side of 0 and a size of 1 are both fine."
+  - id: l3-u1-lesson3-q2
+    type: pick_fix
+    prompt: every_nth(items, 0) raises ValueError. The function should reject every n below 1 (0 and negatives) with a clear message. Which fix is right?
+    code: |
+      def every_nth(items, n):
+          return items[::n]
+    choices:
+      - { id: a, text: "Add: if n == 0: return items" }
+      - { id: b, text: "Add: if n < 1: raise ValueError(\"n must be at least 1\")" }
+      - { id: c, text: "Use items[::abs(n)]" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "A slice step of 0 is an error and a negative step silently reverses the list, so validating n < 1 up front covers both. The other options hide the bad input instead of rejecting it."
+  - id: l3-u1-lesson3-q3
+    type: review_ai
+    prompt: An AI assistant wrote this to scale scores to the range 0 to 1. Approve it, or request changes and pick the main problem.
+    code: |
+      def normalize(scores):
+          top = max(scores)
+          return [s / top for s in scores]
+    choices:
+      - { id: r1, text: "It divides by zero when every score is 0" }
+      - { id: r2, text: "A list comprehension cannot divide numbers" }
+      - { id: r3, text: "max returns a list, not a number" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "If all scores are 0 then top is 0 and every division raises ZeroDivisionError. Check for top == 0 (and for an empty list) before dividing."

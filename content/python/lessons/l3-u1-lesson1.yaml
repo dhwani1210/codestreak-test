@@ -1,0 +1,38 @@
+id: l3-u1-lesson1
+title: Empty collections
+questions:
+  - id: l3-u1-lesson1-q1
+    type: breaking_input
+    prompt: Which input makes this function raise an exception?
+    code: |
+      def average(nums):
+          return sum(nums) / len(nums)
+    choices:
+      - { id: a, text: "[4]" }
+      - { id: b, text: "[]" }
+      - { id: c, text: "[0]" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "An empty list has length 0, so the division raises ZeroDivisionError. [0] is fine because its length is 1 (the result is 0.0)."
+  - id: l3-u1-lesson1-q2
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      print(any([]), all([]))
+    choices:
+      - { id: a, text: "False False" }
+      - { id: b, text: "False True" }
+      - { id: c, text: "True False" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "any is True only if some item is truthy, and an empty list has none. all is True unless some item is falsy, and an empty list has no counterexample."
+  - id: l3-u1-lesson1-q3
+    type: tap_bug
+    prompt: smallest([]) raises IndexError. Tap the line that raises it.
+    code: |
+      def smallest(nums):
+          best = nums[0]
+          for n in nums:
+              if n < best:
+                  best = n
+          return best
+    answer: { kind: line, line: 2 }
+    explanation: "nums[0] needs at least one item, so an empty list fails right at the start. The loop itself is fine with an empty list."
