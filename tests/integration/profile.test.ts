@@ -50,6 +50,16 @@ describe("completeOnboarding", () => {
     expect(r).toEqual({ ok: false, error: "username_invalid" });
   });
 
+  it("accepts engine-specific alias zones", async () => {
+    for (const timeZone of ["Asia/Kolkata", "Asia/Calcutta"]) {
+      const r = await completeOnboarding(admin(), b.id, {
+        username: "alias_zone_b",
+        timeZone,
+      });
+      expect(r).toEqual({ ok: true });
+    }
+  });
+
   it("rejects invalid time zone", async () => {
     const r = await completeOnboarding(admin(), b.id, {
       username: "valid_name_b",

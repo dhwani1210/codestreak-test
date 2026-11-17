@@ -11,11 +11,13 @@ export function OnboardingForm() {
   // Populated after mount so server and client markup match.
   useEffect(() => {
     const all = Intl.supportedValuesOf("timeZone");
-    const list = all.includes("UTC") ? all : ["UTC", ...all];
     const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const list = all.includes("UTC") ? [...all] : ["UTC", ...all];
+    // Keep the browser's own zone selectable even if absent from its list.
+    if (detected && !list.includes(detected)) list.unshift(detected);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setZones(list);
-    if (list.includes(detected)) setZone(detected);
+    if (detected) setZone(detected);
   }, []);
 
   return (

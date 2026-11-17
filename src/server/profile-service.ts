@@ -12,8 +12,14 @@ export type OnboardingResult =
 const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
 
 export function isValidTimeZone(tz: string): boolean {
-  if (tz === "UTC") return true;
-  return Intl.supportedValuesOf("timeZone").includes(tz);
+  // Engines list different alias names (Asia/Calcutta vs Asia/Kolkata), so ask
+  // the runtime whether it can format with the zone rather than matching a list.
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function completeOnboarding(
