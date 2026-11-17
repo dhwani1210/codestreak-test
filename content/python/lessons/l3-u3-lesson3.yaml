@@ -1,0 +1,41 @@
+id: l3-u3-lesson3
+title: Characters and case
+questions:
+  - id: l3-u3-lesson3-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      word = "café"
+      print(len(word), len(word.encode("utf-8")))
+    choices:
+      - { id: a, text: "4 4" }
+      - { id: b, text: "4 5" }
+      - { id: c, text: "5 5" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "len counts characters (4), but é takes two bytes in UTF-8, so the encoded form has 5 bytes. Character count and byte count differ for non-ASCII text."
+  - id: l3-u3-lesson3-q2
+    type: breaking_input
+    prompt: same_name should return True when two names match ignoring case. Which pair makes it wrongly return False?
+    code: |
+      def same_name(a, b):
+          return a.lower() == b.lower()
+    choices:
+      - { id: a, text: "\"Alice\" and \"ALICE\"" }
+      - { id: b, text: "\"Straße\" and \"STRASSE\"" }
+      - { id: c, text: "\"Bob\" and \"bOb\"" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "lower() leaves ß unchanged but turns STRASSE into strasse, so the results differ. casefold() is the method meant for caseless comparison and maps ß to ss."
+  - id: l3-u3-lesson3-q3
+    type: review_ai
+    prompt: An AI assistant wrote this to shorten titles to 20 characters, including the dots. Approve it, or request changes and pick the main problem.
+    code: |
+      def preview(text):
+          if len(text) <= 20:
+              return text
+          return text[:17] + "..."
+    choices:
+      - { id: r1, text: "Long titles come out longer than 20 characters" }
+      - { id: r2, text: "<= should be < so 20-character titles are shortened" }
+      - { id: r3, text: "Slicing past the end raises IndexError" }
+    answer: { kind: review, verdict: approve }
+    explanation: "A 20-character title fits as is, and longer ones become 17 characters plus 3 dots, which is exactly 20. Slices are also safe at any bound."

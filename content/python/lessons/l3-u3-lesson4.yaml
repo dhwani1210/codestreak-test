@@ -1,0 +1,42 @@
+id: l3-u3-lesson4
+title: Unicode surprises
+questions:
+  - id: l3-u3-lesson4-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      a = "café"
+      b = "café"
+      print(a == b, len(a), len(b))
+    choices:
+      - { id: a, text: "True 4 4" }
+      - { id: b, text: "False 4 5" }
+      - { id: c, text: "True 4 5" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "Both strings display as the same word with an accent, but a uses one precomposed character and b uses e plus a combining accent. They are different code point sequences, so they are unequal and have different lengths."
+  - id: l3-u3-lesson4-q2
+    type: pick_fix
+    prompt: same_text("café", "café") returns False although both display as the same word. Which fix makes them equal?
+    code: |
+      import unicodedata
+
+      def same_text(a, b):
+          return a == b
+    choices:
+      - { id: a, text: "Compare a.casefold() == b.casefold()" }
+      - { id: b, text: "Compare unicodedata.normalize(\"NFC\", a) with unicodedata.normalize(\"NFC\", b)" }
+      - { id: c, text: "Compare sorted(a) == sorted(b)" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "Normalising both strings to the same form turns e plus a combining accent into the single é character. Case folding and sorting do not combine the characters."
+  - id: l3-u3-lesson4-q3
+    type: breaking_input
+    prompt: Which input makes this function raise an exception?
+    code: |
+      def parse(s):
+          return int(s) if s.isdigit() else None
+    choices:
+      - { id: a, text: "\"42\"" }
+      - { id: b, text: "\"abc\"" }
+      - { id: c, text: "\"²\"" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "The superscript two counts as a digit for isdigit(), but int() cannot parse it and raises ValueError. str.isdecimal() matches only characters int() accepts."

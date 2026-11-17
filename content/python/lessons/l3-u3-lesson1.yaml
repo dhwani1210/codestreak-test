@@ -1,0 +1,42 @@
+id: l3-u3-lesson1
+title: Edges of ranges and slices
+questions:
+  - id: l3-u3-lesson1-q1
+    type: breaking_input
+    prompt: is_adult should return True for age 18 or older. Which input gives the wrong answer (no exception is raised)?
+    code: |
+      def is_adult(age):
+          return age > 18
+    choices:
+      - { id: a, text: "17" }
+      - { id: b, text: "18" }
+      - { id: c, text: "40" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "> excludes the boundary value itself, so 18 gives False. Boundary bugs only show up at the exact edge, so use >= here."
+  - id: l3-u3-lesson1-q2
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      data = [10, 20, 30]
+      print(data[3:], data[-4:])
+    choices:
+      - { id: a, text: "[] [10, 20, 30]" }
+      - { id: b, text: "IndexError" }
+      - { id: c, text: "[30] [10, 20, 30]" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "Slices never raise IndexError: out-of-range bounds are clipped. Starting at 3 gives nothing and starting at -4 is clipped to the beginning."
+  - id: l3-u3-lesson1-q3
+    type: pick_fix
+    prompt: chunks([1, 2, 3, 4], 2) returns [[1, 2]] but should return [[1, 2], [3, 4]], and chunks([1, 2, 3], 2) should end with a short chunk [3]. Which fix is right?
+    code: |
+      def chunks(items, size):
+          result = []
+          for i in range(0, len(items) - size, size):
+              result.append(items[i:i + size])
+          return result
+    choices:
+      - { id: a, text: "Use range(0, len(items) - size + 1, size)" }
+      - { id: b, text: "Use range(0, len(items), size)" }
+      - { id: c, text: "Use range(0, len(items) + size, size)" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "Each chunk starts at a multiple of size below len(items), and the slice items[i:i + size] stops safely at the end. The other ranges drop the last short chunk or add an empty one."

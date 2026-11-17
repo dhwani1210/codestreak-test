@@ -1,0 +1,40 @@
+id: l3-u3-lesson2
+title: Boundary checks
+questions:
+  - id: l3-u3-lesson2-q1
+    type: breaking_input
+    prompt: get([10, 20, 30], i) should return None for any out-of-range i. Which i makes it raise an exception instead?
+    code: |
+      def get(items, i):
+          if i > len(items):
+              return None
+          return items[i]
+    choices:
+      - { id: a, text: "i = 1" }
+      - { id: b, text: "i = 3" }
+      - { id: c, text: "i = 4" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "The last valid index is len(items) - 1, but the check only rejects i above len(items). i = 3 slips through and raises IndexError, so the test should be i >= len(items)."
+  - id: l3-u3-lesson2-q2
+    type: tap_bug
+    prompt: Valid hours are 0 to 23, but is_valid_hour(24) returns True. Tap the buggy line.
+    code: |
+      def is_valid_hour(h):
+          if h < 0:
+              return False
+          if h > 24:
+              return False
+          return True
+    answer: { kind: line, line: 4 }
+    explanation: "24 is not a valid hour, but h > 24 lets it through. The upper check should be h > 23 (or h >= 24)."
+  - id: l3-u3-lesson2-q3
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      print(list(range(10, 0, -3)), list(range(0, 10, 3)))
+    choices:
+      - { id: a, text: "[10, 7, 4, 1] [0, 3, 6, 9]" }
+      - { id: b, text: "[10, 7, 4, 1, 0] [0, 3, 6, 9]" }
+      - { id: c, text: "[9, 6, 3, 0] [0, 3, 6]" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "The stop value is never included, and counting down from 10 by 3 gives 10, 7, 4, 1 before reaching 0. Counting up from 0 by 3 stops after 9 because 12 is past the stop."
