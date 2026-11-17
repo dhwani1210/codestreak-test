@@ -8,15 +8,25 @@ import {
   submitSessionAnswerAction,
 } from "@/app/actions/session";
 import type { SessionSummary, SessionView } from "@/server/session-service";
+import { CelebrationBanners, CourseComplete } from "@/components/Celebration";
 import { passMark } from "@/rules/xp";
 import { SessionPlayer } from "@/components/SessionPlayer";
 
 export const LEVEL_TEST_QUESTIONS = 8;
 
 function LevelTestResult({ summary, level }: { summary: SessionSummary; level: number }) {
+  if (summary.courseStats) {
+    return (
+      <>
+        <CelebrationBanners celebrations={summary.celebrations} />
+        <CourseComplete stats={summary.courseStats} />
+      </>
+    );
+  }
   return (
     <section className="summary" aria-labelledby="level-test-result-h">
       <h1 id="level-test-result-h">{summary.passed ? "Passed" : "Not passed"}</h1>
+      <CelebrationBanners celebrations={summary.celebrations} />
       <p className="summary-score">
         Score: {summary.correctCount} / {summary.total}
       </p>

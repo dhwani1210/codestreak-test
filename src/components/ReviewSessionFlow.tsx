@@ -9,6 +9,7 @@ import {
 } from "@/app/actions/session";
 import type { SessionSummary, SessionView } from "@/server/session-service";
 import { SessionPlayer } from "@/components/SessionPlayer";
+import { CelebrationBanners, CourseComplete } from "@/components/Celebration";
 
 const COPY = {
   practice: {
@@ -24,9 +25,18 @@ const COPY = {
 } as const;
 
 function ReviewResult({ summary, heading }: { summary: SessionSummary; heading: string }) {
+  if (summary.courseStats) {
+    return (
+      <>
+        <CelebrationBanners celebrations={summary.celebrations} />
+        <CourseComplete stats={summary.courseStats} />
+      </>
+    );
+  }
   return (
     <section className="summary" aria-labelledby="review-result-h">
       <h1 id="review-result-h">{heading}</h1>
+      <CelebrationBanners celebrations={summary.celebrations} />
       <p className="summary-score">
         Score: {summary.correctCount} / {summary.total}
       </p>

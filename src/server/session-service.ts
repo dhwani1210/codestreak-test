@@ -3,6 +3,7 @@ import { toLocalDate } from "@/rules/dates";
 import { isCorrect } from "@/rules/check";
 import { recommendLevel } from "@/rules/placement";
 import { applyCompletion } from "@/rules/streak";
+import { celebrationsFor, type Celebration } from "@/rules/celebrations";
 import { passMark, scoreLevelTest, scorePractice } from "@/rules/xp";
 import type { Answer, AnswerKey } from "@/rules/types";
 import {
@@ -14,22 +15,14 @@ import {
   streakState,
   toPublicQuestion,
   withKeys,
+  claimCourseComplete,
   type AnswerResult,
+  type CourseStats,
   type Db,
   type QuestionRow,
 } from "@/server/lesson-service";
 
 export type SessionKind = "placement" | "level_test" | "practice" | "mistakes";
-
-/** Filled in by the celebrations task; empty until then. */
-export type Celebration =
-  | "unit_complete"
-  | "level_complete"
-  | "streak_7"
-  | "streak_30"
-  | "streak_100"
-  | "freeze_earned"
-  | "course_complete";
 
 export type SessionView = {
   sessionId: string;
@@ -54,7 +47,11 @@ export type SessionSummary = {
     freezeEarned: boolean;
   } | null;
   celebrations: Celebration[];
+  /** Present only on the one finish that completed the course. */
+  courseStats: CourseStats | null;
 };
+
+export type { Celebration };
 
 type SessionRow = {
   id: string;
@@ -499,6 +496,7 @@ async function storedSummary(db: Db, userId: string, session: SessionRow): Promi
     recommendedLevel: outcome.recommendedLevel,
     streak,
     celebrations: [],
+    courseStats: null,
   };
 }
 
@@ -560,6 +558,10 @@ export async function finishSession(
     }
     if (!claimed) return storedSummary(db, userId, await ownedSession(db, userId, sessionId));
 
+    let courseStats: CourseStats | null = null;
+    if (session.kind !== "placement") {
+      courseStats = await claimCourseComplete(db, userId, await computeUserPath(db, userId), now);
+    }
     return {
       kind: session.kind,
       correctCount,
@@ -576,7 +578,15 @@ export async function finishSession(
             freezeEarned: result.freezeEarned,
           }
         : null,
-      celebrations: [],
+      celebrations: celebrationsFor({
+        unitCompleted: false,
+        levelCompleted: false,
+        streakBefore: before.current,
+        streakAfter: result.increased ? state.current : before.current,
+        freezeEarned: result.freezeEarned,
+        courseCompleteFirstTime: courseStats !== null,
+      }),
+      courseStats,
     };
   }
 }

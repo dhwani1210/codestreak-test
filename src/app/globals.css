@@ -424,3 +424,57 @@ button.code-line:focus-visible {
   font-weight: 800;
   color: var(--color-primary);
 }
+.celebrations {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.celebration {
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  font-weight: 700;
+  animation: celebrate-pop 400ms ease-out;
+}
+@keyframes celebrate-pop {
+  from {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .celebration {
+    animation: none;
+  }
+}
+.course-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+}
+.course-stats div {
+  flex: 1 1 120px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.course-stats dt {
+  color: var(--color-muted);
+}
+.course-stats dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.mute-toggle {
+  min-height: var(--tap-min);
+}

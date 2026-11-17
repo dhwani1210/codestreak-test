@@ -1,10 +1,20 @@
 import Link from "next/link";
 import type { LessonSummary as Summary } from "@/server/lesson-service";
+import { CelebrationBanners, CourseComplete } from "@/components/Celebration";
 
 export function LessonSummary({ summary }: { summary: Summary }) {
+  if (summary.courseStats) {
+    return (
+      <>
+        <CelebrationBanners celebrations={summary.celebrations} />
+        <CourseComplete stats={summary.courseStats} />
+      </>
+    );
+  }
   return (
     <section className="summary" aria-labelledby="summary-h">
       <h1 id="summary-h">Lesson complete</h1>
+      <CelebrationBanners celebrations={summary.celebrations} />
       <p className="summary-score">
         Score: {summary.correctCount} / {summary.total}
       </p>

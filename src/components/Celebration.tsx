@@ -1,0 +1,64 @@
+import Link from "next/link";
+import type { Celebration } from "@/rules/celebrations";
+import type { CourseStats } from "@/server/lesson-service";
+
+const BANNERS: Record<Exclude<Celebration, "course_complete">, string> = {
+  unit_complete: "Unit complete!",
+  level_complete: "Level complete!",
+  streak_7: "7-day streak!",
+  streak_30: "30-day streak!",
+  streak_100: "100-day streak!",
+  freeze_earned: "You earned a streak freeze",
+};
+
+/** One banner per celebration; the course-complete one has its own full screen. */
+export function CelebrationBanners({ celebrations }: { celebrations: Celebration[] }) {
+  const items = celebrations.filter(
+    (c): c is Exclude<Celebration, "course_complete"> => c !== "course_complete",
+  );
+  if (items.length === 0) return null;
+  return (
+    <ul className="celebrations" aria-label="Celebrations">
+      {items.map((c) => (
+        <li key={c} className="celebration">
+          <span aria-hidden="true">🎉 </span>
+          {BANNERS[c]}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function CourseComplete({ stats }: { stats: CourseStats }) {
+  return (
+    <section className="summary course-complete" aria-labelledby="course-complete-h">
+      <h1 id="course-complete-h">Congratulations — course complete!</h1>
+      <p>You have finished every lesson.</p>
+      <dl className="course-stats">
+        <div>
+          <dt>Total XP</dt>
+          <dd>{stats.xpTotal}</dd>
+        </div>
+        <div>
+          <dt>Longest streak</dt>
+          <dd>
+            {stats.longestStreak} {stats.longestStreak === 1 ? "day" : "days"}
+          </dd>
+        </div>
+        <div>
+          <dt>Questions answered</dt>
+          <dd>{stats.questionsAnswered}</dd>
+        </div>
+      </dl>
+      <p>Practice keeps your streak going.</p>
+      {stats.practiceAvailable && (
+        <Link href="/practice" className="auth-btn btn-link">
+          Start practice
+        </Link>
+      )}
+      <Link href="/learn" className="auth-btn auth-btn-secondary btn-link">
+        Back to path
+      </Link>
+    </section>
+  );
+}

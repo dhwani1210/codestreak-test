@@ -6,6 +6,7 @@ import { signOut } from "@/app/actions/auth";
 import { getLearningPath } from "@/server/lesson-service";
 import { passMark } from "@/rules/xp";
 import { PathMap } from "@/components/PathMap";
+import { MuteToggle } from "@/components/MuteToggle";
 
 async function Body() {
   const user = await requireUser();
@@ -19,8 +20,13 @@ async function Body() {
             <span aria-hidden="true">🔥 {path.streak}</span>
             <span className="sr-only">Streak: {path.streak} days</span>
           </span>
+          <span>
+            <span aria-hidden="true">🧊 {path.freezes}</span>
+            <span className="sr-only">{path.freezes} streak freezes</span>
+          </span>
           <span>{path.xpTotal} XP</span>
         </p>
+        <MuteToggle />
         <form action={signOut}>
           <button className="auth-btn auth-btn-secondary" type="submit">
             Sign out

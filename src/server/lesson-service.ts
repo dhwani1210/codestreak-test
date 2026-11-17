@@ -7,6 +7,7 @@ import { scoreLesson } from "@/rules/xp";
 import type { Answer, AnswerKey } from "@/rules/types";
 
 import { computePath, type LessonStatus } from "@/rules/path";
+import { celebrationsFor, type Celebration } from "@/rules/celebrations";
 
 export type { LessonStatus };
 
@@ -44,11 +45,22 @@ export type LessonSession = {
   answered: Record<string, { answer: Answer } & AnswerResult>;
 };
 
+/** Totals shown on the course-complete screen. */
+export type CourseStats = {
+  xpTotal: number;
+  longestStreak: number;
+  questionsAnswered: number;
+  practiceAvailable: boolean;
+};
+
 export type LessonSummary = {
   correctCount: number;
   total: number;
   xpEarned: number;
   streak: { current: number; longest: number; increased: boolean };
+  celebrations: Celebration[];
+  /** Present only on the one finish that completed the course. */
+  courseStats: CourseStats | null;
 };
 
 export type Db = SupabaseClient;
@@ -435,7 +447,67 @@ async function storedSummary(
     total,
     xpEarned: attempt.xp_earned,
     streak: { current: profile.current_streak, longest: profile.longest_streak, increased: false },
+    celebrations: [],
+    courseStats: null,
   };
+}
+
+type UserPath = Awaited<ReturnType<typeof computeUserPath>>;
+
+/**
+ * After a claiming finish: if the course is now complete, stamp `course_completed_at` with a
+ * conditional update (only one finish ever gets a row back) and return the totals for that finish.
+ */
+export async function claimCourseComplete(
+  db: Db,
+  userId: string,
+  path: UserPath,
+  now: Date,
+): Promise<CourseStats | null> {
+  if (!path.computed.courseComplete) return null;
+  const rows = must(
+    await db
+      .from("profiles")
+      .update({ course_completed_at: now.toISOString() })
+      .eq("id", userId)
+      .is("course_completed_at", null)
+      .select("xp_total, longest_streak"),
+  );
+  if (rows.length === 0) return null;
+  const [lessonAnswers, reviewAnswers] = await Promise.all([
+    db
+      .from("attempt_answers")
+      .select("question_id, lesson_attempts!inner(user_id)", { count: "exact", head: true })
+      .eq("lesson_attempts.user_id", userId),
+    db
+      .from("review_answers")
+      .select("question_id, review_sessions!inner(user_id, kind)", { count: "exact", head: true })
+      .eq("review_sessions.user_id", userId)
+      .neq("review_sessions.kind", "placement"),
+  ]);
+  for (const r of [lessonAnswers, reviewAnswers]) if (r.error) throw new Error(r.error.message);
+  return {
+    xpTotal: rows[0].xp_total as number,
+    longestStreak: rows[0].longest_streak as number,
+    questionsAnswered: (lessonAnswers.count ?? 0) + (reviewAnswers.count ?? 0),
+    practiceAvailable: path.computed.practiceAvailable,
+  };
+}
+
+/** Whether the lesson's unit / level is now fully completed (call after the lesson was claimed). */
+function completionOf(path: UserPath, lessonId: string) {
+  const done = new Set(path.attempts.map((a) => a.lesson_id as string));
+  for (const level of path.course) {
+    for (const unit of level.units) {
+      if (unit.lessons.some((l) => l.id === lessonId)) {
+        return {
+          unitCompleted: unit.lessons.every((l) => done.has(l.id)),
+          levelCompleted: level.units.every((u) => u.lessons.every((l) => done.has(l.id))),
+        };
+      }
+    }
+  }
+  return { unitCompleted: false, levelCompleted: false };
 }
 
 const MAX_FINISH_RETRIES = 5;
@@ -475,7 +547,7 @@ export async function finishLesson(
     const profile = await getProfile(db, userId);
     const today = toLocalDate(now, profile.time_zone);
     const before = streakState(profile);
-    const { state, increased } = applyCompletion(before, today);
+    const { state, increased, freezeEarned } = applyCompletion(before, today);
 
     const { data: claimed, error } = await db.rpc("complete_lesson_attempt", {
       p_attempt_id: attemptId,
@@ -498,11 +570,24 @@ export async function finishLesson(
     }
     if (!claimed) return storedSummary(db, userId, attemptId, total);
 
+    // Course complete is stamped here, not in the RPC: a conditional update lets only one finish win.
+    const path = await computeUserPath(db, userId);
+    const courseStats = await claimCourseComplete(db, userId, path, now);
+    const { unitCompleted, levelCompleted } = completionOf(path, attempt.lesson_id);
     return {
       correctCount: results.filter(Boolean).length,
       total,
       xpEarned: xp,
       streak: { current: state.current, longest: state.longest, increased },
+      celebrations: celebrationsFor({
+        unitCompleted,
+        levelCompleted,
+        streakBefore: before.current,
+        streakAfter: increased ? state.current : before.current,
+        freezeEarned,
+        courseCompleteFirstTime: courseStats !== null,
+      }),
+      courseStats,
     };
   }
 }

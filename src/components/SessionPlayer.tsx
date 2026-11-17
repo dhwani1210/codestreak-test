@@ -9,6 +9,7 @@ import { CodeBlock } from "@/components/CodeBlock";
 import { ChoiceList } from "@/components/ChoiceList";
 import { ReviewAiPanel } from "@/components/ReviewAiPanel";
 import { FeedbackPanel } from "@/components/FeedbackPanel";
+import { playFeedback } from "@/lib/feedback-fx";
 
 type Stored = { answer: Answer } & AnswerResult;
 type Draft = {
@@ -105,6 +106,7 @@ export function SessionPlayer<S>({
     try {
       const res = await submit(q.id, answer);
       focusTarget.current = "feedback";
+      playFeedback(res.correct);
       setAnswered((prev) => ({ ...prev, [q.id]: { answer, ...res } }));
     } catch {
       // Production masks server errors, so any failure is treated as "not saved".
