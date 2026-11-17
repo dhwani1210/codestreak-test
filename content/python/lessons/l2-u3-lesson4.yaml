@@ -1,0 +1,47 @@
+id: l2-u3-lesson4
+title: Conditions that never behave
+questions:
+  - id: l2-u3-lesson4-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      score = 85
+      if score >= 60:
+          grade = "D"
+      elif score >= 70:
+          grade = "C"
+      elif score >= 80:
+          grade = "B"
+      print(grade)
+    choices:
+      - { id: a, text: "B" }
+      - { id: b, text: "C" }
+      - { id: c, text: "D" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "An if/elif chain stops at the first true condition, and 85 >= 60 is true right away. The more specific checks must come first."
+  - id: l2-u3-lesson4-q2
+    type: pick_fix
+    prompt: get_port should return 0 when the config says port 0, but it returns 8080. Which fix is right?
+    code: |
+      def get_port(cfg):
+          return cfg.get("port") or 8080
+    choices:
+      - { id: a, text: "Change or to and" }
+      - { id: b, text: "Use cfg.get(\"port\", 8080)" }
+      - { id: c, text: "Use cfg.get(\"port\") == 8080" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "or treats every falsy value, including 0, as missing. get with a default only falls back when the key is absent."
+  - id: l2-u3-lesson4-q3
+    type: review_ai
+    prompt: An AI assistant wrote this access check. Approve it, or request changes and pick the main problem.
+    code: |
+      def can_edit(role):
+          if role == "admin" or "editor":
+              return True
+          return False
+    choices:
+      - { id: r1, text: "\"editor\" is always truthy, so every role can edit" }
+      - { id: r2, text: "It should return None instead of False" }
+      - { id: r3, text: "== cannot compare strings" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "The condition parses as (role == \"admin\") or \"editor\", and a non-empty string is always true, so even a guest gets access. Write role in (\"admin\", \"editor\") instead."

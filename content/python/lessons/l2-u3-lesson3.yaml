@@ -1,0 +1,47 @@
+id: l2-u3-lesson3
+title: break, continue and loop else
+questions:
+  - id: l2-u3-lesson3-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      for n in [1, 3, 5]:
+          if n % 2 == 0:
+              print("even")
+              break
+      else:
+          print("none")
+    choices:
+      - { id: a, text: "even" }
+      - { id: b, text: "none" }
+      - { id: c, text: "Nothing is printed" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "A for loop's else block runs when the loop finishes without hitting break. No number is even, so break never runs and none is printed."
+  - id: l2-u3-lesson3-q2
+    type: tap_bug
+    prompt: This loop should print the odd numbers below 5, but it never ends. Tap the buggy line.
+    code: |
+      i = 0
+      while i < 5:
+          if i % 2 == 0:
+              continue
+          print(i)
+          i += 1
+    answer: { kind: line, line: 4 }
+    explanation: "When i is even, continue jumps back to the top before i += 1 runs, so i stays 0 forever. The counter must be advanced before the continue."
+  - id: l2-u3-lesson3-q3
+    type: pick_fix
+    prompt: This should print "none" once if there is no negative number, but it prints it for every non-negative number. Which fix is right?
+    code: |
+      for x in [3, 5]:
+          if x < 0:
+              print("found")
+              break
+          else:
+              print("none")
+    choices:
+      - { id: a, text: "Remove the break" }
+      - { id: b, text: "Dedent the else so it lines up with for" }
+      - { id: c, text: "Change if x < 0 to if x > 0" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "Here else belongs to the if, so it runs on every pass that is not negative. Lining it up with for makes it a loop else, which runs once when no break happened."

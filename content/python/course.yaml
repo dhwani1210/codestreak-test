@@ -42,6 +42,13 @@ levels:
           - l2-u2-lesson2
           - l2-u2-lesson3
           - l2-u2-lesson4
+      - id: l2-u3
+        title: Exceptions and control-flow mistakes
+        lessons:
+          - l2-u3-lesson1
+          - l2-u3-lesson2
+          - l2-u3-lesson3
+          - l2-u3-lesson4
   - number: 3
     title: Break it
     units: []

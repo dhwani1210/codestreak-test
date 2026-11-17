@@ -1,0 +1,47 @@
+id: l2-u3-lesson2
+title: try, except, else and return
+questions:
+  - id: l2-u3-lesson2-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      try:
+          x = int("4")
+      except ValueError:
+          print("bad")
+      else:
+          print("ok", x)
+      finally:
+          print("done")
+    choices:
+      - { id: a, text: "ok 4, then done" }
+      - { id: b, text: "bad, then done" }
+      - { id: c, text: "ok 4" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "The else block runs when the try block raises nothing, and finally always runs last. int(\"4\") succeeds, so the output is ok 4 and then done."
+  - id: l2-u3-lesson2-q2
+    type: tap_bug
+    prompt: to_int("x") should return 0 for bad input, but it returns None. Tap the buggy line.
+    code: |
+      def to_int(text):
+          try:
+              return int(text)
+          except ValueError:
+              print("bad number")
+    answer: { kind: line, line: 5 }
+    explanation: "The handler only prints, so the function ends without a return and Python gives back None. It needs return 0 (or another default) in the except block."
+  - id: l2-u3-lesson2-q3
+    type: breaking_input
+    prompt: "Which call raises an error that this function does not catch?"
+    code: |
+      def ratio(a, b):
+          try:
+              return a / b
+          except ZeroDivisionError:
+              return 0
+    choices:
+      - { id: a, text: "ratio(1, 0)" }
+      - { id: b, text: "ratio(0, 2)" }
+      - { id: c, text: "ratio(\"1\", 2)" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "Dividing a string by a number raises TypeError, and only ZeroDivisionError is handled. ratio(1, 0) returns 0 and ratio(0, 2) returns 0.0."

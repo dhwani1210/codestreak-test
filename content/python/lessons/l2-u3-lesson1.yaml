@@ -1,0 +1,46 @@
+id: l2-u3-lesson1
+title: Catching exceptions badly
+questions:
+  - id: l2-u3-lesson1-q1
+    type: tap_bug
+    prompt: This hides every kind of error, including typos and Ctrl+C. Tap the buggy line.
+    code: |
+      def read_age(text):
+          try:
+              return int(text)
+          except:
+              return 0
+    answer: { kind: line, line: 4 }
+    explanation: "A bare except catches everything, even KeyboardInterrupt and real bugs, so they vanish silently. Catch the specific error you expect, such as except ValueError."
+  - id: l2-u3-lesson1-q2
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      def f():
+          try:
+              return "try"
+          finally:
+              print("cleanup")
+
+      print(f())
+    choices:
+      - { id: a, text: "try" }
+      - { id: b, text: "cleanup, then try" }
+      - { id: c, text: "try, then cleanup" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "A finally block always runs before the function actually returns, so cleanup is printed first. The returned value is then printed by the outer print."
+  - id: l2-u3-lesson1-q3
+    type: pick_fix
+    prompt: save_all logs a failure but then carries on, so the caller thinks it worked. Which fix is right?
+    code: |
+      def save_all(records):
+          try:
+              db.write(records)
+          except IOError as err:
+              print("save failed:", err)
+    choices:
+      - { id: a, text: "Add raise after the print so the caller sees the error" }
+      - { id: b, text: "Change IOError to Exception" }
+      - { id: c, text: "Remove the print so nothing is shown" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "Logging an error does not handle it; re-raising lets the caller decide what to do. Catching Exception would hide even more, and removing the print would hide the failure completely."
