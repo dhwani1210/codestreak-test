@@ -1,0 +1,21 @@
+import Link from "next/link";
+import type { LessonSummary as Summary } from "@/server/lesson-service";
+
+export function LessonSummary({ summary }: { summary: Summary }) {
+  return (
+    <section className="summary" aria-labelledby="summary-h">
+      <h1 id="summary-h">Lesson complete</h1>
+      <p className="summary-score">
+        Score: {summary.correctCount} / {summary.total}
+      </p>
+      <p className="summary-xp">+{summary.xpEarned} XP</p>
+      <p>
+        🔥 Streak: {summary.streak.current} {summary.streak.current === 1 ? "day" : "days"}
+        {summary.streak.increased ? " (extended today)" : ""}
+      </p>
+      <Link href="/learn" className="auth-btn btn-link">
+        Back to path
+      </Link>
+    </section>
+  );
+}

@@ -1,24 +1,59 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { requireUser } from "@/lib/supabase/server";
+import { createAdminSupabase } from "@/lib/supabase/admin";
 import { signOut } from "@/app/actions/auth";
+import { getLearningPath } from "@/server/lesson-service";
+import { PathMap } from "@/components/PathMap";
 
 async function Body() {
-  await requireUser();
+  const user = await requireUser();
+  const path = await getLearningPath(createAdminSupabase(), user.id, new Date());
   return (
-    <form action={signOut}>
-      <button className="auth-btn auth-btn-secondary" type="submit">
-        Sign out
-      </button>
-    </form>
+    <>
+      <header className="learn-head">
+        <h1>Your lessons</h1>
+        <p className="learn-stats">
+          <span aria-label={`Streak: ${path.streak} days`}>🔥 {path.streak}</span>
+          <span>{path.xpTotal} XP</span>
+        </p>
+        <form action={signOut}>
+          <button className="auth-btn auth-btn-secondary" type="submit">
+            Sign out
+          </button>
+        </form>
+      </header>
+      {path.nextLessonId ? (
+        path.doneToday ? (
+          <section className="card" aria-labelledby="today-h">
+            <h2 id="today-h">Daily goal done ✓ — keep going</h2>
+            <Link href={`/lesson/${path.nextLessonId}`} className="auth-btn btn-link">
+              Next lesson
+            </Link>
+          </section>
+        ) : (
+          <section className="card" aria-labelledby="today-h">
+            <h2 id="today-h">Today&apos;s challenge</h2>
+            <p className="auth-note">3 questions · about 5 minutes</p>
+            <Link href={`/lesson/${path.nextLessonId}`} className="auth-btn btn-link">
+              Start
+            </Link>
+          </section>
+        )
+      ) : (
+        <section className="card">
+          <h2>All lessons complete</h2>
+        </section>
+      )}
+      <PathMap levels={path.levels} />
+    </>
   );
 }
 
-// Placeholder: Task 9 replaces the body.
 export default function LearnPage() {
   return (
-    <main className="auth-main">
-      <h1>Your lessons</h1>
-      <Suspense fallback={null}>
+    <main className="page-main">
+      <Suspense fallback={<p className="auth-note">Loading…</p>}>
         <Body />
       </Suspense>
     </main>
