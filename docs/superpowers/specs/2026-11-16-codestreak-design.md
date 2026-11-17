@@ -43,6 +43,7 @@ CodeStreak is a mobile-first, installable web app that builds a **daily habit of
 - Polished visual design — screens will be plain but tidy; a design pass with the frontend-design plugin comes later.
 - GitHub sign-in, anti-spam/CAPTCHA, user-management admin tools.
 - Instructor/class features.
+- **Deferred by owner (2026-11-17):** email reminders, push notifications and production deployment. Version 1 is built and tested on localhost first (Plans 2–5); §5.8 and the production steps return later.
 
 ### Anti-goals (would be a failure even if it technically works)
 - **Wrong answer keys.** A question that marks a correct answer as wrong destroys trust. Every question must be human-reviewed.
