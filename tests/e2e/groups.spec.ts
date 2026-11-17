@@ -92,6 +92,19 @@ test("create, join and view a study group", async ({ browser }) => {
   await expect(pageB).toHaveURL(url);
   await expect(pageB.getByRole("heading", { name: "Night owls" })).toBeVisible();
 
+  // Backdate both memberships so A and B are on today's roster.
+  const db = admin();
+  const { data: listed } = await db.auth.admin.listUsers({ perPage: 1000 });
+  const idsAB = (listed?.users ?? [])
+    .filter((u) => u.email === A.email || u.email === B.email)
+    .map((u) => u.id);
+  expect(idsAB).toHaveLength(2);
+  const backdated = await db
+    .from("group_members")
+    .update({ joined_at: new Date(Date.now() - 3 * 86_400_000).toISOString() })
+    .in("user_id", idsAB);
+  expect(backdated.error).toBeNull();
+
   // B finishes a lesson.
   await pageB.goto("/learn");
   await pageB.getByRole("link", { name: "Start", exact: true }).click();
@@ -106,9 +119,11 @@ test("create, join and view a study group", async ({ browser }) => {
   }
   await expect(pageB.getByRole("link", { name: "Back to path" })).toBeVisible();
 
-  // A's group page lists B on the leaderboard with a non-zero XP total. Joining today puts B
-  // on the roster only from tomorrow, so no tick is expected for B today.
+  // A's group page shows B ticked on today's roster and on the leaderboard with XP.
   await pageA.goto(url);
+  const roster = pageA.getByRole("region", { name: "Today" });
+  await expect(roster.getByRole("listitem").filter({ hasText: B.username })).toContainText("✓");
+  await expect(roster.getByRole("listitem").filter({ hasText: A.username })).not.toContainText("✓");
   const board = pageA.getByRole("region", { name: /leaderboard/i });
   const row = board.getByRole("listitem").filter({ hasText: B.username });
   await expect(row).toBeVisible();

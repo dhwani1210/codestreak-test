@@ -46,7 +46,7 @@ async function Body({ params }: { params: Promise<{ groupId: string }> }) {
           <span aria-hidden="true">🔥 </span>
           Group streak: {view.streak}
         </h2>
-        {view.paused && <p role="status">At risk — finish today to keep it going</p>}
+        {view.paused && !view.today.met && <p role="status">At risk — finish today to keep it going</p>}
         <p className="auth-note">
           Today ends {deadline} ({view.timeZone})
         </p>

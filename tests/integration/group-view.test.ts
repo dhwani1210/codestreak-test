@@ -111,6 +111,58 @@ describe("create, join and view", () => {
     ]);
   });
 
+  it("displays stored streak + 1 only when today is met (also when paused)", async () => {
+    const owner = users[4];
+    const { groupId } = await createGroup(db, owner.id, "Streaky");
+    groupIds.push(groupId);
+    // Put the owner on today's roster and make yesterday the last evaluated day.
+    let r = await db
+      .from("group_members")
+      .update({ joined_at: "2026-11-09T12:00:00Z" })
+      .eq("group_id", groupId);
+    if (r.error) throw r.error;
+    const setState = async (paused: boolean) => {
+      r = await db
+        .from("groups")
+        .update({ streak: 7, paused, last_evaluated_date: "2026-11-10" })
+        .eq("id", groupId);
+      if (r.error) throw r.error;
+    };
+    const shown = async () => {
+      const view = await getGroupView(db, owner.id, groupId, NOW);
+      if ("notMember" in view) throw new Error("expected a member view");
+      const item = (await listMyGroups(db, owner.id, NOW)).find((g) => g.id === groupId);
+      return { view, listed: item?.streak };
+    };
+
+    await setState(false);
+    let s = await shown();
+    expect(s.view.today.met).toBe(false);
+    expect([s.view.streak, s.listed]).toEqual([7, 7]);
+
+    await setState(true);
+    s = await shown();
+    expect(s.view.paused).toBe(true);
+    expect([s.view.streak, s.listed]).toEqual([7, 7]);
+
+    const ins = await db.from("lesson_attempts").insert({
+      user_id: owner.id,
+      completed_at: "2026-11-11T15:00:00Z",
+      completed_local_date: "2026-11-11",
+      xp_earned: 10,
+    });
+    if (ins.error) throw ins.error;
+
+    s = await shown();
+    expect(s.view.today.met).toBe(true);
+    expect(s.view.paused).toBe(true);
+    expect([s.view.streak, s.listed]).toEqual([8, 8]);
+
+    await setState(false);
+    s = await shown();
+    expect([s.view.streak, s.listed]).toEqual([8, 8]);
+  });
+
   it("lists my groups with streak and progress", async () => {
     const { groupId } = await createGroup(db, users[3].id, "Listed");
     groupIds.push(groupId);
