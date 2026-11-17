@@ -22,6 +22,13 @@ const nudgers = ["n1", "n2"].map((k) => ({
   username: `e2e_${k}${rand()}`,
 }));
 const [N1, N2] = nudgers;
+const narrow = {
+  k: "w",
+  email: `e2e-${rand()}${rand()}@example.com`,
+  password: `pw-${rand()}-xx`,
+  username: `e2e_${"w".repeat(20)}`.slice(0, 20),
+};
+const LONG_NAME = "G".repeat(40);
 
 type Q = {
   type: string;
@@ -40,7 +47,7 @@ const admin = () =>
 test.afterAll(async () => {
   const db = admin();
   const { data } = await db.auth.admin.listUsers({ perPage: 1000 });
-  const mine = data?.users.filter((u) => [...people, ...nudgers].some((p) => p.email === u.email)) ?? [];
+  const mine = data?.users.filter((u) => [...people, ...nudgers, narrow].some((p) => p.email === u.email)) ?? [];
   const ids = mine.map((u) => u.id);
   if (ids.length > 0) await db.from("groups").delete().in("owner_id", ids);
   for (const u of mine) await db.auth.admin.deleteUser(u.id);
@@ -235,4 +242,29 @@ test("nudge a groupmate; banner shows on /learn until they finish", async ({ bro
   // N1 no longer sees a Nudge button for the finished N2.
   await page1.goto(url);
   await expect(page1.getByRole("button", { name: /^Nudge/ })).toHaveCount(0);
+});
+
+test("long names wrap at 375px and last-member leave warns about deletion", async ({ browser }) => {
+  const page = await signUp(browser, narrow);
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto("/groups");
+  await page.getByLabel("Group name").fill(LONG_NAME);
+  await page.getByRole("button", { name: "Create group" }).click();
+  await expect(page).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
+  const url = page.url();
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= 375);
+  await expect(page.getByRole("heading", { name: LONG_NAME })).toBeVisible();
+  expect(await fits()).toBe(true);
+  await page.goto("/groups");
+  await expect(page.getByRole("link", { name: new RegExp(LONG_NAME) })).toBeVisible();
+  expect(await fits()).toBe(true);
+
+  await page.goto(url);
+  let message = "";
+  page.on("dialog", (d) => {
+    message = d.message();
+    void d.dismiss();
+  });
+  await page.getByRole("button", { name: "Leave group" }).click();
+  await expect.poll(() => message).toMatch(/delete this group and its streak/);
 });

@@ -25,6 +25,7 @@ export type GroupDay = {
  * Applies the group streak rules to `days` (ascending order). A day with an empty roster is
  * skipped; `lastEvaluatedDate` still advances to the last day passed.
  * - met → streak + 1, not paused
+ * - missed with streak 0 → stays 0, not paused (nothing to protect)
  * - missed, not paused → paused (streak kept)
  * - missed, already paused → streak 0, not paused
  */
@@ -37,6 +38,9 @@ export function evaluateDays(state: GroupStreakState, days: GroupDay[]): GroupSt
     }
     if (day.finishers >= neededFinishers(day.rosterSize)) {
       streak += 1;
+      paused = false;
+    } else if (streak === 0) {
+      // Nothing to protect at 0: stay at 0, not paused.
       paused = false;
     } else if (!paused) {
       paused = true;

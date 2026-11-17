@@ -28,7 +28,11 @@ export function GroupManage({
   const [pending, start] = useTransition();
 
   function leave() {
-    if (!window.confirm("Leave this group? You can rejoin later with the invite code.")) return;
+    const message =
+      members.length <= 1
+        ? "You're the last member. Leaving will delete this group and its streak."
+        : "Leave this group? You can rejoin later with the invite code.";
+    if (!window.confirm(message)) return;
     setError(null);
     start(async () => {
       const result = await leaveGroupAction(groupId);
@@ -59,7 +63,7 @@ export function GroupManage({
           const name = m.username ?? "Unnamed";
           return (
             <li key={m.userId}>
-              <span>{name}</span>
+              <span className="group-name">{name}</span>
               {isOwner && m.userId !== currentUserId && (
                 <button
                   type="button"

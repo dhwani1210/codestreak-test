@@ -58,6 +58,8 @@ describe("leave, remove and ownership", () => {
     await leaveGroup(db, b.id, groupId, NOW);
     const today = await todayStatus(db, groupId, NOW);
     expect(today.roster.map((r) => r.userId).sort()).toEqual([a.id, b.id].sort());
+    expect(today.roster.find((r) => r.userId === b.id)?.active).toBe(false);
+    expect(today.roster.find((r) => r.userId === a.id)?.active).toBe(true);
     const tomorrow = await todayStatus(db, groupId, new Date("2026-11-12T17:00:00Z"));
     expect(tomorrow.roster.map((r) => r.userId)).toEqual([a.id]);
   });
@@ -118,6 +120,14 @@ describe("leave, remove and ownership", () => {
       p_user_id: a.id,
       p_now: NOW.toISOString(),
     });
+    expect(r.error?.code).toBe("42501");
+  });
+
+  it("authenticated clients cannot call join_group (42501)", async () => {
+    const [a] = users;
+    const { groupId } = await createGroup(db, a.id, "Locked join");
+    groupIds.push(groupId);
+    const r = await a.client.rpc("join_group", { p_group_id: groupId, p_user_id: a.id });
     expect(r.error?.code).toBe("42501");
   });
 

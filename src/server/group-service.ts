@@ -162,7 +162,7 @@ export type TodayStatus = {
   date: string;
   /** ISO instant at which today's group day ends (midnight in the group time zone). */
   deadline: string;
-  roster: { userId: string; username: string | null; finished: boolean }[];
+  roster: { userId: string; username: string | null; finished: boolean; active: boolean }[];
   needed: number;
   met: boolean;
 };
@@ -177,6 +177,7 @@ export async function todayStatus(db: Db, groupId: string, now: Date): Promise<T
 
   const members = await loadMembers(db, groupId);
   const rosterIds = rosterAt(members, start);
+  const activeIds = new Set(members.filter((m) => m.left_at === null).map((m) => m.user_id));
   const finishedIds = new Set((await loadActivity(db, rosterIds, start, end)).map((a) => a.user_id));
 
   const profiles =
@@ -195,6 +196,7 @@ export async function todayStatus(db: Db, groupId: string, now: Date): Promise<T
     userId,
     username: names.get(userId) ?? null,
     finished: finishedIds.has(userId),
+    active: activeIds.has(userId),
   }));
   const needed = neededFinishers(roster.length);
   const met = roster.length > 0 && roster.filter((r) => r.finished).length >= needed;

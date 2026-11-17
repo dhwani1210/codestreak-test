@@ -43,7 +43,7 @@ export function GroupRoster({
       <p className="auth-note">
         {today.roster.length === 0
           ? "No one is on today's roster yet. New members count from tomorrow."
-          : `${doneCount} of ${today.needed} needed finished`}
+          : `${doneCount} of ${today.roster.length} done · ${today.needed} needed`}
       </p>
       <ul className="group-list">
         {today.roster.map((r) => {
@@ -51,9 +51,9 @@ export function GroupRoster({
           const sent = nudged.has(r.userId);
           return (
             <li key={r.userId}>
-              <span>{name}</span>
+              <span className="group-name">{name}</span>
               <span>{r.finished ? "✓ Done" : "Not yet"}</span>
-              {!r.finished && r.userId !== currentUserId && (
+              {!r.finished && r.active && r.userId !== currentUserId && (
                 <button
                   type="button"
                   className="auth-btn auth-btn-secondary"

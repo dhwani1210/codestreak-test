@@ -154,6 +154,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-3);
   min-height: var(--tap-min);
   padding: var(--space-2) var(--space-4);
@@ -494,8 +495,18 @@ button.code-line:focus-visible {
   align-items: center;
   gap: var(--space-3);
   min-height: var(--tap-min);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.group-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.path-lesson .group-name {
+  flex: 1;
 }
 .group-list li > .path-lesson {
+  min-width: 0;
   flex: 1;
 }
 .group-code {

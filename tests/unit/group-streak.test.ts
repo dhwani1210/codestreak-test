@@ -32,6 +32,13 @@ describe("evaluateDays", () => {
       lastEvaluatedDate: "2026-12-01",
     }));
 
+  test("a missed day at streak 0 does not pause", () =>
+    expect(evaluateDays(fresh, [missed("2026-12-01")])).toEqual({
+      streak: 0,
+      paused: false,
+      lastEvaluatedDate: "2026-12-01",
+    }));
+
   test("met then missed → streak 1, paused (value kept)", () =>
     expect(evaluateDays(fresh, [met("2026-12-01"), missed("2026-12-02")])).toEqual({
       streak: 1,
@@ -85,8 +92,8 @@ describe("evaluateDays", () => {
 
   test("a roster of 5 needs 4 finishers", () => {
     const day = { date: "2026-12-01", rosterSize: 5, finishers: 3 };
-    expect(evaluateDays(fresh, [day])).toEqual({
-      streak: 0,
+    expect(evaluateDays({ ...fresh, streak: 2 }, [day])).toEqual({
+      streak: 2,
       paused: true,
       lastEvaluatedDate: "2026-12-01",
     });

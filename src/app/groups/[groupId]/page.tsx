@@ -37,7 +37,7 @@ async function Body({ params }: { params: Promise<{ groupId: string }> }) {
   }).format(new Date(view.today.deadline));
   return (
     <>
-      <h1>{view.name}</h1>
+      <h1 className="group-name">{view.name}</h1>
       <Link href="/groups" className="auth-links">
         All groups
       </Link>
@@ -47,7 +47,7 @@ async function Body({ params }: { params: Promise<{ groupId: string }> }) {
           <span aria-hidden="true">🔥 </span>
           Group streak: {view.streak}
         </h2>
-        {view.paused && !view.today.met && <p role="status">At risk — finish today to keep it going</p>}
+        {view.paused && view.streak > 0 && !view.today.met && <p role="status">At risk — finish today to keep it going</p>}
         <p className="auth-note">
           Today ends {deadline} ({view.timeZone})
         </p>
