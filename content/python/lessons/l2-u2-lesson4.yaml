@@ -1,0 +1,38 @@
+id: l2-u2-lesson4
+title: Float and rounding traps
+questions:
+  - id: l2-u2-lesson4-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      print(0.1 + 0.2 == 0.3, round(2.5), round(3.5))
+    choices:
+      - { id: a, text: "True 3 4" }
+      - { id: b, text: "False 3 4" }
+      - { id: c, text: "False 2 4" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "0.1 and 0.2 cannot be stored exactly in binary, so their sum is slightly above 0.3. round() sends exact halves to the nearest even number, so 2.5 becomes 2 and 3.5 becomes 4."
+  - id: l2-u2-lesson4-q2
+    type: breaking_input
+    prompt: "to_cents should return the price in whole cents. Which price makes it return the wrong answer?"
+    code: |
+      def to_cents(price):
+          return int(price * 100)
+    choices:
+      - { id: a, text: "0.5" }
+      - { id: b, text: "0.29" }
+      - { id: c, text: "1.25" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "0.29 * 100 is 28.999999999999996, and int() truncates it to 28. 0.5 and 1.25 are exact in binary, so they give 50 and 125."
+  - id: l2-u2-lesson4-q3
+    type: pick_fix
+    prompt: is_balanced(0.1, 0.2, 0.3) returns False even though 0.1 + 0.2 should equal 0.3. Which fix is right?
+    code: |
+      def is_balanced(a, b, total):
+          return a + b == total
+    choices:
+      - { id: a, text: "Change == to is" }
+      - { id: b, text: "Use math.isclose(a + b, total)" }
+      - { id: c, text: "Change == to >=" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "Floats carry tiny rounding errors, so compare them with a tolerance using math.isclose. is checks identity, and >= would also accept totals that are too small."

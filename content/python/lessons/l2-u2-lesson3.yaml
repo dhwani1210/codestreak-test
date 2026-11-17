@@ -1,0 +1,38 @@
+id: l2-u2-lesson3
+title: Integer and float division
+questions:
+  - id: l2-u2-lesson3-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      print(7 / 2, 7 // 2, -7 // 2)
+    choices:
+      - { id: a, text: "3.5 3 -3" }
+      - { id: b, text: "3.5 3 -4" }
+      - { id: c, text: "3 3 -4" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "/ always gives a float, while // floors the result to the next lower integer. Flooring -3.5 gives -4, not -3."
+  - id: l2-u2-lesson3-q2
+    type: tap_bug
+    prompt: average([1, 2]) should return 1.5 but returns 1. Tap the buggy line.
+    code: |
+      def average(nums):
+          if not nums:
+              return 0
+          return sum(nums) // len(nums)
+    answer: { kind: line, line: 4 }
+    explanation: "// floors the result, throwing away the fractional part. Use / to get the true average."
+  - id: l2-u2-lesson3-q3
+    type: review_ai
+    prompt: An AI assistant wrote this to split a duration into minutes and seconds. Approve it, or request changes and pick the main problem.
+    code: |
+      def split_duration(seconds):
+          minutes = seconds // 60
+          rest = seconds % 60
+          return minutes, rest
+    choices:
+      - { id: r1, text: "// returns a float, so minutes will have a decimal point" }
+      - { id: r2, text: "% gives the wrong remainder for numbers above 60" }
+      - { id: r3, text: "It should use / so the minutes are exact" }
+    answer: { kind: review, verdict: approve }
+    explanation: "For whole seconds, // gives the whole minutes and % gives what is left, so split_duration(125) returns (2, 5). Using / would add a fraction and break the split."

@@ -1,0 +1,48 @@
+id: l2-u2-lesson1
+title: Local and global scope
+questions:
+  - id: l2-u2-lesson1-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      x = 10
+
+      def change():
+          x = 5
+
+      change()
+      print(x)
+    choices:
+      - { id: a, text: "5" }
+      - { id: b, text: "10" }
+      - { id: c, text: "It raises an error" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "Assigning to x inside a function creates a new local variable, so the global x is untouched. The function's x disappears when it returns."
+  - id: l2-u2-lesson1-q2
+    type: tap_bug
+    prompt: This counter should add 1 to the global total, but calling it raises UnboundLocalError. Tap the buggy line.
+    code: |
+      total = 0
+
+      def add_one():
+          total += 1
+
+      add_one()
+      print(total)
+    answer: { kind: line, line: 4 }
+    explanation: "Assigning to total inside the function makes Python treat it as local, so reading it first fails. Declare global total before the update, or better, return the new value."
+  - id: l2-u2-lesson1-q3
+    type: pick_fix
+    prompt: This raises NameError on the last line. Which fix is right?
+    code: |
+      def make_label(name):
+          label = "User: " + name
+
+      make_label("Sam")
+      print(label)
+    choices:
+      - { id: a, text: "Add return label to make_label and print(make_label(\"Sam\"))" }
+      - { id: b, text: "Indent the print line so it is inside make_label" }
+      - { id: c, text: "Rename label to Label" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "label is local to make_label, so it vanishes when the call ends; returning it passes the value to the caller. Renaming does nothing, and indenting the print would move it into the function where it never runs."

@@ -35,6 +35,13 @@ levels:
           - l2-u1-lesson2
           - l2-u1-lesson3
           - l2-u1-lesson4
+      - id: l2-u2
+        title: Scope, closures and number traps
+        lessons:
+          - l2-u2-lesson1
+          - l2-u2-lesson2
+          - l2-u2-lesson3
+          - l2-u2-lesson4
   - number: 3
     title: Break it
     units: []
