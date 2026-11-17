@@ -11,6 +11,13 @@ levels:
           - l1-u1-lesson2
           - l1-u1-lesson3
           - l1-u1-lesson4
+      - id: l1-u2
+        title: Strings and slicing
+        lessons:
+          - l1-u2-lesson1
+          - l1-u2-lesson2
+          - l1-u2-lesson3
+          - l1-u2-lesson4
   - number: 2
     title: Spot the bug
     units:

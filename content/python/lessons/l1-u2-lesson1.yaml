@@ -1,0 +1,36 @@
+id: l1-u2-lesson1
+title: Indexing and slicing
+questions:
+  - id: l1-u2-lesson1-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      s = "python"
+      print(s[1:4], s[-2:])
+    choices:
+      - { id: a, text: "yth on" }
+      - { id: b, text: "ytho on" }
+      - { id: c, text: "yth hon" }
+    answer: { kind: choice, choiceId: a }
+    explanation: s[1:4] takes indexes 1, 2 and 3 (stop excluded), giving "yth". s[-2:] takes the last two characters, "on".
+  - id: l1-u2-lesson1-q2
+    type: tap_bug
+    prompt: The AI wrote this to return a person's initials, like "AL" for "Ada Lovelace". Tap the buggy line.
+    code: |
+      def initials(name):
+          first, last = name.split()
+          return first[1] + last[1]
+    answer: { kind: line, line: 3 }
+    explanation: Indexes start at 0, so [1] picks the second letter of each name. The first letter is [0].
+  - id: l1-u2-lesson1-q3
+    type: pick_fix
+    prompt: The AI wants to print the string reversed, but this raises an error. Which fix is right?
+    code: |
+      s = "stressed"
+      print(s.reverse())
+    choices:
+      - { id: a, text: "Change s.reverse() to s[::-1]" }
+      - { id: b, text: "Change s.reverse() to reversed(s)" }
+      - { id: c, text: "Change s.reverse() to s.sort()" }
+    answer: { kind: choice, choiceId: a }
+    explanation: Strings have no reverse method, but the slice s[::-1] walks backwards and builds a new string. reversed(s) returns an iterator object, and strings have no sort either.

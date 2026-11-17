@@ -1,0 +1,39 @@
+id: l1-u2-lesson4
+title: Searching and comparing
+questions:
+  - id: l1-u2-lesson4-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      s = "banana"
+      print(s.find("na"), s.count("an"), "nan" in s)
+    choices:
+      - { id: a, text: "2 2 True" }
+      - { id: b, text: "3 2 True" }
+      - { id: c, text: "2 3 False" }
+    answer: { kind: choice, choiceId: a }
+    explanation: '"na" first appears at index 2, "an" appears twice without overlapping, and "nan" occurs inside "banana" (indexes 2 to 4).'
+  - id: l1-u2-lesson4-q2
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      print("a" < "B", "abc" == "ABC".lower())
+    choices:
+      - { id: a, text: "True True" }
+      - { id: b, text: "False True" }
+      - { id: c, text: "False False" }
+    answer: { kind: choice, choiceId: b }
+    explanation: Strings compare by character code, and lowercase "a" (97) is greater than uppercase "B" (66), so the first is False. "ABC".lower() equals "abc", so the second is True.
+  - id: l1-u2-lesson4-q3
+    type: review_ai
+    prompt: An AI assistant wrote this function. Approve it, or request changes and pick the main problem.
+    code: |
+      def is_palindrome(text):
+          cleaned = text.lower().replace(" ", "")
+          return cleaned == cleaned[::-1]
+    choices:
+      - { id: r1, text: "[::-1] does not reverse strings" }
+      - { id: r2, text: "replace changes text in place, so cleaned is wrong" }
+      - { id: r3, text: "It compares the wrong strings" }
+    answer: { kind: review, verdict: approve }
+    explanation: It lowercases, removes spaces, and compares the string to its reverse, which is a correct palindrome check. replace returns a new string and leaves text alone.

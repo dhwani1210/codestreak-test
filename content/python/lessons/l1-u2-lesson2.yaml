@@ -1,0 +1,36 @@
+id: l1-u2-lesson2
+title: String methods and immutability
+questions:
+  - id: l1-u2-lesson2-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      s = "  Hi There "
+      print(s.strip().lower().split())
+    choices:
+      - { id: a, text: "['hi', 'there']" }
+      - { id: b, text: "['Hi', 'There']" }
+      - { id: c, text: "['hi there']" }
+    answer: { kind: choice, choiceId: a }
+    explanation: strip removes the outer spaces, lower makes it lowercase, and split breaks on the remaining space into two words.
+  - id: l1-u2-lesson2-q2
+    type: tap_bug
+    prompt: The AI wrote this to return the word in capitals with an exclamation mark, but it returns the original case. Tap the buggy line.
+    code: |
+      def shout(word):
+          word.upper()
+          return word + "!"
+    answer: { kind: line, line: 2 }
+    explanation: Strings are immutable, so word.upper() returns a new string that is thrown away. It must be assigned, for example word = word.upper().
+  - id: l1-u2-lesson2-q3
+    type: breaking_input
+    prompt: Which input makes this function raise an error?
+    code: |
+      def middle(s):
+          return s[len(s) // 2]
+    choices:
+      - { id: a, text: "\"a\"" }
+      - { id: b, text: "\"ab\"" }
+      - { id: c, text: "\"\"" }
+    answer: { kind: choice, choiceId: c }
+    explanation: An empty string has length 0, so s[0] raises IndexError. "a" uses index 0 and "ab" uses index 1, both valid.

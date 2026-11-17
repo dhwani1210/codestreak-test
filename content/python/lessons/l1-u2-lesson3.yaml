@@ -1,0 +1,39 @@
+id: l1-u2-lesson3
+title: Joining and splitting
+questions:
+  - id: l1-u2-lesson3-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      print(",".join(["a", "b"]) + "-".join("xyz"))
+    choices:
+      - { id: a, text: "a,bx-y-z" }
+      - { id: b, text: "a,b-xyz" }
+      - { id: c, text: "ab,x-y-z" }
+    answer: { kind: choice, choiceId: a }
+    explanation: The first join gives "a,b". Joining a string treats each character as an item, so "xyz" becomes "x-y-z".
+  - id: l1-u2-lesson3-q2
+    type: pick_fix
+    prompt: The AI wants to print "1, 2, 3", but this raises TypeError. Which fix is right?
+    code: |
+      nums = [1, 2, 3]
+      print(", ".join(nums))
+    choices:
+      - { id: a, text: "Use \", \".join(map(str, nums))" }
+      - { id: b, text: "Use nums.join(\", \")" }
+      - { id: c, text: "Use \", \".concat(nums)" }
+    answer: { kind: choice, choiceId: a }
+    explanation: str.join only accepts strings, so each number must be converted first, which map(str, nums) does. Lists have no join method and strings have no concat.
+  - id: l1-u2-lesson3-q3
+    type: review_ai
+    prompt: An AI assistant wrote this function and docstring. Approve it, or request changes and pick the main problem.
+    code: |
+      def title_case(text):
+          """Capitalise the first letter of each word."""
+          return text.capitalize()
+    choices:
+      - { id: r1, text: "capitalize only changes the first letter of the whole string, not each word" }
+      - { id: r2, text: "Strings have no capitalize method" }
+      - { id: r3, text: "It should modify text in place instead of returning" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "\"hello world\".capitalize() gives \"Hello world\". text.title() capitalises every word."
