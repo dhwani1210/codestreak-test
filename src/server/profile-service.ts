@@ -73,9 +73,19 @@ export async function updateSettings(
     patch.username = username;
   }
   if (input.timeZone !== undefined) {
-    if (!isValidTimeZone(input.timeZone))
-      return { ok: false, error: "timezone_invalid" };
-    patch.time_zone = canonicalTimeZone(input.timeZone);
+    // An unchanged zone (even a legacy one that is no longer accepted) is "no change":
+    // skip validation and the lock so renames keep working.
+    const { data: cur, error: curErr } = await db
+      .from("profiles")
+      .select("time_zone")
+      .eq("id", userId)
+      .single();
+    if (curErr || !cur) throw new Error(curErr?.message ?? "profile_missing");
+    if (input.timeZone !== cur.time_zone) {
+      if (!isValidTimeZone(input.timeZone))
+        return { ok: false, error: "timezone_invalid" };
+      patch.time_zone = canonicalTimeZone(input.timeZone);
+    }
   }
   if (Object.keys(patch).length === 0) return { ok: true };
 

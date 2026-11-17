@@ -162,6 +162,19 @@ describe("updateSettings", () => {
     return finishLesson(db, userId, s.attemptId!, now);
   }
 
+  it("an unchanged legacy offset zone does not block a rename; other offsets still fail", async () => {
+    const u = await createTestUser();
+    ids.push(u.id);
+    await db.from("profiles").update({ time_zone: "+05:00" }).eq("id", u.id);
+    const name = `leg_${rand()}`;
+    expect(await updateSettings(db, u.id, { username: name, timeZone: "+05:00" })).toEqual({ ok: true });
+    expect(await row(u.id)).toEqual({ username: name, time_zone: "+05:00" });
+    expect(await updateSettings(db, u.id, { username: name, timeZone: "+06:00" })).toEqual({
+      ok: false,
+      error: "timezone_invalid",
+    });
+  });
+
   it("with no activity today the time zone change succeeds", async () => {
     const u = await createTestUser();
     ids.push(u.id);
