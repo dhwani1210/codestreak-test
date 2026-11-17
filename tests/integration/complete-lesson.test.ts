@@ -262,7 +262,7 @@ describe("complete_review_session", () => {
       "complete_review_session",
       args({
         p_session_id: s.data.id,
-        p_xp: 0,
+        p_xp: 25,
         p_counts_for_streak: false,
         p_expected_current: 1,
         p_expected_longest: 1,
@@ -273,6 +273,14 @@ describe("complete_review_session", () => {
       }),
     );
     expect(res.data).toBe(true);
-    expect(await profile()).toMatchObject({ xp_total: 40, current_streak: 1, unlocked_level: 4 });
+    expect(await profile()).toMatchObject({
+      xp_total: 40,
+      current_streak: 1,
+      last_completed_date: "2026-12-05",
+      streak_freezes: 0,
+      unlocked_level: 4,
+    });
+    const row = await db.from("review_sessions").select("xp_earned").eq("id", s.data.id).single();
+    expect(row.data?.xp_earned).toBe(0);
   });
 });
