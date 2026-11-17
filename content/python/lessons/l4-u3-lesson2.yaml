@@ -35,8 +35,7 @@ questions:
           for i in range(len(nums) - 1):
               if nums[i] > nums[i + 1]:
                   return False
-              else:
-                  return True
+              return True
           return True
     answer: { kind: line, line: 5 }
-    explanation: "The else branch returns True after the first pair that is in order, so the loop never reaches the later pairs. Remove the else and only return True after the loop."
+    explanation: "This return True sits inside the loop, so the function exits after checking only the first pair. Delete it; the return True after the loop (line 6) is the correct place to report success."
