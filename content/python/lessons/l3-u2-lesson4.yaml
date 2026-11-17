@@ -1,0 +1,45 @@
+id: l3-u2-lesson4
+title: Big inputs
+questions:
+  - id: l3-u2-lesson4-q1
+    type: breaking_input
+    prompt: With Python's default recursion limit (1000), which input makes this function raise RecursionError?
+    code: |
+      def total(nums):
+          if not nums:
+              return 0
+          return nums[0] + total(nums[1:])
+    choices:
+      - { id: a, text: "list(range(10))" }
+      - { id: b, text: "list(range(500))" }
+      - { id: c, text: "list(range(5000))" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "Each item adds one nested call, so 5000 items need about 5000 frames and exceed the limit of 1000. Use a loop or sum() for big inputs."
+  - id: l3-u2-lesson4-q2
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      big = 2**53
+      print(big + 1 == float(big + 1), big == float(big))
+    choices:
+      - { id: a, text: "True True" }
+      - { id: b, text: "False True" }
+      - { id: c, text: "False False" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "Floats have 53 bits of precision, so float(2**53 + 1) rounds down to 2**53 and no longer equals the exact int. Python ints are exact at any size, floats are not."
+  - id: l3-u2-lesson4-q3
+    type: review_ai
+    prompt: An AI assistant wrote this to remove duplicate ids while keeping order. It is correct on small tests. Approve it, or request changes and pick the main problem.
+    code: |
+      def dedupe_ids(ids):
+          out = []
+          for i in ids:
+              if i not in out:
+                  out.append(i)
+          return out
+    choices:
+      - { id: r1, text: "i not in out scans the whole list each time, so big inputs get very slow" }
+      - { id: r2, text: "It changes the order of the ids" }
+      - { id: r3, text: "It can return the same id twice" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "Searching a list is linear, so n ids cost about n*n/2 comparisons. Tracking seen ids in a set makes each check constant time."

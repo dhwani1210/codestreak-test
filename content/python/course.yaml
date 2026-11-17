@@ -59,6 +59,13 @@ levels:
           - l3-u1-lesson2
           - l3-u1-lesson3
           - l3-u1-lesson4
+      - id: l3-u2
+        title: Types, duplicates and big inputs
+        lessons:
+          - l3-u2-lesson1
+          - l3-u2-lesson2
+          - l3-u2-lesson3
+          - l3-u2-lesson4
   - number: 4
     title: Don't trust the AI
     units: []

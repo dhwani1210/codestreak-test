@@ -1,0 +1,41 @@
+id: l3-u2-lesson3
+title: Colliding keys
+questions:
+  - id: l3-u2-lesson3-q1
+    type: breaking_input
+    prompt: invert swaps keys and values. Which dict makes the result lose an entry?
+    code: |
+      def invert(d):
+          return {v: k for k, v in d.items()}
+    choices:
+      - { id: a, text: "{\"a\": 1, \"b\": 2}" }
+      - { id: b, text: "{\"x\": 1}" }
+      - { id: c, text: "{\"a\": 1, \"b\": 1}" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "Both keys map to 1, so after inverting there are two entries for the key 1 and the later one overwrites the first. The result has only one entry, {1: 'b'}."
+  - id: l3-u2-lesson3-q2
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      print({"a": 1, "b": 2, "a": 3})
+    choices:
+      - { id: a, text: "{'a': 1, 'b': 2}" }
+      - { id: b, text: "{'a': 3, 'b': 2}" }
+      - { id: c, text: "{'b': 2, 'a': 3}" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "A repeated key keeps its original position but takes the last value written, so 'a' stays first with the value 3."
+  - id: l3-u2-lesson3-q3
+    type: review_ai
+    prompt: An AI assistant wrote this to merge two lists of users, keeping one record per id. Approve it, or request changes and pick the main problem.
+    code: |
+      def merge_users(a, b):
+          users = {}
+          for u in a + b:
+              users[u["id"]] = u
+          return list(users.values())
+    choices:
+      - { id: r1, text: "Duplicate ids raise KeyError" }
+      - { id: r2, text: "a + b changes the list a" }
+      - { id: r3, text: "values() returns a list, not a dict" }
+    answer: { kind: review, verdict: approve }
+    explanation: "Assigning to an existing key just replaces the value, so each id appears once (the later record wins). a + b builds a new list and values() is converted with list(), so the code is correct."

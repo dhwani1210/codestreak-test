@@ -1,0 +1,38 @@
+id: l3-u2-lesson2
+title: Duplicate values
+questions:
+  - id: l3-u2-lesson2-q1
+    type: breaking_input
+    prompt: second_largest should return the second largest distinct value. Which input makes it return the wrong value?
+    code: |
+      def second_largest(nums):
+          return sorted(nums)[-2]
+    choices:
+      - { id: a, text: "[3, 1, 2]" }
+      - { id: b, text: "[7, 7, 3]" }
+      - { id: c, text: "[10, 20]" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "Sorting [7, 7, 3] gives [3, 7, 7], so [-2] is 7, which is the same as the largest value. Use sorted(set(nums)) to drop duplicates first."
+  - id: l3-u2-lesson2-q2
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      print(len({1, 1.0, True, "1"}))
+    choices:
+      - { id: a, text: "1" }
+      - { id: b, text: "2" }
+      - { id: c, text: "4" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "1, 1.0 and True are equal and hash the same, so a set keeps only one of them. The string \"1\" is different, which makes 2 items."
+  - id: l3-u2-lesson2-q3
+    type: pick_fix
+    prompt: has_duplicates([1, 2, 2]) returns False but should return True. Which fix is right?
+    code: |
+      def has_duplicates(items):
+          return len(set(items)) == len(items)
+    choices:
+      - { id: a, text: "Change == to !=" }
+      - { id: b, text: "Change == to >" }
+      - { id: c, text: "Compare len(set(items)) with 1" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "A set drops duplicates, so its length is smaller than the list's exactly when duplicates exist, which is the != case. The set can never be longer than the list."

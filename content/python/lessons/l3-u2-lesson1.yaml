@@ -1,0 +1,36 @@
+id: l3-u2-lesson1
+title: Wrong types
+questions:
+  - id: l3-u2-lesson1-q1
+    type: breaking_input
+    prompt: total should return the numeric sum of a and b. Which call returns something other than the numeric sum (no exception is raised)?
+    code: |
+      def total(a, b):
+          return a + b
+    choices:
+      - { id: a, text: "total(1, 2)" }
+      - { id: b, text: "total(1.5, 2)" }
+      - { id: c, text: "total(\"1\", \"2\")" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "+ concatenates strings, so total(\"1\", \"2\") returns \"12\" instead of 3. Text read from a form or file must be converted with int() or float() first."
+  - id: l3-u2-lesson1-q2
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      print(1 == 1.0, "1" == 1, [1] == (1,))
+    choices:
+      - { id: a, text: "True False False" }
+      - { id: b, text: "True True False" }
+      - { id: c, text: "False False False" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "An int and a float with the same value are equal, but a string never equals a number and a list never equals a tuple."
+  - id: l3-u2-lesson1-q3
+    type: tap_bug
+    prompt: 'age_label("41") should return "Age: 41" and age is meant to stay a number, but it raises TypeError. Tap the buggy line.'
+    code: |
+      def age_label(text):
+          age = int(text)
+          label = "Age: " + age
+          return label
+    answer: { kind: line, line: 3 }
+    explanation: "A string cannot be added to an int, so line 3 raises TypeError. Convert the number with str(age) at the point where it becomes text."
