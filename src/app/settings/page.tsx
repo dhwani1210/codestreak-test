@@ -28,7 +28,24 @@ async function Body() {
         <p className="auth-note">Feedback tones and vibration after each answer.</p>
         <MuteToggle />
       </section>
-      <DeleteAccountForm />
+      <section className="card" aria-labelledby="export-h">
+        <h2 id="export-h">Your data</h2>
+        <p className="auth-note">Download a copy of your account data as a JSON file.</p>
+        <a href="/settings/export" download className="auth-btn auth-btn-secondary btn-link">
+          Download my data
+        </a>
+      </section>
+      {data.username ? (
+        <DeleteAccountForm />
+      ) : (
+        <section className="card" aria-labelledby="delete-h">
+          <h2 id="delete-h">Delete account</h2>
+          <p className="auth-note">You can delete your account once you have finished setting it up.</p>
+          <Link href="/onboarding" className="auth-btn auth-btn-secondary btn-link">
+            Finish onboarding first
+          </Link>
+        </section>
+      )}
     </>
   );
 }

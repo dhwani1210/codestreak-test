@@ -45,3 +45,6 @@ next-env.d.ts
 *.pdf
 playwright-report/
 test-results/
+
+# owner backups
+/backups/

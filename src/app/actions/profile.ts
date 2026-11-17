@@ -52,16 +52,26 @@ export async function deleteAccountAction(
   formData: FormData,
 ): Promise<SettingsState> {
   const user = await requireUser();
-  const result = await deleteAccount(
-    createAdminSupabase(),
-    user.id,
-    String(formData.get("confirmUsername") ?? ""),
-    new Date(),
-  );
+  let result: Awaited<ReturnType<typeof deleteAccount>>;
+  try {
+    result = await deleteAccount(
+      createAdminSupabase(),
+      user.id,
+      String(formData.get("confirmUsername") ?? ""),
+      new Date(),
+    );
+  } catch (err) {
+    console.error("deleteAccountAction failed", err);
+    return { error: "Something went wrong — nothing more was deleted. Try again." };
+  }
   if (!result.ok)
     return { error: "That does not match your username. Nothing was deleted." };
   // The auth user is gone; clear the local session cookies without a server round trip.
-  const supabase = await createServerSupabase();
-  await supabase.auth.signOut({ scope: "local" });
+  try {
+    const supabase = await createServerSupabase();
+    await supabase.auth.signOut({ scope: "local" });
+  } catch (err) {
+    console.error("deleteAccountAction signOut failed", err);
+  }
   redirect("/account-deleted");
 }
