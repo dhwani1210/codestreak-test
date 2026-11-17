@@ -3,9 +3,11 @@ import { toLocalDate } from "@/rules/dates";
 import { isCorrect } from "@/rules/check";
 import { recommendLevel } from "@/rules/placement";
 import { applyCompletion } from "@/rules/streak";
+import { scoreLevelTest } from "@/rules/xp";
 import type { Answer, AnswerKey } from "@/rules/types";
 import {
   getProfile,
+  computeUserPath,
   loadCourseOrder,
   must,
   streakState,
@@ -156,8 +158,55 @@ const placement: Strategy = {
   },
 };
 
-// Level test, practice and mistakes review are added by later tasks.
-const STRATEGIES: Partial<Record<SessionKind, Strategy>> = { placement };
+const LEVEL_TEST_PASS_RATIO = 0.8;
+
+const levelTest: Strategy = {
+  countsForStreak: true,
+  recordsMistakes: true,
+  clearsMistakes: false,
+  async assertOffered(db, userId, { level }) {
+    const { computed } = await computeUserPath(db, userId);
+    if (level === undefined || computed.levelTestLevel !== level) throw new Error("not_available");
+  },
+  async pickQuestions(db, _userId, { level }) {
+    const rows = must(
+      await db
+        .from("questions")
+        .select("id")
+        .eq("pool", "level_test")
+        .eq("level_number", level)
+        .order("position")
+        .returns<{ id: string }[]>(),
+    );
+    if (rows.length === 0) throw new Error("not_available");
+    return rows.map((r) => r.id);
+  },
+  async evaluate(db, userId, { session, correct }) {
+    const results = session.question_ids.map((id) => correct.get(id) === true);
+    const passed =
+      results.length > 0 && results.filter(Boolean).length / results.length >= LEVEL_TEST_PASS_RATIO;
+    const earlier = must(
+      await db
+        .from("review_sessions")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("kind", "level_test")
+        .eq("level_number", session.level_number)
+        .eq("passed", true)
+        .neq("id", session.id)
+        .limit(1),
+    );
+    return {
+      xp: scoreLevelTest(results, earlier.length === 0),
+      passed,
+      unlockLevel: passed ? session.level_number : null,
+      recommendedLevel: null,
+    };
+  },
+};
+
+// Practice and mistakes review are added by later tasks.
+const STRATEGIES: Partial<Record<SessionKind, Strategy>> = { placement, level_test: levelTest };
 
 function strategyFor(kind: SessionKind): Strategy {
   const s = STRATEGIES[kind];

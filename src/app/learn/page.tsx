@@ -48,6 +48,15 @@ async function Body() {
           <h2>All lessons complete</h2>
         </section>
       )}
+      {path.levelTestLevel !== null && (
+        <section className="card" aria-labelledby="level-test-h">
+          <h2 id="level-test-h">Level {path.levelTestLevel} test — skip ahead</h2>
+          <p className="auth-note">Pass with 7 of 8 to unlock Level {path.levelTestLevel}.</p>
+          <Link href={`/level-test/${path.levelTestLevel}`} className="auth-btn btn-link">
+            Take the test
+          </Link>
+        </section>
+      )}
       <PathMap levels={path.levels} />
     </>
   );

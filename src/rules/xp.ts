@@ -30,3 +30,8 @@ export function scoreLesson(results: boolean[]): number {
 
   return xp;
 }
+
+/** Level test XP: 10 per correct answer, only the first time the learner passes that level's test. */
+export function scoreLevelTest(results: boolean[], firstPass: boolean): number {
+  return firstPass ? results.filter(Boolean).length * XP_PER_CORRECT : 0;
+}

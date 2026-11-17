@@ -137,7 +137,7 @@ async function levelTestLevels(db: Db): Promise<Set<number>> {
 }
 
 /** Shared by the path view and startLesson so both use the same unlocking rules. */
-async function computeUserPath(db: Db, userId: string) {
+export async function computeUserPath(db: Db, userId: string) {
   const [course, profile, attempts, tests, mistakes] = await Promise.all([
     loadCourseOrder(db),
     getProfile(db, userId),

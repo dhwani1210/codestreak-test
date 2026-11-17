@@ -50,8 +50,7 @@ describe("placement sessions", () => {
     await deleteTestUser(b);
   });
 
-  it("only the placement kind is offered for now", async () => {
-    await expect(startSession(db, a, "level_test", { level: 2 }, NOW)).rejects.toThrow("not_available");
+  it("practice and mistakes are not offered yet", async () => {
     await expect(startSession(db, a, "practice", {}, NOW)).rejects.toThrow("not_available");
     await expect(startSession(db, a, "mistakes", {}, NOW)).rejects.toThrow("not_available");
   });

@@ -1,0 +1,89 @@
+import { createClient } from "@supabase/supabase-js";
+import { readFileSync } from "node:fs";
+import { loadEnvFile } from "node:process";
+import { expect, test, type Page } from "@playwright/test";
+import { parse } from "yaml";
+import { skipPlacement } from "./helpers";
+
+loadEnvFile(".env.test.local");
+
+const email = `e2e-${Math.random().toString(36).slice(2, 10)}@example.com`;
+const password = `pw-${Math.random().toString(36).slice(2, 12)}-x`;
+const username = `e2e_${Math.random().toString(36).slice(2, 8)}`;
+
+type Q = {
+  id: string;
+  type: string;
+  choices?: { id: string; text: string }[];
+  answer: { kind: string; choiceId?: string; line?: number; verdict?: string; reasonId?: string };
+};
+
+const levelTest = parse(readFileSync("content/python/level-tests/level-2.yaml", "utf8")) as {
+  questions: Q[];
+};
+
+async function selectAnswer(page: Page, q: Q) {
+  const a = q.answer;
+  if (a.kind === "line") {
+    await page.getByRole("button", { name: new RegExp(`^Line ${a.line}:`) }).click();
+  } else if (a.kind === "choice") {
+    const text = q.choices!.find((c) => c.id === a.choiceId)!.text;
+    await page.getByRole("radio", { name: text, exact: true }).check();
+  } else if (a.verdict === "approve") {
+    await page.getByRole("button", { name: "Approve" }).click();
+  } else {
+    await page.getByRole("button", { name: "Request changes" }).click();
+    const text = q.choices!.find((c) => c.id === a.reasonId)!.text;
+    await page.getByRole("radio", { name: text, exact: true }).check();
+  }
+}
+
+test.afterAll(async () => {
+  const admin = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+  const { data } = await admin.auth.admin.listUsers({ perPage: 1000 });
+  const user = data?.users.find((u) => u.email === email);
+  if (user) await admin.auth.admin.deleteUser(user.id);
+});
+
+test("learner skips ahead by passing the Level 2 test", async ({ page }) => {
+  await page.goto("/signup");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await page.getByLabel("Username").fill(username);
+  await page.getByRole("button", { name: "Start learning" }).click();
+  await skipPlacement(page);
+
+  await expect(page.getByRole("heading", { name: "Level 2 test — skip ahead" })).toBeVisible();
+  await page.getByRole("link", { name: "Take the test" }).click();
+  await expect(page).toHaveURL(/\/level-test\/2$/);
+  await expect(
+    page.getByRole("heading", {
+      name: "Level 2 test — 8 questions, pass with 7 of 8 to unlock Level 2",
+    }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+
+  for (let i = 0; i < levelTest.questions.length; i++) {
+    await expect(page.getByText(`Question ${i + 1} of 8`)).toBeVisible();
+    await selectAnswer(page, levelTest.questions[i]);
+    await page.getByRole("button", { name: "Check" }).click();
+    await expect(page.getByRole("status")).toContainText(/Correct|Not quite|Incorrect/);
+    await page.getByRole("button", { name: i === 7 ? "Finish" : "Continue" }).click();
+  }
+
+  await expect(page.getByRole("heading", { name: "Passed" })).toBeVisible();
+  await expect(page.getByText("Score: 8 / 8")).toBeVisible();
+  await expect(page.getByText("80 XP earned")).toBeVisible();
+  await expect(page.getByText("Streak: 1 days")).toBeVisible();
+  await page.getByRole("link", { name: "Back to path" }).click();
+
+  await expect(page).toHaveURL(/\/learn$/);
+  const level2 = page.locator("section", { has: page.getByRole("heading", { name: /^Level 2:/ }) });
+  await expect(level2.getByRole("link", { name: /Available/ }).first()).toBeVisible();
+});
