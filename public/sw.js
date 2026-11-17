@@ -1,6 +1,8 @@
 // Service worker: installable app + cache-first for immutable static assets ONLY.
 // Pages, RSC payloads, server actions and exports are never intercepted or cached
 // (they are per-user and must always hit the network).
+// Bump the version suffix (codestreak-static-v1 -> v2) whenever icons or the manifest change,
+// otherwise returning visitors keep the cached old files.
 const STATIC_CACHE = "codestreak-static-v1";
 const CACHE_PREFIX = "codestreak-static-";
 

@@ -33,6 +33,7 @@ export async function proxy(request: NextRequest) {
     path === "/learn" ||
     path.startsWith("/learn/") ||
     path.startsWith("/lesson/") ||
+    path === "/settings" ||
     path === "/onboarding" ||
     path === "/placement";
   const isAuthPage = path === "/login" || path === "/signup";

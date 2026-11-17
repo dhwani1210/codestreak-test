@@ -34,16 +34,16 @@ function stripJoin(rows: Row[], key: string): Row[] {
  * rows or ids (nudge counterparts appear by username only), no answer keys or
  * explanations (questions are limited to id + prompt, for ones the user touched).
  */
-export async function exportUserData(db: SupabaseClient, userId: string) {
+export async function exportUserData(db: SupabaseClient, userId: string, email: string | null = null) {
   const profileRes = await db
     .from("profiles")
     .select(
-      "id, username, time_zone, xp_total, current_streak, longest_streak, last_completed_date, created_at",
+      "id, username, time_zone, xp_total, current_streak, longest_streak, last_completed_date, streak_freezes, unlocked_level, placed_at, course_completed_at, created_at",
     )
     .eq("id", userId)
     .maybeSingle<Row>();
   if (profileRes.error) throw new Error(profileRes.error.message);
-  const profile = profileRes.data ?? null;
+  const profile = profileRes.data ? { ...profileRes.data, email } : null;
 
   const attempts = await fetchAll((f, t) =>
     db.from("lesson_attempts").select("*").eq("user_id", userId).order("id").range(f, t),

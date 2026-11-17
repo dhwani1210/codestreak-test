@@ -15,11 +15,16 @@ export function SettingsForm({
   const [state, formAction, pending] = useActionState(submitSettings, null);
   const [zones, setZones] = useState<string[]>([timeZone]);
   const [zone, setZone] = useState(timeZone);
+  // Controlled so a failed save keeps what was typed (React 19 resets uncontrolled fields after an action).
+  const [name, setName] = useState(username);
 
   // Populated after mount so server and client markup match.
   useEffect(() => {
-    const all = Intl.supportedValuesOf("timeZone");
     const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const all: string[] =
+      typeof Intl.supportedValuesOf === "function"
+        ? Intl.supportedValuesOf("timeZone")
+        : [timeZone, detected, "UTC"].filter(Boolean);
     const list = all.includes("UTC") ? [...all] : ["UTC", ...all];
     for (const extra of [detected, timeZone]) {
       if (extra && !list.includes(extra)) list.unshift(extra);
@@ -35,7 +40,8 @@ export function SettingsForm({
         <input
           className="auth-input"
           name="username"
-          defaultValue={username}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}

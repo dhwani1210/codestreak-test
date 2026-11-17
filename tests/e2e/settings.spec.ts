@@ -39,6 +39,25 @@ test("change username in settings and see it on a group page", async ({ page }) 
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page).toHaveURL(/\/settings$/);
   await expect(page.getByLabel("Username", { exact: true })).toHaveValue(username);
+  // Taken username: error shown and the typed value is kept.
+  const db = admin();
+  const other = await db.auth.admin.createUser({
+    email: `e2e-${rand()}${rand()}@example.com`,
+    password,
+    email_confirm: true,
+  });
+  if (other.error) throw other.error;
+  try {
+    const taken = `e2e_t${rand()}`;
+    const up = await db.from("profiles").update({ username: taken }).eq("id", other.data.user.id);
+    if (up.error) throw up.error;
+    await page.getByLabel("Username", { exact: true }).fill(taken);
+    await page.getByRole("button", { name: "Save settings" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "taken" })).toBeVisible();
+    await expect(page.getByLabel("Username", { exact: true })).toHaveValue(taken);
+  } finally {
+    await db.auth.admin.deleteUser(other.data.user.id);
+  }
   await page.getByLabel("Username", { exact: true }).fill(renamed);
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Settings saved." })).toBeVisible();
@@ -80,4 +99,19 @@ test("delete account from settings", async ({ page }) => {
 
   const { data } = await admin().auth.admin.listUsers({ perPage: 1000 });
   expect(data?.users.find((u) => u.email === delEmail)).toBeUndefined();
+});
+
+test("settings requires onboarding when there is no username", async ({ page }) => {
+  const e = `e2e-${rand()}${rand()}@example.com`;
+  await page.goto("/signup");
+  await page.getByLabel("Email").fill(e);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await page.goto("/settings");
+  await expect(page).toHaveURL(/\/onboarding$/);
+  const db = admin();
+  const { data } = await db.auth.admin.listUsers({ perPage: 1000 });
+  const me = data?.users.find((u) => u.email === e);
+  if (me) await db.auth.admin.deleteUser(me.id);
 });

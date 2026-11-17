@@ -74,7 +74,12 @@ describe("data export", () => {
   });
 
   it("contains the user's rows and nothing of the other member (no nudge)", async () => {
-    const data = await exportUserData(db, a.id);
+    const data = await exportUserData(db, a.id, a.email);
+    expect(data.profile).toMatchObject({ email: a.email });
+    expect(data.profile).toHaveProperty("streak_freezes");
+    expect(data.profile).toHaveProperty("unlocked_level");
+    expect(data.profile).toHaveProperty("placed_at");
+    expect(data.profile).toHaveProperty("course_completed_at");
     const json = JSON.stringify(data);
     expect(data.lesson_attempts).toHaveLength(1);
     expect(data.attempt_answers).toHaveLength(1);

@@ -62,11 +62,11 @@ export async function deleteAccountAction(
     );
   } catch (err) {
     console.error("deleteAccountAction failed", err);
-    return { error: "Something went wrong — nothing more was deleted. Try again." };
+    return { error: "Your account was not deleted. You may have left some groups — try again." };
   }
   if (!result.ok)
     return { error: "That does not match your username. Nothing was deleted." };
-  // The auth user is gone; clear the local session cookies without a server round trip.
+  // The auth user is gone. signOut({ scope: "local" }) still calls /logout (errors are ignored); it clears the local cookies.
   try {
     const supabase = await createServerSupabase();
     await supabase.auth.signOut({ scope: "local" });
