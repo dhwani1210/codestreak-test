@@ -33,7 +33,7 @@
 ## Review Focus
 
 1. **Double credit across session kinds:** finishing a lesson and a Practice session on the same local day must give one streak increment — test in Task 3.
-2. **Freeze edge cases:** missed exactly 2 days with 2 freezes continues; missed 3 days with 2 freezes resets to 1 and keeps freezes at 0; freezes never exceed 2 — Task 1 tests.
+2. **Freeze edge cases:** missed exactly 2 days with 2 freezes continues; missed 3 days with 2 freezes resets to 1 and keeps both freezes (unused); freezes never exceed 2 — Task 1 tests.
 3. **Unlocking regressions:** a Plan 1 user (no placement row) must still see Level 1 lesson 1 available, not a blank path — Task 4 test.
 4. **Leaking keys in non-lesson sessions:** placement/level-test/practice session payloads contain no `answer`/`explanation` before submit — Task 5–7 tests.
 5. **Placement cap:** a perfect placement score recommends at most the highest level that has lessons (Level 2 after this plan) — Task 5 test.
