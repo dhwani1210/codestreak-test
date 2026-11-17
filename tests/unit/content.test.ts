@@ -17,7 +17,7 @@ describe("real content", () => {
     for (const id of listed) expect(c.lessons.has(id), id).toBe(true);
     expect(c.lessons.size).toBe(listed.length);
     expect(c.placement?.questions).toHaveLength(8);
-    expect(c.levelTests.get(2)?.questions).toHaveLength(8);
+    expect(c.levelTests.get(2)?.questions.length).toBeGreaterThanOrEqual(8);
     expect(validateCourse(c)).toEqual([]);
   });
 
@@ -38,7 +38,7 @@ describe("validateCourse errors", () => {
     ["wrong-count", "lesson must have exactly 3 questions"],
     ["review-no-reason", "review_ai request_changes answer needs reasonId"],
     ["pool-placement-count", "placement needs exactly 2 questions for level 3"],
-    ["pool-level-test-count", "level test level-test-2 needs 8 questions"],
+    ["pool-level-test-count", "level test level-test-2 needs at least 8 questions"],
     ["pool-level-test-no-level", "level test for level 6 has no such level"],
     ["pool-duplicate-id", "duplicate question id"],
   ];

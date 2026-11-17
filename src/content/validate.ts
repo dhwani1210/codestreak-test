@@ -83,8 +83,8 @@ export function validateCourse({ course, lessons, placement, levelTests }: Loade
   for (const [level, test] of levelTests) {
     if (!levelNumbers.has(level)) errors.push(`level test for level ${level} has no such level`);
     if (test.id !== `level-test-${level}`) errors.push(`level test id "${test.id}" must be level-test-${level}`);
-    if (test.questions.length !== 8) {
-      errors.push(`level test ${test.id} needs 8 questions (found ${test.questions.length})`);
+    if (test.questions.length < 8) {
+      errors.push(`level test ${test.id} needs at least 8 questions (found ${test.questions.length})`);
     }
     for (const q of test.questions) {
       checkQuestion(q);
