@@ -90,6 +90,13 @@ levels:
           - l4-u2-lesson2
           - l4-u2-lesson3
           - l4-u2-lesson4
+      - id: l4-u3
+        title: Misleading comments and plausible-but-wrong logic
+        lessons:
+          - l4-u3-lesson1
+          - l4-u3-lesson2
+          - l4-u3-lesson3
+          - l4-u3-lesson4
   - number: 5
     title: Ship it safely
     units: []

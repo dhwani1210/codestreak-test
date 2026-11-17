@@ -1,0 +1,42 @@
+id: l4-u3-lesson2
+title: Plausible but wrong
+questions:
+  - id: l4-u3-lesson2-q1
+    type: predict_output
+    prompt: The AI wrote this leap-year check. What does this code print?
+    code: |
+      def is_leap(year):
+          return year % 4 == 0
+
+      print(is_leap(2024), is_leap(1900))
+    choices:
+      - { id: a, text: "True False" }
+      - { id: b, text: "True True" }
+      - { id: c, text: "False False" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "1900 is divisible by 4, so the code says True. Real leap years also exclude years divisible by 100 unless divisible by 400, so 1900 was not a leap year."
+  - id: l4-u3-lesson2-q2
+    type: pick_fix
+    prompt: The AI wants these numeric IDs in numeric order, ['2', '9', '10'], but sorted gives ['10', '2', '9']. Which fix is right?
+    code: |
+      ids = ["10", "9", "2"]
+      print(sorted(ids))
+    choices:
+      - { id: a, text: "Use sorted(ids, key=int)" }
+      - { id: b, text: "Use sorted(ids, reverse=True)" }
+      - { id: c, text: "Use sorted(ids, key=len)" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "Strings sort character by character, so \"10\" comes before \"2\". key=int compares the numeric values while keeping the original strings. reverse=True gives ['9', '2', '10'] and key=len gives ['9', '2', '10'] too."
+  - id: l4-u3-lesson2-q3
+    type: tap_bug
+    prompt: The AI wrote this check, but is_sorted([1, 3, 2]) returns True. Tap the buggy line.
+    code: |
+      def is_sorted(nums):
+          for i in range(len(nums) - 1):
+              if nums[i] > nums[i + 1]:
+                  return False
+              else:
+                  return True
+          return True
+    answer: { kind: line, line: 5 }
+    explanation: "The else branch returns True after the first pair that is in order, so the loop never reaches the later pairs. Remove the else and only return True after the loop."

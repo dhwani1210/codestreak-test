@@ -1,0 +1,47 @@
+id: l4-u3-lesson4
+title: Side effects and wrong denominators
+questions:
+  - id: l4-u3-lesson4-q1
+    type: review_ai
+    prompt: An AI assistant wrote this function and docstring. Approve it, or request changes and pick the main problem.
+    code: |
+      def add_tax(prices, rate):
+          """Return new prices. Does not change the input."""
+          for i in range(len(prices)):
+              prices[i] *= 1 + rate
+          return prices
+    choices:
+      - { id: r1, text: "It changes the caller's list in place, despite the docstring" }
+      - { id: r2, text: "range cannot be used with len" }
+      - { id: r3, text: "*= does not work on list items" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "prices[i] *= ... overwrites items in the list the caller passed in, and returning that same list does not make it a copy. Build a new list with [p * (1 + rate) for p in prices]."
+  - id: l4-u3-lesson4-q2
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      def total_len(words):
+          # counts the characters in all the words
+          return len(" ".join(words))
+
+      print(total_len(["ab", "cd", "e"]))
+    choices:
+      - { id: a, text: "5" }
+      - { id: b, text: "7" }
+      - { id: c, text: "3" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "join inserts a space between words, so the string is \"ab cd e\" with 7 characters. The comment's answer, 5, would need sum(len(w) for w in words)."
+  - id: l4-u3-lesson4-q3
+    type: breaking_input
+    prompt: This function returns a wrong value (it does not raise) for one input. Which one?
+    code: |
+      def avg_nonzero(nums):
+          # average of the non-zero numbers
+          nz = [n for n in nums if n]
+          return sum(nz) / len(nums)
+    choices:
+      - { id: a, text: "[2, 4]" }
+      - { id: b, text: "[4]" }
+      - { id: c, text: "[0, 6]" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "The sum comes from the non-zero numbers but the division uses len(nums), which still counts the zero. [0, 6] gives 3.0 instead of 6.0, while inputs without zeros are unaffected."

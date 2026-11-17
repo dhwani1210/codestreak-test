@@ -1,0 +1,43 @@
+id: l4-u3-lesson3
+title: Code that says one thing and does another
+questions:
+  - id: l4-u3-lesson3-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      a, b = 1, 2
+      a = b
+      b = a
+      print(a, b)
+    choices:
+      - { id: a, text: "2 1" }
+      - { id: b, text: "1 2" }
+      - { id: c, text: "2 2" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "After a = b both names hold 2, and the original 1 is gone, so b = a copies 2 again. A real swap is a, b = b, a."
+  - id: l4-u3-lesson3-q2
+    type: review_ai
+    prompt: An AI assistant wrote this to keep a value inside a range. Approve it, or request changes and pick the main problem.
+    code: |
+      def clamp(x, lo, hi):
+          # keep x within [lo, hi]
+          return max(lo, min(x, hi))
+    choices:
+      - { id: r1, text: "min and max are swapped, so the result is always lo" }
+      - { id: r2, text: "It should call math.clamp instead" }
+      - { id: r3, text: "A comment inside a function stops it from running" }
+    answer: { kind: review, verdict: approve }
+    explanation: "min(x, hi) caps the value at hi and max(lo, ...) then lifts it to at least lo, which matches the comment. math.clamp does not exist in Python 3.9 to 3.13, and comments never affect execution."
+  - id: l4-u3-lesson3-q3
+    type: pick_fix
+    prompt: The comment says to keep the last 3 items, but the code keeps the first 3. Which fix is right?
+    code: |
+      def latest(items):
+          # keep only the last 3 items
+          return items[:3]
+    choices:
+      - { id: a, text: "Change items[:3] to items[3:]" }
+      - { id: b, text: "Change items[:3] to items[:-3]" }
+      - { id: c, text: "Change items[:3] to items[-3:]" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "A negative start counts from the end, so items[-3:] is the last three items. items[3:] drops the first three and items[:-3] drops the last three."

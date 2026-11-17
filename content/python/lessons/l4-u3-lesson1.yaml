@@ -1,0 +1,44 @@
+id: l4-u3-lesson1
+title: Comments that lie
+questions:
+  - id: l4-u3-lesson1-q1
+    type: predict_output
+    prompt: What does this code print? Trust the code, not the comment.
+    code: |
+      # returns the largest item
+      def pick(nums):
+          return sorted(nums)[0]
+
+      print(pick([3, 9, 1]))
+    choices:
+      - { id: a, text: "9" }
+      - { id: b, text: "3" }
+      - { id: c, text: "1" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "sorted puts the numbers in ascending order, so index 0 is the smallest item, 1. The comment describes what the author meant, not what the code does."
+  - id: l4-u3-lesson1-q2
+    type: review_ai
+    prompt: An AI assistant wrote this function and docstring. Approve it, or request changes and pick the main problem.
+    code: |
+      def median(nums):
+          """Return the median of nums."""
+          return sum(nums) / len(nums)
+    choices:
+      - { id: r1, text: "It computes the mean, not the median, despite the docstring" }
+      - { id: r2, text: "sum cannot add a list of numbers" }
+      - { id: r3, text: "A docstring must come before the def line" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "Adding the numbers and dividing by the count is the mean. For [1, 2, 9] the median is 2 but this returns 4.0, so the docstring is wrong or the code is."
+  - id: l4-u3-lesson1-q3
+    type: breaking_input
+    prompt: The comment says this works for any non-empty sequence. Which input raises an exception?
+    code: |
+      def first(items):
+          # works for any non-empty sequence
+          return items[0]
+    choices:
+      - { id: a, text: "[7]" }
+      - { id: b, text: "\"hi\"" }
+      - { id: c, text: "{7}" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "A set is a collection but not a sequence: it has no positions, so indexing it raises TypeError. Lists and strings are sequences and work."
