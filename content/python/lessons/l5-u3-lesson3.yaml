@@ -1,0 +1,40 @@
+id: l5-u3-lesson3
+title: Hidden slowness
+questions:
+  - id: l5-u3-lesson3-q1
+    type: tap_bug
+    prompt: This returns correct results but is very slow on large lists. Tap the line that does repeated work.
+    code: |
+      def far_above_min(items, gap):
+          out = []
+          for x in items:
+              if x > min(items) + gap:
+                  out.append(x)
+          return out
+    answer: { kind: line, line: 4 }
+    explanation: "min(items) scans the whole list on every pass of the loop, which makes the function quadratic. Compute lowest = min(items) once before the loop."
+  - id: l5-u3-lesson3-q2
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      words = ["a", "bb", "a", "ccc"]
+      lengths = {w: len(w) for w in words}
+      print(sum(lengths.values()))
+    choices:
+      - { id: a, text: "7" }
+      - { id: b, text: "6" }
+      - { id: c, text: "4" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "A dict keeps one entry per key, so the repeated \"a\" counts once and the values are 1, 2 and 3. A clever one-liner like this can quietly change the answer, so check what it really does."
+  - id: l5-u3-lesson3-q3
+    type: review_ai
+    prompt: An AI assistant wrote this duplicate check. Approve it, or request changes and pick the main problem.
+    code: |
+      def has_dupes(items):
+          return len(set(items)) != len(items)
+    choices:
+      - { id: r1, text: "set() keeps duplicates, so the two lengths are always equal" }
+      - { id: r2, text: "len cannot be called on a set" }
+      - { id: r3, text: "It needs nested loops to compare every pair" }
+    answer: { kind: review, verdict: approve }
+    explanation: "A set drops duplicates, so its length is smaller exactly when items has repeats. It is short, readable and linear, which beats comparing every pair."

@@ -1,0 +1,49 @@
+id: l5-u3-lesson2
+title: Readable and simple
+questions:
+  - id: l5-u3-lesson2-q1
+    type: review_ai
+    prompt: An AI assistant wrote this helper. Approve it, or request changes and pick the main problem.
+    code: |
+      def first_long(words, n):
+          for w in words:
+              if len(w) > n:
+                  return w
+          return None
+    choices:
+      - { id: r1, text: "return inside a loop only ends the loop, so the function keeps running" }
+      - { id: r2, text: "It must build a full list of long words first" }
+      - { id: r3, text: "A function cannot return None" }
+    answer: { kind: review, verdict: approve }
+    explanation: "It returns the first word longer than n and stops early, or None if there is none, which is correct, simple and efficient. return leaves the whole function at once, and returning None is perfectly valid."
+  - id: l5-u3-lesson2-q2
+    type: pick_fix
+    prompt: Which rewrite is simpler and behaves exactly the same as the AI's version?
+    code: |
+      def is_adult(age):
+          if age >= 18:
+              return True
+          else:
+              return False
+    choices:
+      - { id: a, text: "return age >= 18" }
+      - { id: b, text: "return age > 18" }
+      - { id: c, text: "return age >= 18 or None" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "The comparison already produces True or False, so returning it directly says the same thing in one line. b is wrong at exactly 18, and c returns None instead of False for under 18."
+  - id: l5-u3-lesson2-q3
+    type: review_ai
+    prompt: An AI assistant wrote this function and it works. Approve it, or request changes and pick the main problem.
+    code: |
+      def f(l, x):
+          r = []
+          for i in l:
+              if i > x:
+                  r.append(i)
+          return r
+    choices:
+      - { id: r1, text: "The names f, l, x and r hide the intent, so rename them (for example, above_limit, numbers, limit, result)" }
+      - { id: r2, text: "append returns a new list, so r stays empty" }
+      - { id: r3, text: "Comparing i > x raises TypeError for numbers" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "The logic is right, but one-letter names (and l, which looks like 1) force readers to guess what the function is for. Good names such as above_limit(numbers, limit) document it."

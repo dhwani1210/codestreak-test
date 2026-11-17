@@ -1,0 +1,48 @@
+id: l5-u3-lesson1
+title: Lists, sets and string building
+questions:
+  - id: l5-u3-lesson1-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      seen = set()
+      out = []
+      for x in [3, 1, 3, 2, 1]:
+          if x not in seen:
+              seen.add(x)
+              out.append(x)
+      print(out)
+    choices:
+      - { id: a, text: "[3, 1, 3, 2, 1]" }
+      - { id: b, text: "[3, 1, 2]" }
+      - { id: c, text: "[1, 2, 3]" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "Each value is appended only the first time it is seen, so the output keeps first-seen order: 3, 1, 2. Checking membership in a set is fast, unlike scanning a list."
+  - id: l5-u3-lesson1-q2
+    type: review_ai
+    prompt: An AI assistant wrote this for lists with millions of items. Approve it, or request changes and pick the main problem.
+    code: |
+      def common(a, b):
+          # a and b are lists with millions of items
+          return [x for x in a if x in b]
+    choices:
+      - { id: r1, text: "x in b scans the list b for every x, which is quadratic; build set(b) once first" }
+      - { id: r2, text: "A list comprehension cannot contain an if" }
+      - { id: r3, text: "The in operator cannot be used on a list" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "Searching a list is a linear scan, so doing it once per item of a gives len(a) * len(b) steps. A set lookup is nearly constant time, so set(b) built once makes the whole thing linear."
+  - id: l5-u3-lesson1-q3
+    type: pick_fix
+    prompt: The AI builds a big string with += in a loop, which is slow on huge inputs. Which rewrite is faster and gives the same output?
+    code: |
+      def join_lines(lines):
+          out = ""
+          for line in lines:
+              out += line + "\n"
+          return out
+    choices:
+      - { id: a, text: "return \"\".join(line + \"\\n\" for line in lines)" }
+      - { id: b, text: "return \"\\n\".join(lines)" }
+      - { id: c, text: "return \"\".join(lines)" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "join collects the pieces and builds the string once, instead of copying the growing string on each pass. b drops the final newline and c drops every newline, so only a matches the original."

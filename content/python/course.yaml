@@ -114,3 +114,10 @@ levels:
           - l5-u2-lesson2
           - l5-u2-lesson3
           - l5-u2-lesson4
+      - id: l5-u3
+        title: Performance, readability and the review verdict
+        lessons:
+          - l5-u3-lesson1
+          - l5-u3-lesson2
+          - l5-u3-lesson3
+          - l5-u3-lesson4

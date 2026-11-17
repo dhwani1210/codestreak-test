@@ -1,0 +1,44 @@
+id: l5-u3-lesson4
+title: The review verdict
+questions:
+  - id: l5-u3-lesson4-q1
+    type: review_ai
+    prompt: An AI assistant wrote this to store user passwords. Approve it, or request changes and pick the main problem.
+    code: |
+      import hashlib
+
+      def hash_password(password):
+          return hashlib.md5(password.encode()).hexdigest()
+    choices:
+      - { id: r1, text: "MD5 is fast and unsalted, so stolen hashes are easy to crack; use scrypt or pbkdf2_hmac with a salt" }
+      - { id: r2, text: "hexdigest returns bytes, so the return type is wrong" }
+      - { id: r3, text: "Strings have no encode method" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "A fast hash lets an attacker test billions of guesses per second, and without a salt equal passwords give equal hashes. hashlib.scrypt or hashlib.pbkdf2_hmac with a random salt is slow on purpose."
+  - id: l5-u3-lesson4-q2
+    type: review_ai
+    prompt: An AI assistant wrote this lookup. Approve it, or request changes and pick the main problem.
+    code: |
+      def get_name(db, user_id):
+          sql = "SELECT name FROM users WHERE id = ?"
+          row = db.execute(sql, (user_id,)).fetchone()
+          return row[0] if row else None
+    choices:
+      - { id: r1, text: "The value must be passed bare, not in a tuple" }
+      - { id: r2, text: "The SQL must be built with an f-string for the placeholder to work" }
+      - { id: r3, text: "fetchone returns a list, so row[0] fails" }
+    answer: { kind: review, verdict: approve }
+    explanation: "It uses a placeholder with a one-item tuple, so user_id can never change the query, and it handles a missing row by returning None. sqlite3 requires the tuple, and fetchone returns a tuple or None."
+  - id: l5-u3-lesson4-q3
+    type: breaking_input
+    prompt: "This function returns a wrong value (it does not raise) for one input. Which one comes back in a different order than the comment promises?"
+    code: |
+      def unique(items):
+          # each item once, in the original order
+          return list(set(items))
+    choices:
+      - { id: a, text: "[1, 2, 3]" }
+      - { id: b, text: "[3, 1, 2]" }
+      - { id: c, text: "[7]" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "A set does not remember insertion order, and for small ints CPython happens to list them in increasing order, so [3, 1, 2] comes back as [1, 2, 3]. Use list(dict.fromkeys(items)) to keep the original order."
