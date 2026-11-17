@@ -11,7 +11,11 @@ describe("real content", () => {
     expect(unit?.lessons).toHaveLength(4);
     const unit2 = c.course.levels[1].units.find((u) => u.id === "l2-u1");
     expect(unit2?.lessons).toHaveLength(4);
-    expect(c.lessons.size).toBe(16);
+    const listed = c.course.levels.flatMap((l) =>
+      l.units.flatMap((u) => u.lessons),
+    );
+    for (const id of listed) expect(c.lessons.has(id), id).toBe(true);
+    expect(c.lessons.size).toBe(listed.length);
     expect(c.placement?.questions).toHaveLength(8);
     expect(c.levelTests.get(2)?.questions).toHaveLength(8);
     expect(validateCourse(c)).toEqual([]);
