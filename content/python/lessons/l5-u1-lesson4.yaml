@@ -46,4 +46,4 @@ questions:
       - { id: b, text: "Keep shell=True but use host.replace(\";\", \"\")" }
       - { id: c, text: "Run it with os.system(cmd) instead" }
     answer: { kind: choice, choiceId: a }
-    explanation: "A list runs ping directly with host as a single argument and no shell involved. Removing ; still leaves | & and $( ) working, and os.system also uses a shell."
+    explanation: "A list runs ping directly with host as a single argument and no shell involved. Removing ; still leaves | & and $( ) working, and os.system also uses a shell. Also validate host, for example rejecting values that start with a dash."

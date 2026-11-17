@@ -25,11 +25,11 @@ questions:
       def load_config(text):
           return yaml.load(text, Loader=yaml.Loader)
     choices:
-      - { id: r1, text: "The full Loader can build arbitrary Python objects from untrusted text; use yaml.safe_load" }
+      - { id: r1, text: "yaml.Loader (the unsafe loader) can build arbitrary Python objects from untrusted text; use yaml.safe_load" }
       - { id: r2, text: "YAML text cannot contain key-value mappings" }
       - { id: r3, text: "The Loader argument must be left out" }
     answer: { kind: review, verdict: request_changes, reasonId: r1 }
-    explanation: "The PyYAML documentation says yaml.load with the full Loader can be as powerful as pickle.loads and is unsafe on untrusted input. yaml.safe_load only builds plain data such as dicts, lists and strings."
+    explanation: "The PyYAML documentation says yaml.load with yaml.Loader can be as powerful as pickle.loads and is unsafe on untrusted input. yaml.safe_load only builds plain data such as dicts, lists and strings."
   - id: l5-u2-lesson4-q3
     type: pick_fix
     prompt: The AI guards an admin action with assert, but the check disappears when Python runs with -O. Which fix is right?

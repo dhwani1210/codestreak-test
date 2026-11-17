@@ -25,7 +25,7 @@ questions:
               return "too long"
           return eval(expr)
     answer: { kind: line, line: 5 }
-    explanation: "eval runs any Python expression, including calls that read files or start programs, and a length limit does not make that safe. Parse the input yourself (for example, with int or float) instead."
+    explanation: "eval runs any Python expression, including calls that read files or start programs, and a length limit does not make that safe. For a calculator, write a small parser that walks ast.parse nodes and allows only numbers and + - * /."
   - id: l5-u1-lesson3-q3
     type: pick_fix
     prompt: The AI turns user text such as "[1, 2, 3]" into a list with eval. Which fix is safe and still works?

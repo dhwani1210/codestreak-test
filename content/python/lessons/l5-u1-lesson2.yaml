@@ -3,7 +3,7 @@ title: Placeholders in practice
 questions:
   - id: l5-u1-lesson2-q1
     type: breaking_input
-    prompt: Which name makes this function raise an exception?
+    prompt: "The database has a table u with a name column. Which name makes this function raise an exception?"
     code: |
       def count(db, name):
           q = "SELECT COUNT(*) FROM u WHERE name = '" + name + "'"
@@ -21,7 +21,8 @@ questions:
       import sqlite3
       db = sqlite3.connect(":memory:")
       db.execute("CREATE TABLE u (name TEXT)")
-      db.executemany("INSERT INTO u VALUES (?)", [("ann",), ("bob",)])
+      rows = [("ann",), ("bob",)]
+      db.executemany("INSERT INTO u VALUES (?)", rows)
       payload = "' OR '1'='1"
       sql = "SELECT name FROM u WHERE name = ?"
       print(len(db.execute(sql, (payload,)).fetchall()))

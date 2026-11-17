@@ -20,17 +20,20 @@ questions:
     explanation: "Each value is appended only the first time it is seen, so the output keeps first-seen order: 3, 1, 2. Checking membership in a set is fast, unlike scanning a list."
   - id: l5-u3-lesson1-q2
     type: review_ai
-    prompt: An AI assistant wrote this for lists with millions of items. Approve it, or request changes and pick the main problem.
+    prompt: An AI assistant wrote this for a job queue with millions of items. Approve it, or request changes and pick the main problem.
     code: |
-      def common(a, b):
-          # a and b are lists with millions of items
-          return [x for x in a if x in b]
+      def drain(queue):
+          # queue is a list with millions of items
+          results = []
+          while queue:
+              results.append(handle(queue.pop(0)))
+          return results
     choices:
-      - { id: r1, text: "x in b scans the list b for every x, which is quadratic; build set(b) once first" }
-      - { id: r2, text: "A list comprehension cannot contain an if" }
-      - { id: r3, text: "The in operator cannot be used on a list" }
+      - { id: r1, text: "pop(0) shifts every remaining item, so draining is quadratic; use collections.deque and popleft()" }
+      - { id: r2, text: "while queue cannot test whether a list is empty" }
+      - { id: r3, text: "pop does not accept an index argument" }
     answer: { kind: review, verdict: request_changes, reasonId: r1 }
-    explanation: "Searching a list is a linear scan, so doing it once per item of a gives len(a) * len(b) steps. A set lookup is nearly constant time, so set(b) built once makes the whole thing linear."
+    explanation: "Removing the first item of a list moves all the items after it one place left, so each pop costs a full pass over the list. A deque removes from the left end in constant time."
   - id: l5-u3-lesson1-q3
     type: pick_fix
     prompt: The AI builds a big string with += in a loop, which is slow on huge inputs. Which rewrite is faster and gives the same output?

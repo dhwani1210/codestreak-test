@@ -8,7 +8,8 @@ questions:
       import sqlite3
       db = sqlite3.connect(":memory:")
       db.execute("CREATE TABLE u (name TEXT)")
-      db.executemany("INSERT INTO u VALUES (?)", [("ann",), ("bob",)])
+      rows = [("ann",), ("bob",)]
+      db.executemany("INSERT INTO u VALUES (?)", rows)
       name = "' OR '1'='1"
       q = "SELECT name FROM u WHERE name = '" + name + "'"
       print(len(db.execute(q).fetchall()))

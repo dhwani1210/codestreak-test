@@ -28,17 +28,19 @@ questions:
       - { id: r2, text: "The SQL must be built with an f-string for the placeholder to work" }
       - { id: r3, text: "fetchone returns a list, so row[0] fails" }
     answer: { kind: review, verdict: approve }
-    explanation: "It uses a placeholder with a one-item tuple, so user_id can never change the query, and it handles a missing row by returning None. sqlite3 requires the tuple, and fetchone returns a tuple or None."
+    explanation: "It uses a placeholder with a one-item tuple, so user_id can never change the query, and it handles a missing row by returning None. sqlite3 needs the parameters to be a sequence such as a one-item tuple, and fetchone returns a tuple or None."
   - id: l5-u3-lesson4-q3
     type: breaking_input
-    prompt: "This function returns a wrong value (it does not raise) for one input. Which one comes back in a different order than the comment promises?"
+    prompt: "The AI added caching to speed this up. Which call raises an exception?"
     code: |
-      def unique(items):
-          # each item once, in the original order
-          return list(set(items))
+      from functools import lru_cache
+
+      @lru_cache(maxsize=None)
+      def total(nums):
+          return sum(nums)
     choices:
-      - { id: a, text: "[1, 2, 3]" }
-      - { id: b, text: "[3, 1, 2]" }
-      - { id: c, text: "[7]" }
+      - { id: a, text: "total((1, 2))" }
+      - { id: b, text: "total([1, 2])" }
+      - { id: c, text: "total(())" }
     answer: { kind: choice, choiceId: b }
-    explanation: "A set does not remember insertion order, and for small ints CPython happens to list them in increasing order, so [3, 1, 2] comes back as [1, 2, 3]. Use list(dict.fromkeys(items)) to keep the original order."
+    explanation: "lru_cache stores results in a dict keyed by the arguments, so every argument must be hashable, and a list is not, so it raises TypeError. Tuples work, so pass a tuple to a cached function."
