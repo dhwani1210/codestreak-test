@@ -478,3 +478,31 @@ button.code-line:focus-visible {
 .mute-toggle {
   min-height: var(--tap-min);
 }
+
+/* Study groups */
+.group-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.group-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+}
+.group-list li > .path-lesson {
+  flex: 1;
+}
+.group-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+}

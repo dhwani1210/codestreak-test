@@ -1,0 +1,122 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  createGroup,
+  getGroupView,
+  joinGroup,
+  listMyGroups,
+} from "@/server/group-service";
+import { admin, createTestUser, deleteTestUser } from "./helpers";
+
+type TestUser = Awaited<ReturnType<typeof createTestUser>>;
+
+const TORONTO = "America/Toronto";
+
+describe("create, join and view", () => {
+  const db = admin();
+  const users: TestUser[] = [];
+  const groupIds: string[] = [];
+  const NOW = new Date("2026-11-11T17:00:00Z"); // Wednesday, Toronto (UTC-5)
+
+  beforeAll(async () => {
+    for (let i = 0; i < 7; i++) users.push(await createTestUser());
+    for (const [i, u] of users.entries()) {
+      const r = await db
+        .from("profiles")
+        .update({ username: `cj_${i}_${randomUUID().slice(0, 6)}`, time_zone: TORONTO })
+        .eq("id", u.id);
+      if (r.error) throw r.error;
+    }
+  });
+
+  afterAll(async () => {
+    for (const id of groupIds) await db.from("groups").delete().eq("id", id);
+    for (const u of users) await deleteTestUser(u.id);
+  });
+
+  it("creates a group with an 8-character code and the creator's time zone", async () => {
+    const { groupId, inviteCode } = await createGroup(db, users[0].id, "  Night owls ");
+    groupIds.push(groupId);
+    expect(inviteCode).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
+    const view = await getGroupView(db, users[0].id, groupId, NOW);
+    expect(view).toMatchObject({
+      id: groupId,
+      name: "Night owls",
+      inviteCode,
+      isOwner: true,
+      timeZone: TORONTO,
+      streak: 0,
+      paused: false,
+    });
+  });
+
+  it("joins with a lowercase, dashed code; rejects bad codes and double joins", async () => {
+    const { groupId, inviteCode } = await createGroup(db, users[0].id, "Joiners");
+    groupIds.push(groupId);
+    const messy = `${inviteCode.slice(0, 4)}-${inviteCode.slice(4)}`.toLowerCase();
+    expect(await joinGroup(db, users[1].id, messy)).toEqual({ groupId });
+    await expect(joinGroup(db, users[1].id, inviteCode)).rejects.toThrow("already_member");
+    await expect(joinGroup(db, users[2].id, "nope")).rejects.toThrow("invalid_code");
+    await expect(joinGroup(db, users[2].id, "AAAAAAAA")).rejects.toThrow("invalid_code");
+  });
+
+  it("allows at most 5 active members, even under concurrent joins", async () => {
+    const { groupId, inviteCode } = await createGroup(db, users[0].id, "Full house");
+    groupIds.push(groupId);
+    const results = await Promise.allSettled(
+      users.slice(1, 7).map((u) => joinGroup(db, u.id, inviteCode)),
+    );
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(4);
+    const rejected = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
+    expect(rejected).toHaveLength(2);
+    for (const r of rejected) expect((r.reason as Error).message).toBe("group_full");
+    const active = await db
+      .from("group_members")
+      .select("user_id")
+      .eq("group_id", groupId)
+      .is("left_at", null);
+    expect(active.data).toHaveLength(5);
+  });
+
+  it("a non-member gets exactly { notMember: true }", async () => {
+    const { groupId } = await createGroup(db, users[0].id, "Private");
+    groupIds.push(groupId);
+    expect(await getGroupView(db, users[1].id, groupId, NOW)).toEqual({ notMember: true });
+    expect(await getGroupView(db, users[1].id, randomUUID(), NOW)).toEqual({ notMember: true });
+  });
+
+  it("the leaderboard sums only this week's XP, ties broken by username", async () => {
+    const { groupId, inviteCode } = await createGroup(db, users[0].id, "Board");
+    groupIds.push(groupId);
+    await joinGroup(db, users[1].id, inviteCode);
+    const [u0, u1] = users;
+    const ins = async (table: string, row: Record<string, unknown>) => {
+      const r = await db.from(table).insert(row);
+      if (r.error) throw r.error;
+    };
+    // Week = Mon 2026-11-09 00:00 Toronto (05:00Z) up to NOW.
+    await ins("lesson_attempts", { user_id: u0.id, completed_at: "2026-11-09T04:59:00Z", completed_local_date: "2026-11-08", xp_earned: 100 }); // last week
+    await ins("lesson_attempts", { user_id: u0.id, completed_at: "2026-11-09T05:00:00Z", completed_local_date: "2026-11-09", xp_earned: 10 });
+    await ins("lesson_attempts", { user_id: u1.id, completed_at: "2026-11-10T15:00:00Z", completed_local_date: "2026-11-10", xp_earned: 10 });
+    await ins("lesson_attempts", { user_id: u1.id, completed_at: "2026-11-12T15:00:00Z", completed_local_date: "2026-11-12", xp_earned: 50 }); // after NOW
+    await ins("review_sessions", { user_id: u1.id, kind: "practice", question_ids: [], completed_at: "2026-11-10T16:00:00Z", completed_local_date: "2026-11-10", xp_earned: 5 });
+    await ins("review_sessions", { user_id: u1.id, kind: "placement", question_ids: [], completed_at: "2026-11-10T16:00:00Z", completed_local_date: "2026-11-10", xp_earned: 40 });
+    await ins("review_sessions", { user_id: u0.id, kind: "mistakes", question_ids: [], completed_at: "2026-11-10T17:00:00Z", completed_local_date: null, xp_earned: 40 }); // stale-closed
+
+    const view = await getGroupView(db, u0.id, groupId, NOW);
+    if ("notMember" in view) throw new Error("expected a member view");
+    expect(view.leaderboard.map((l) => [l.userId, l.xp])).toEqual([
+      [u1.id, 15],
+      [u0.id, 10],
+    ]);
+  });
+
+  it("lists my groups with streak and progress", async () => {
+    const { groupId } = await createGroup(db, users[3].id, "Listed");
+    groupIds.push(groupId);
+    const list = await listMyGroups(db, users[3].id, NOW);
+    expect(list.filter((g) => g.id === groupId)).toEqual([
+      { id: groupId, name: "Listed", streak: 0, finishedToday: 0, rosterSize: 0 },
+    ]);
+  });
+});

@@ -1,0 +1,52 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { requireUser } from "@/lib/supabase/server";
+import { createAdminSupabase } from "@/lib/supabase/admin";
+import { listMyGroups } from "@/server/group-service";
+import { GroupCard } from "@/components/GroupCard";
+import { CreateGroupForm, JoinGroupForm } from "@/components/GroupForms";
+
+async function Body() {
+  const user = await requireUser();
+  const groups = await listMyGroups(createAdminSupabase(), user.id, new Date());
+  return (
+    <>
+      <h1>Study groups</h1>
+      <Link href="/learn" className="auth-links">
+        Back to lessons
+      </Link>
+      <section aria-labelledby="mine-h" className="card">
+        <h2 id="mine-h">Your groups</h2>
+        {groups.length === 0 ? (
+          <p className="auth-note">You&apos;re not in any group yet.</p>
+        ) : (
+          <ul className="group-list">
+            {groups.map((g) => (
+              <li key={g.id}>
+                <GroupCard {...g} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section aria-labelledby="create-h" className="card">
+        <h2 id="create-h">Create a group</h2>
+        <CreateGroupForm />
+      </section>
+      <section aria-labelledby="join-h" className="card">
+        <h2 id="join-h">Join with a code</h2>
+        <JoinGroupForm />
+      </section>
+    </>
+  );
+}
+
+export default function GroupsPage() {
+  return (
+    <main className="page-main">
+      <Suspense fallback={<p className="auth-note">Loading…</p>}>
+        <Body />
+      </Suspense>
+    </main>
+  );
+}

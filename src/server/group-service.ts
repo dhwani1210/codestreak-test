@@ -5,6 +5,7 @@ import {
   type GroupDay,
   type GroupStreakState,
 } from "@/rules/group-streak";
+import { generateInviteCode, normaliseInviteCode } from "@/rules/invite-code";
 import { must, type Db } from "@/server/lesson-service";
 
 type GroupRow = {
@@ -18,7 +19,7 @@ type GroupRow = {
 
 type MemberRow = { user_id: string; joined_at: string; left_at: string | null };
 
-type ActivityRow = { user_id: string; completed_at: string };
+type ActivityRow = { user_id: string; completed_at: string; xp_earned: number };
 
 const PAGE = 1000;
 
@@ -66,7 +67,7 @@ async function loadActivity(
     for (let offset = 0; ; offset += PAGE) {
       let query = db
         .from(table)
-        .select("user_id, completed_at")
+        .select("user_id, completed_at, xp_earned")
         .in("user_id", userIds)
         .not("completed_local_date", "is", null)
         .gte("completed_at", from.toISOString())
@@ -198,4 +199,174 @@ export async function todayStatus(db: Db, groupId: string, now: Date): Promise<T
   const needed = neededFinishers(roster.length);
   const met = roster.length > 0 && roster.filter((r) => r.finished).length >= needed;
   return { date, deadline: end.toISOString(), roster, needed, met };
+}
+
+const MAX_CODE_TRIES = 5;
+
+/** Creates a group in the creator's profile time zone; the creator becomes owner and first member. */
+export async function createGroup(
+  db: Db,
+  userId: string,
+  name: string,
+): Promise<{ groupId: string; inviteCode: string }> {
+  const trimmed = name.trim();
+  if (trimmed.length < 1 || trimmed.length > 40) throw new Error("invalid_name");
+  const profile = must(
+    await db.from("profiles").select("time_zone").eq("id", userId).single<{ time_zone: string }>(),
+  );
+
+  for (let attempt = 0; attempt < MAX_CODE_TRIES; attempt++) {
+    const inviteCode = generateInviteCode();
+    const res = await db
+      .from("groups")
+      .insert({ name: trimmed, invite_code: inviteCode, owner_id: userId, time_zone: profile.time_zone })
+      .select("id")
+      .single<{ id: string }>();
+    if (res.error) {
+      if (res.error.code === "23505") continue; // invite code collision: try another
+      throw new Error(res.error.message);
+    }
+    const groupId = res.data.id;
+    const member = await db.from("group_members").insert({ group_id: groupId, user_id: userId });
+    if (member.error) {
+      await db.from("groups").delete().eq("id", groupId);
+      throw new Error(member.error.message);
+    }
+    return { groupId, inviteCode };
+  }
+  throw new Error("invite_code_exhausted");
+}
+
+/** Joins the group with the given invite code. Throws invalid_code, group_full or already_member. */
+export async function joinGroup(db: Db, userId: string, code: string): Promise<{ groupId: string }> {
+  const normalised = normaliseInviteCode(code);
+  if (!normalised) throw new Error("invalid_code");
+  const found = must(
+    await db.from("groups").select("id").eq("invite_code", normalised).maybeSingle<{ id: string }>(),
+  );
+  if (!found) throw new Error("invalid_code");
+  const result = must(await db.rpc("join_group", { p_group_id: found.id, p_user_id: userId })) as string;
+  if (result === "ok") return { groupId: found.id };
+  if (result === "group_full" || result === "already_member") throw new Error(result);
+  throw new Error("invalid_code");
+}
+
+async function isActiveMember(db: Db, userId: string, groupId: string): Promise<boolean> {
+  const rows = must(
+    await db
+      .from("group_members")
+      .select("user_id")
+      .eq("group_id", groupId)
+      .eq("user_id", userId)
+      .is("left_at", null)
+      .limit(1)
+      .returns<{ user_id: string }[]>(),
+  );
+  return rows.length > 0;
+}
+
+/** Start of the current week (Monday 00:00 in `tz`) as an instant. */
+function weekStart(now: Date, tz: string): Date {
+  const today = toLocalDate(now, tz);
+  const [y, m, d] = today.split("-").map(Number);
+  const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0 = Sunday
+  return startOfLocalDay(addDays(today, -((weekday + 6) % 7)), tz);
+}
+
+export type GroupView = {
+  id: string;
+  name: string;
+  inviteCode: string;
+  isOwner: boolean;
+  timeZone: string;
+  /** Stored streak, plus one when today is already met. */
+  streak: number;
+  paused: boolean;
+  today: TodayStatus;
+  leaderboard: { userId: string; username: string | null; xp: number }[];
+};
+
+/** Everything the group page shows, or `{ notMember: true }` (and nothing else) for outsiders. */
+export async function getGroupView(
+  db: Db,
+  userId: string,
+  groupId: string,
+  now: Date,
+): Promise<GroupView | { notMember: true }> {
+  const exists = must(
+    await db.from("groups").select("id").eq("id", groupId).maybeSingle<{ id: string }>(),
+  );
+  if (!exists || !(await isActiveMember(db, userId, groupId))) return { notMember: true };
+
+  const state = await evaluateGroup(db, groupId, now);
+  const group = must(
+    await db
+      .from("groups")
+      .select("id, name, invite_code, owner_id, time_zone")
+      .eq("id", groupId)
+      .single<{ id: string; name: string; invite_code: string; owner_id: string | null; time_zone: string }>(),
+  );
+  const today = await todayStatus(db, groupId, now);
+
+  const current = (await loadMembers(db, groupId)).filter((m) => m.left_at === null).map((m) => m.user_id);
+  const memberIds = [...new Set(current)];
+  const activity = await loadActivity(db, memberIds, weekStart(now, group.time_zone), now);
+  const xp = new Map<string, number>(memberIds.map((id) => [id, 0]));
+  for (const a of activity) xp.set(a.user_id, (xp.get(a.user_id) ?? 0) + a.xp_earned);
+  const profiles = must(
+    await db
+      .from("profiles")
+      .select("id, username")
+      .in("id", memberIds)
+      .returns<{ id: string; username: string | null }[]>(),
+  );
+  const names = new Map(profiles.map((p) => [p.id, p.username]));
+  const leaderboard = memberIds
+    .map((id) => ({ userId: id, username: names.get(id) ?? null, xp: xp.get(id) ?? 0 }))
+    .sort((a, b) => b.xp - a.xp || (a.username ?? "").localeCompare(b.username ?? ""));
+
+  return {
+    id: group.id,
+    name: group.name,
+    inviteCode: group.invite_code,
+    isOwner: group.owner_id === userId,
+    timeZone: group.time_zone,
+    streak: state.streak + (today.met ? 1 : 0),
+    paused: state.paused,
+    today,
+    leaderboard,
+  };
+}
+
+/** The user's current groups with displayed streak and today's progress. */
+export async function listMyGroups(
+  db: Db,
+  userId: string,
+  now: Date,
+): Promise<{ id: string; name: string; streak: number; finishedToday: number; rosterSize: number }[]> {
+  const memberships = must(
+    await db
+      .from("group_members")
+      .select("group_id, joined_at")
+      .eq("user_id", userId)
+      .is("left_at", null)
+      .order("joined_at")
+      .returns<{ group_id: string; joined_at: string }[]>(),
+  );
+  const out = [];
+  for (const { group_id } of memberships) {
+    const state = await evaluateGroup(db, group_id, now);
+    const today = await todayStatus(db, group_id, now);
+    const group = must(
+      await db.from("groups").select("name").eq("id", group_id).single<{ name: string }>(),
+    );
+    out.push({
+      id: group_id,
+      name: group.name,
+      streak: state.streak + (today.met ? 1 : 0),
+      finishedToday: today.roster.filter((r) => r.finished).length,
+      rosterSize: today.roster.length,
+    });
+  }
+  return out;
 }

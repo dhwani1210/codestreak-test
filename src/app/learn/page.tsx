@@ -26,6 +26,9 @@ async function Body() {
           </span>
           <span>{path.xpTotal} XP</span>
         </p>
+        <Link href="/groups" className="auth-btn auth-btn-secondary btn-link">
+          Groups
+        </Link>
         <MuteToggle />
         <form action={signOut}>
           <button className="auth-btn auth-btn-secondary" type="submit">

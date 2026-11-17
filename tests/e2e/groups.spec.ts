@@ -1,0 +1,129 @@
+import { createClient } from "@supabase/supabase-js";
+import { readFileSync } from "node:fs";
+import { loadEnvFile } from "node:process";
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { parse } from "yaml";
+import { skipPlacement } from "./helpers";
+
+loadEnvFile(".env.test.local");
+
+const rand = () => Math.random().toString(36).slice(2, 8);
+const people = ["a", "b", "c"].map((k) => ({
+  k,
+  email: `e2e-${rand()}${rand()}@example.com`,
+  password: `pw-${rand()}-xx`,
+  username: `e2e_${k}${rand()}`,
+}));
+const [A, B, C] = people;
+
+type Q = {
+  type: string;
+  choices?: { id: string; text: string }[];
+  answer: { kind: string; choiceId?: string; line?: number; verdict?: string; reasonId?: string };
+};
+const lesson1 = parse(readFileSync("content/python/lessons/l1-u1-lesson1.yaml", "utf8")) as {
+  questions: Q[];
+};
+
+const admin = () =>
+  createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+test.afterAll(async () => {
+  const db = admin();
+  const { data } = await db.auth.admin.listUsers({ perPage: 1000 });
+  const mine = data?.users.filter((u) => people.some((p) => p.email === u.email)) ?? [];
+  const ids = mine.map((u) => u.id);
+  if (ids.length > 0) await db.from("groups").delete().in("owner_id", ids);
+  for (const u of mine) await db.auth.admin.deleteUser(u.id);
+});
+
+async function signUp(browser: Browser, p: (typeof people)[number]): Promise<Page> {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto("/signup");
+  await page.getByLabel("Email").fill(p.email);
+  await page.getByLabel("Password").fill(p.password);
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await page.getByLabel("Username").fill(p.username);
+  await page.getByRole("button", { name: "Start learning" }).click();
+  await skipPlacement(page);
+  return page;
+}
+
+async function answer(page: Page, q: Q) {
+  const a = q.answer;
+  if (a.kind === "line") {
+    await page.getByRole("button", { name: new RegExp(`^Line ${a.line}:`) }).click();
+  } else if (a.kind === "choice") {
+    const text = q.choices!.find((c) => c.id === a.choiceId)!.text;
+    await page.getByRole("radio", { name: text, exact: true }).check();
+  } else if (a.verdict === "approve") {
+    await page.getByRole("button", { name: "Approve" }).click();
+  } else {
+    await page.getByRole("button", { name: "Request changes" }).click();
+    const text = q.choices!.find((c) => c.id === a.reasonId)!.text;
+    await page.getByRole("radio", { name: text, exact: true }).check();
+  }
+}
+
+test("create, join and view a study group", async ({ browser }) => {
+  const pageA = await signUp(browser, A);
+  const pageB = await signUp(browser, B);
+  const pageC = await signUp(browser, C);
+
+  // A creates a group from the /learn header link.
+  await pageA.getByRole("link", { name: "Groups" }).click();
+  await expect(pageA).toHaveURL(/\/groups$/);
+  await pageA.getByLabel("Group name").fill("Night owls");
+  await pageA.getByRole("button", { name: "Create group" }).click();
+  await expect(pageA).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
+  await expect(pageA.getByRole("heading", { name: "Night owls" })).toBeVisible();
+  const url = pageA.url();
+  const code = (await pageA.getByTestId("invite-code").innerText()).trim();
+  expect(code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
+  await expect(pageA.getByText(/Today ends .*\(.+\)/)).toBeVisible();
+
+  // B joins with a lowercase, dashed code.
+  await pageB.goto("/groups");
+  await pageB.getByLabel("Invite code").fill(`${code.slice(0, 4)}-${code.slice(4)}`.toLowerCase());
+  await pageB.getByRole("button", { name: "Join group" }).click();
+  await expect(pageB).toHaveURL(url);
+  await expect(pageB.getByRole("heading", { name: "Night owls" })).toBeVisible();
+
+  // B finishes a lesson.
+  await pageB.goto("/learn");
+  await pageB.getByRole("link", { name: "Start", exact: true }).click();
+  await expect(pageB.getByText("Question 1 of 3")).toBeVisible();
+  for (const [i, q] of lesson1.questions.entries()) {
+    await answer(pageB, q);
+    await pageB.getByRole("button", { name: "Check" }).click();
+    await expect(pageB.getByRole("status")).toContainText("Correct");
+    await pageB
+      .getByRole("button", { name: i === lesson1.questions.length - 1 ? "Finish" : "Continue" })
+      .click();
+  }
+  await expect(pageB.getByRole("link", { name: "Back to path" })).toBeVisible();
+
+  // A's group page lists B on the leaderboard with a non-zero XP total. Joining today puts B
+  // on the roster only from tomorrow, so no tick is expected for B today.
+  await pageA.goto(url);
+  const board = pageA.getByRole("region", { name: /leaderboard/i });
+  const row = board.getByRole("listitem").filter({ hasText: B.username });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText(/[1-9]\d* XP/);
+
+  // The group is listed for A with its progress.
+  await pageA.goto("/groups");
+  await expect(pageA.getByRole("link", { name: /Night owls/ })).toContainText("done today");
+
+  // C is not a member.
+  await pageC.goto(url);
+  await expect(pageC.getByRole("heading", { name: "You're not in this group" })).toBeVisible();
+  await expect(pageC.getByText("Night owls")).toHaveCount(0);
+  await expect(pageC.getByText(code)).toHaveCount(0);
+  await pageC.getByLabel("Invite code").fill("ZZZZZZZZ");
+  await pageC.getByRole("button", { name: "Join group" }).click();
+  await expect(pageC.getByText("That code doesn't match any group.")).toBeVisible();
+});
