@@ -28,6 +28,11 @@ export function CodeBlock({
           const classes = ["code-line"];
           if (n === highlightLine) classes.push("code-line-correct");
           if (n === selectedLine) classes.push("code-line-selected");
+          const submitted = highlightLine !== undefined;
+          const notes: string[] = [];
+          if (n === highlightLine) notes.push("correct line");
+          if (submitted && n === selectedLine) notes.push("your answer");
+          const label = `Line ${n}: ${text}${notes.length ? ` — ${notes.join(", ")}` : ""}`;
           const content = (
             <>
               <span className="code-num" aria-hidden="true">
@@ -45,7 +50,7 @@ export function CodeBlock({
               key={n}
               type="button"
               className={classes.join(" ")}
-              aria-label={`Line ${n}: ${text}`}
+              aria-label={label}
               aria-pressed={n === selectedLine}
               disabled={disabled}
               onClick={() => onSelectLine?.(n)}

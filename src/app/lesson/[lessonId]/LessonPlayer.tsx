@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { finishLessonAction, submitAnswerAction } from "@/app/actions/lesson";
 import type {
@@ -53,6 +53,17 @@ export function LessonPlayer({ session }: { session: LessonSession }) {
   const [failed, setFailed] = useState(false);
   const [summary, setSummary] = useState<Summary | null>(null);
 
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  const promptRef = useRef<HTMLHeadingElement>(null);
+  const focusTarget = useRef<"feedback" | "prompt" | null>(null);
+
+  useEffect(() => {
+    // Move focus after a state change so it never falls to <body>.
+    if (focusTarget.current === "feedback") feedbackRef.current?.focus();
+    else if (focusTarget.current === "prompt") promptRef.current?.focus();
+    focusTarget.current = null;
+  });
+
   if (summary) return <LessonSummary summary={summary} />;
 
   const q = questions[index];
@@ -70,6 +81,7 @@ export function LessonPlayer({ session }: { session: LessonSession }) {
     setFailed(false);
     try {
       const res = await submitAnswerAction(session.attemptId, q.id, answer);
+      focusTarget.current = "feedback";
       setAnswered((prev) => ({ ...prev, [q.id]: { answer, ...res } }));
     } catch {
       // Production masks server errors, so any failure is treated as "not saved".
@@ -81,6 +93,7 @@ export function LessonPlayer({ session }: { session: LessonSession }) {
 
   async function next() {
     if (!isLast) {
+      focusTarget.current = "prompt";
       setDraft({});
       setFailed(false);
       setIndex(index + 1);
@@ -113,7 +126,7 @@ export function LessonPlayer({ session }: { session: LessonSession }) {
         {session.title}
         {mode === "review" ? " (review)" : ""}
       </p>
-      <h1 className="player-prompt">{q.prompt}</h1>
+      <h1 className="player-prompt" ref={promptRef} tabIndex={-1}>{q.prompt}</h1>
 
       {q.type === "tap_bug" ? (
         <CodeBlock
@@ -153,7 +166,11 @@ export function LessonPlayer({ session }: { session: LessonSession }) {
         />
       ) : null}
 
-      {stored && <FeedbackPanel correct={stored.correct} explanation={stored.explanation} />}
+      {stored && <FeedbackPanel
+          panelRef={feedbackRef}
+          correct={stored.correct}
+          explanation={stored.explanation}
+        />}
 
       <div aria-live="assertive">
         {failed && (

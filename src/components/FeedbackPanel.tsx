@@ -1,13 +1,17 @@
 export function FeedbackPanel({
   correct,
   explanation,
+  panelRef,
 }: {
   correct: boolean;
   explanation: string;
+  panelRef?: React.Ref<HTMLDivElement>;
 }) {
   return (
     <div
       className={`feedback ${correct ? "feedback-correct" : "feedback-incorrect"}`}
+      ref={panelRef}
+      tabIndex={-1}
       role="status"
       aria-live="polite"
     >

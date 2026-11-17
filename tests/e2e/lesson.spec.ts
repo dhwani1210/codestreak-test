@@ -42,6 +42,12 @@ async function answerCorrectly(page: Page, q: Q) {
   await selectAnswer(page, q);
   await page.getByRole("button", { name: "Check" }).click();
   await expect(page.getByRole("status")).toContainText("Correct");
+  await expectFocusOnFeedback(page);
+}
+
+async function expectFocusOnFeedback(page: Page) {
+  expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
+  await expect(page.getByRole("status")).toBeFocused();
 }
 
 test.afterAll(async () => {
@@ -104,7 +110,12 @@ test.describe.serial("lesson flow", () => {
     await page.context().setOffline(false);
     await page.getByRole("button", { name: "Retry" }).click();
     await expect(page.getByRole("status")).toContainText("Correct");
+    await expectFocusOnFeedback(page);
+    await expect(
+      page.getByRole("button", { name: new RegExp(`^Line ${q2.answer.line}:.*correct line`) }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 
     await expect(page.getByText("Question 3 of 3")).toBeVisible();
     await answerCorrectly(page, lesson1.questions[2]);
