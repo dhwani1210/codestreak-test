@@ -10,14 +10,14 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-16-codestreak-design.md` §5.7
 
-**Before executing:** Plan 2 must be merged. Re-read `src/server/lesson-service.ts`, `src/server/session-service.ts`, `src/rules/dates.ts` and the latest migrations; adjust table/column names below if Plan 2 renamed anything.
+**Before executing:** Plan 2 is on the same branch (head 49e05e5). Re-read `src/server/lesson-service.ts`, `src/server/session-service.ts`, `src/rules/dates.ts` and the latest migrations; adjust table/column names below if Plan 2 renamed anything.
 
 ## Global Constraints
 
 - Localhost only (dev project `pvafsryaqqflqpaefbom`), fix-forward migrations, RLS on every table, no client select/insert/update/delete on group tables (all reads go through server components/actions with ownership checks), security-definer functions execute-only for service_role.
 - Group size: at most 5 active members. A user may belong to several groups.
 - Group day = calendar day in the group's `time_zone`, fixed to the creator's profile time zone at creation and never changed (also not when ownership passes).
-- Activity counted for a group day = any lesson attempt or review session (except placement) whose `completed_at` falls within that group day in the group time zone.
+- Activity counted for a group day = any lesson attempt or review session (except placement, and except sessions closed as stale — i.e. require `completed_local_date is not null`) whose `completed_at` falls within that group day in the group time zone. Leaderboard XP uses `xp_earned` of the same rows.
 - Eligible roster for group day D = members whose `joined_at` is before the start of D (group tz) and who had not left before the start of D. Joining or leaving during D never changes D's roster.
 - Needed finishers for a roster of n: n ≤ 2 → n; n ≥ 3 → n − 1. A day with an empty roster is skipped (no change).
 - Streak transition per evaluated day, in order: met → `streak + 1`, `paused = false`; not met and not paused → `paused = true` (value kept); not met and already paused → `streak = 0`, `paused = false`.
@@ -55,6 +55,20 @@ tests/unit/{group-streak,invite-code}.test.ts
 tests/integration/group-service.test.ts
 tests/e2e/groups.spec.ts
 ```
+
+---
+
+### Task 0: Plan 2 carry-overs
+
+**Files:** Modify `src/server/session-service.ts`, `src/server/lesson-service.ts`, `src/app/level-test/[level]/page.tsx` (+ `LevelTestFlow.tsx`); Test `tests/integration/{session-service,practice,level-test}.test.ts`
+
+- **Stale placement session:** a placement session closed by `discardIfStale` (completed with xp 0, `completed_local_date` null) must not count as the finished placement: delete stale placement sessions instead of closing them (answers cascade), so `assertOffered`/`getPlacementResult`/`choosePlacementLevel` only ever see a genuinely finished placement. Test: open placement with 1 answer + a bogus question id → start again → fresh session offered and resumable; result uses only the new session.
+- **Close-with-0-XP branch** of `discardIfStale` (practice/mistakes/level_test with answers): add the missing integration test (no profile change, fresh session starts).
+- **`CourseStats.practiceAvailable`** must also respect "practice done today" (same value as `PathView.practiceAvailable`).
+- **Level-test count:** after the session starts, `LevelTestFlow` shows `session.questions.length` (pass mark from it), not the pool size.
+- **`level_unlocked` banner:** decide it from the RPC result path (re-read `unlocked_level` after the claim and compare with the value before) so a concurrent unlock can't show it twice.
+
+- [ ] Failing tests → fix → GREEN (full gate) → commit `fix: plan 2 carry-overs`.
 
 ---
 
