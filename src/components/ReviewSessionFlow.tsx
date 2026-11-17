@@ -1,0 +1,99 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import {
+  finishSessionAction,
+  startSessionAction,
+  submitSessionAnswerAction,
+} from "@/app/actions/session";
+import type { SessionSummary, SessionView } from "@/server/session-service";
+import { SessionPlayer } from "@/components/SessionPlayer";
+
+const COPY = {
+  practice: {
+    title: "Practice",
+    intro: "A few questions to keep your skills sharp.",
+    done: "Practice complete",
+  },
+  mistakes: {
+    title: "Review mistakes",
+    intro: "Revisit the questions you missed.",
+    done: "Review complete",
+  },
+} as const;
+
+function ReviewResult({ summary, heading }: { summary: SessionSummary; heading: string }) {
+  return (
+    <section className="summary" aria-labelledby="review-result-h">
+      <h1 id="review-result-h">{heading}</h1>
+      <p className="summary-score">
+        Score: {summary.correctCount} / {summary.total}
+      </p>
+      <p>{summary.xpEarned} XP earned</p>
+      {summary.streak && (
+        <p>
+          Streak: {summary.streak.current} {summary.streak.current === 1 ? "day" : "days"}
+        </p>
+      )}
+      <Link href="/learn" className="auth-btn btn-link">
+        Back to path
+      </Link>
+    </section>
+  );
+}
+
+/** Practice and mistakes-review share this start screen + SessionPlayer flow. */
+export function ReviewSessionFlow({ kind }: { kind: "practice" | "mistakes" }) {
+  const [session, setSession] = useState<SessionView | null>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState(false);
+  const copy = COPY[kind];
+
+  if (session) {
+    return (
+      <SessionPlayer
+        title={copy.title}
+        questions={session.questions}
+        initialAnswered={session.answered}
+        back={{ href: "/learn", label: "Back to path" }}
+        submit={(questionId, answer) =>
+          submitSessionAnswerAction(session.sessionId, questionId, answer)
+        }
+        finish={() => finishSessionAction(session.sessionId)}
+        renderSummary={(summary) => <ReviewResult summary={summary} heading={copy.done} />}
+      />
+    );
+  }
+
+  async function start() {
+    setPending(true);
+    setError(false);
+    try {
+      setSession(await startSessionAction(kind));
+    } catch {
+      setError(true);
+    }
+    setPending(false);
+  }
+
+  return (
+    <section className="card" aria-labelledby="review-h">
+      <h1 id="review-h">{copy.title}</h1>
+      <p className="auth-note">{copy.intro}</p>
+      <div className="player-actions">
+        <button type="button" className="auth-btn" disabled={pending} onClick={start}>
+          Start
+        </button>
+        <Link href="/learn" className="auth-btn auth-btn-secondary btn-link">
+          Back to path
+        </Link>
+      </div>
+      {error && (
+        <p className="player-error" role="alert">
+          Something went wrong — try again
+        </p>
+      )}
+    </section>
+  );
+}

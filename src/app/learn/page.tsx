@@ -58,6 +58,26 @@ async function Body() {
           </Link>
         </section>
       )}
+      {path.practiceAvailable && (
+        <section className="card" aria-labelledby="practice-h">
+          <h2 id="practice-h">Practice</h2>
+          <p className="auth-note">3 quick questions to keep your streak going.</p>
+          <Link href="/practice" className="auth-btn btn-link">
+            Start practice
+          </Link>
+        </section>
+      )}
+      {path.mistakesCount > 0 && (
+        <section className="card" aria-labelledby="mistakes-h">
+          <h2 id="mistakes-h">
+            Review {path.mistakesCount} {path.mistakesCount === 1 ? "mistake" : "mistakes"}
+          </h2>
+          <p className="auth-note">Answer them correctly to clear them.</p>
+          <Link href="/mistakes" className="auth-btn btn-link">
+            Review mistakes
+          </Link>
+        </section>
+      )}
       <PathMap levels={path.levels} />
     </>
   );

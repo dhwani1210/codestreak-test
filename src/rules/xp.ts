@@ -45,3 +45,10 @@ export function scoreLevelTest(
 ): number {
   return passed && firstPass ? results.filter(Boolean).length * XP_PER_CORRECT : 0;
 }
+
+const XP_PER_PRACTICE_CORRECT = 5;
+
+/** Practice and mistakes-review XP: 5 per correct answer, no bonuses. */
+export function scorePractice(results: boolean[]): number {
+  return results.filter(Boolean).length * XP_PER_PRACTICE_CORRECT;
+}

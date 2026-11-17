@@ -77,6 +77,15 @@ export function must<T>(res: { data: T | null; error: { message: string } | null
   return res.data as T;
 }
 
+/** Marks a question as an outstanding mistake (re-opens it if it was cleared). */
+export async function recordMistake(db: Db, userId: string, questionId: string): Promise<void> {
+  const res = await db.from("mistakes").upsert(
+    { user_id: userId, question_id: questionId, created_at: new Date().toISOString(), cleared_at: null },
+    { onConflict: "user_id,question_id" },
+  );
+  if (res.error) throw new Error(res.error.message);
+}
+
 export async function getProfile(db: Db, userId: string): Promise<ProfileRow> {
   const row = must(
     await db
@@ -402,6 +411,7 @@ export async function submitAnswer(
       .eq("question_id", questionId)
       .single<{ is_correct: boolean }>(),
   );
+  if (!stored.is_correct) await recordMistake(db, userId, questionId);
   return {
     correct: stored.is_correct,
     correctAnswer,

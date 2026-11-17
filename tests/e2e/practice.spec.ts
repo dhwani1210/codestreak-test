@@ -10,6 +10,8 @@ loadEnvFile(".env.test.local");
 const email = `e2e-${Math.random().toString(36).slice(2, 10)}@example.com`;
 const password = `pw-${Math.random().toString(36).slice(2, 12)}-x`;
 const username = `e2e_${Math.random().toString(36).slice(2, 8)}`;
+const email2 = `e2e-${Math.random().toString(36).slice(2, 10)}@example.com`;
+const username2 = `e2e_${Math.random().toString(36).slice(2, 8)}`;
 
 type Q = {
   id: string;
@@ -45,8 +47,9 @@ test.afterAll(async () => {
     { auth: { persistSession: false, autoRefreshToken: false } },
   );
   const { data } = await admin.auth.admin.listUsers({ perPage: 1000 });
-  const user = data?.users.find((u) => u.email === email);
-  if (user) await admin.auth.admin.deleteUser(user.id);
+  for (const user of data?.users.filter((u) => u.email === email || u.email === email2) ?? []) {
+    await admin.auth.admin.deleteUser(user.id);
+  }
 });
 
 test("learner skips ahead by passing the Level 2 test", async ({ page }) => {
@@ -86,4 +89,53 @@ test("learner skips ahead by passing the Level 2 test", async ({ page }) => {
   await expect(page).toHaveURL(/\/learn$/);
   const level2 = page.locator("section", { has: page.getByRole("heading", { name: /^Level 2:/ }) });
   await expect(level2.getByRole("link", { name: /Available/ }).first()).toBeVisible();
+});
+
+const lesson1 = parse(readFileSync("content/python/lessons/l1-u1-lesson1.yaml", "utf8")) as {
+  questions: Q[];
+};
+
+test("a missed lesson question appears under Review mistakes until answered correctly", async ({ page }) => {
+  await page.goto("/signup");
+  await page.getByLabel("Email").fill(email2);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await page.getByLabel("Username").fill(username2);
+  await page.getByRole("button", { name: "Start learning" }).click();
+  await skipPlacement(page);
+
+  await page.getByRole("link", { name: "Start", exact: true }).click();
+  await expect(page.getByText("Question 1 of 3")).toBeVisible();
+  const [q1, ...rest] = lesson1.questions;
+  expect(q1.answer.kind).toBe("choice");
+  const wrongChoice = q1.choices!.find((c) => c.id !== q1.answer.choiceId)!;
+  await page.getByRole("radio", { name: wrongChoice.text, exact: true }).check();
+  await page.getByRole("button", { name: "Check" }).click();
+  await expect(page.getByRole("status")).toContainText(/Not quite|Incorrect/);
+  await page.getByRole("button", { name: "Continue" }).click();
+  for (const [i, q] of rest.entries()) {
+    await selectAnswer(page, q);
+    await page.getByRole("button", { name: "Check" }).click();
+    await expect(page.getByRole("status")).toContainText("Correct");
+    await page.getByRole("button", { name: i === rest.length - 1 ? "Finish" : "Continue" }).click();
+  }
+  await page.getByRole("link", { name: "Back to path" }).click();
+  await expect(page).toHaveURL(/\/learn$/);
+
+  await expect(page.getByRole("heading", { name: "Review 1 mistake", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Review mistakes" }).click();
+  await expect(page).toHaveURL(/\/mistakes$/);
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(page.getByText("Question 1 of 1")).toBeVisible();
+  await selectAnswer(page, q1);
+  await page.getByRole("button", { name: "Check" }).click();
+  await expect(page.getByRole("status")).toContainText("Correct");
+  await page.getByRole("button", { name: "Finish" }).click();
+  await expect(page.getByRole("heading", { name: "Review complete" })).toBeVisible();
+  await expect(page.getByText("Score: 1 / 1")).toBeVisible();
+  await page.getByRole("link", { name: "Back to path" }).click();
+
+  await expect(page).toHaveURL(/\/learn$/);
+  await expect(page.getByRole("heading", { name: /Review \d+ mistake/ })).toHaveCount(0);
 });

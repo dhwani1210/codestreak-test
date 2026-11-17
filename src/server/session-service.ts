@@ -3,13 +3,14 @@ import { toLocalDate } from "@/rules/dates";
 import { isCorrect } from "@/rules/check";
 import { recommendLevel } from "@/rules/placement";
 import { applyCompletion } from "@/rules/streak";
-import { passMark, scoreLevelTest } from "@/rules/xp";
+import { passMark, scoreLevelTest, scorePractice } from "@/rules/xp";
 import type { Answer, AnswerKey } from "@/rules/types";
 import {
   getProfile,
   computeUserPath,
   loadCourseOrder,
   must,
+  recordMistake,
   streakState,
   toPublicQuestion,
   withKeys,
@@ -203,13 +204,125 @@ const levelTest: Strategy = {
   },
 };
 
-// Practice and mistakes review are added by later tasks.
-const STRATEGIES: Partial<Record<SessionKind, Strategy>> = { placement, level_test: levelTest };
+const PRACTICE_SIZE = 3;
+
+async function completedLessonIds(db: Db, userId: string): Promise<string[]> {
+  const attempts = must(
+    await db
+      .from("lesson_attempts")
+      .select("lesson_id")
+      .eq("user_id", userId)
+      .not("completed_at", "is", null),
+  );
+  return attempts.map((a) => a.lesson_id as string);
+}
+
+/** Question ids the learner has legitimately seen: completed lessons' questions and level-test questions they answered. */
+async function visibleQuestionIds(db: Db, userId: string): Promise<Set<string>> {
+  const lessonIds = await completedLessonIds(db, userId);
+  const ids = new Set<string>();
+  if (lessonIds.length > 0) {
+    const qs = must(await db.from("questions").select("id").in("lesson_id", lessonIds));
+    for (const q of qs) ids.add(q.id as string);
+  }
+  const answered = must(
+    await db
+      .from("review_answers")
+      .select("question_id, review_sessions!inner(user_id, kind)")
+      .eq("review_sessions.user_id", userId)
+      .eq("review_sessions.kind", "level_test"),
+  );
+  for (const a of answered) ids.add(a.question_id as string);
+  return ids;
+}
+
+async function outstandingMistakeIds(db: Db, userId: string): Promise<string[]> {
+  const rows = must(
+    await db
+      .from("mistakes")
+      .select("question_id")
+      .eq("user_id", userId)
+      .is("cleared_at", null)
+      .order("created_at", { ascending: true })
+      .returns<{ question_id: string }[]>(),
+  );
+  return rows.map((r) => r.question_id);
+}
+
+function shuffle<T>(items: T[]): T[] {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+async function evaluatePractice({ session, correct }: EvalInput): Promise<Outcome> {
+  return {
+    xp: scorePractice(session.question_ids.map((id) => correct.get(id) === true)),
+    passed: null,
+    unlockLevel: null,
+    recommendedLevel: null,
+  };
+}
+
+const practice: Strategy = {
+  countsForStreak: true,
+  recordsMistakes: true,
+  clearsMistakes: true,
+  async assertOffered(db, userId) {
+    const { computed } = await computeUserPath(db, userId);
+    if (!computed.practiceAvailable) throw new Error("not_available");
+  },
+  async pickQuestions(db, userId) {
+    const visible = await visibleQuestionIds(db, userId);
+    const picked = (await outstandingMistakeIds(db, userId))
+      .filter((id) => visible.has(id))
+      .slice(0, PRACTICE_SIZE);
+    if (picked.length < PRACTICE_SIZE) {
+      const lessonIds = await completedLessonIds(db, userId);
+      if (lessonIds.length > 0) {
+        const pool = must(await db.from("questions").select("id").in("lesson_id", lessonIds));
+        const taken = new Set(picked);
+        const rest = shuffle(pool.map((q) => q.id as string).filter((id) => !taken.has(id)));
+        picked.push(...rest.slice(0, PRACTICE_SIZE - picked.length));
+      }
+    }
+    if (picked.length === 0) throw new Error("not_available");
+    return picked;
+  },
+  async evaluate(_db, _userId, input) {
+    return evaluatePractice(input);
+  },
+};
+
+const mistakes: Strategy = {
+  countsForStreak: true,
+  recordsMistakes: true,
+  clearsMistakes: true,
+  async assertOffered() {
+    // Availability is decided by pickQuestions (none outstanding -> not_available); an open session resumes.
+  },
+  async pickQuestions(db, userId) {
+    const ids = (await outstandingMistakeIds(db, userId)).slice(0, PRACTICE_SIZE);
+    if (ids.length === 0) throw new Error("not_available");
+    return ids;
+  },
+  async evaluate(_db, _userId, input) {
+    return evaluatePractice(input);
+  },
+};
+
+const STRATEGIES: Record<SessionKind, Strategy> = {
+  placement,
+  level_test: levelTest,
+  practice,
+  mistakes,
+};
 
 function strategyFor(kind: SessionKind): Strategy {
-  const s = STRATEGIES[kind];
-  if (!s) throw new Error("not_available");
-  return s;
+  return STRATEGIES[kind];
 }
 
 const SESSION_COLUMNS = "id, user_id, kind, level_number, question_ids, completed_at, xp_earned, score, passed";
@@ -341,13 +454,7 @@ export async function submitSessionAnswer(
   );
 
   if (!stored.is_correct && strategy.recordsMistakes) {
-    const res = await db
-      .from("mistakes")
-      .upsert(
-        { user_id: userId, question_id: questionId, created_at: new Date().toISOString(), cleared_at: null },
-        { onConflict: "user_id,question_id" },
-      );
-    if (res.error) throw new Error(res.error.message);
+    await recordMistake(db, userId, questionId);
   } else if (stored.is_correct && strategy.clearsMistakes) {
     const res = await db
       .from("mistakes")

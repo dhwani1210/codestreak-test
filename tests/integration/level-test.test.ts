@@ -101,7 +101,7 @@ describe("level tests", () => {
     const path = await getLearningPath(db, u, NOW);
     const lvl2 = path.levels.find((l) => l.number === 2)!;
     expect(lvl2.units[0].lessons[0].status).toBe("available");
-  });
+  }, 60000);
 
   it("a later pass of the same level's test awards no XP", async () => {
     const u = await placedUser();

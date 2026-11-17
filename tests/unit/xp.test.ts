@@ -1,5 +1,14 @@
 import { describe, expect, test } from "vitest";
-import { passMark, scoreLesson, scoreLevelTest } from "@/rules/xp";
+import { passMark, scoreLesson, scoreLevelTest, scorePractice } from "@/rules/xp";
+
+describe("scorePractice", () => {
+  test("5 XP per correct answer, no bonuses", () => {
+    expect(scorePractice([true, true, true])).toBe(15);
+    expect(scorePractice([true, false, true])).toBe(10);
+    expect(scorePractice([false])).toBe(0);
+    expect(scorePractice([])).toBe(0);
+  });
+});
 
 describe("scoreLevelTest", () => {
   test("awards 10 per correct answer only on the first pass", () => {
