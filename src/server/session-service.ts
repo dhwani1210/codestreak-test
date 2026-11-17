@@ -635,11 +635,6 @@ export async function finishSession(
       throw new Error(error.message);
     }
     if (!claimed) return storedSummary(db, userId, await ownedSession(db, userId, sessionId));
-    // Decide the banner from what the claim actually did: the level the RPC left in place versus
-    // the level read before it (a concurrent unlock already applied is not announced twice).
-    const unlockedAfter =
-      outcome.unlockLevel === null ? profile.unlocked_level : (await getProfile(db, userId)).unlocked_level;
-
     let courseStats: CourseStats | null = null;
     if (session.kind !== "placement") {
       courseStats = await claimCourseComplete(db, userId, await computeUserPath(db, userId), now);
@@ -664,9 +659,7 @@ export async function finishSession(
         unitCompleted: false,
         levelCompleted: false,
         levelUnlocked:
-          outcome.unlockLevel !== null &&
-          profile.unlocked_level < outcome.unlockLevel &&
-          unlockedAfter >= outcome.unlockLevel,
+          outcome.unlockLevel !== null && profile.unlocked_level < outcome.unlockLevel,
         streakBefore: before.current,
         streakAfter: result.increased ? state.current : before.current,
         freezeEarned: result.freezeEarned,
