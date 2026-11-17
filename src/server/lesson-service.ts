@@ -379,6 +379,8 @@ async function storedSummary(
   };
 }
 
+const MAX_FINISH_RETRIES = 5;
+
 export async function finishLesson(
   db: Db,
   userId: string,
@@ -405,44 +407,41 @@ export async function finishLesson(
 
   const results = questions.map((q) => byQuestion.get(q.id as string)!);
   const xp = scoreLesson(results);
-  const profile = await getProfile(db, userId);
-  const today = toLocalDate(now, profile.time_zone);
 
-  // Claim: only the call that flips completed_at from null wins and applies XP.
-  const claimed = must(
-    await db
-      .from("lesson_attempts")
-      .update({
-        completed_at: now.toISOString(),
-        completed_local_date: today,
-        xp_earned: xp,
-      })
-      .eq("id", attemptId)
-      .eq("user_id", userId)
-      .is("completed_at", null)
-      .select("id"),
-  );
-  if (claimed.length === 0) return storedSummary(db, userId, attemptId, total);
+  // The claim (completed_at null -> now) and the XP/streak write happen in one database
+  // transaction (complete_lesson_attempt), so a crash can never claim without awarding.
+  // The function locks the profile and re-checks the streak fields this computation was
+  // based on; if another lesson finished in between it raises profile_changed and we retry.
+  for (let tries = 0; ; tries++) {
+    const profile = await getProfile(db, userId);
+    const today = toLocalDate(now, profile.time_zone);
+    const before = streakState(profile);
+    const { state, increased } = applyCompletion(before, today);
 
-  // Known limitation (Plan 1): this read-modify-write on profiles can lose an update if two
-  // different lessons of the same user finish at the same instant. Accepted as a rare race.
-  const fresh = await getProfile(db, userId);
-  const { state, increased } = applyCompletion(streakState(fresh), today);
-  const upd = await db
-    .from("profiles")
-    .update({
-      xp_total: fresh.xp_total + xp,
-      current_streak: state.current,
-      longest_streak: state.longest,
-      last_completed_date: state.lastCompletedDate,
-    })
-    .eq("id", userId);
-  if (upd.error) throw new Error(upd.error.message);
+    const { data: claimed, error } = await db.rpc("complete_lesson_attempt", {
+      p_attempt_id: attemptId,
+      p_user_id: userId,
+      p_completed_at: now.toISOString(),
+      p_local_date: today,
+      p_xp: xp,
+      p_expected_current: before.current,
+      p_expected_longest: before.longest,
+      p_expected_last_completed: before.lastCompletedDate,
+      p_current: state.current,
+      p_longest: state.longest,
+      p_last_completed: state.lastCompletedDate,
+    });
+    if (error) {
+      if (error.message === "profile_changed" && tries < MAX_FINISH_RETRIES) continue;
+      throw new Error(error.message);
+    }
+    if (!claimed) return storedSummary(db, userId, attemptId, total);
 
-  return {
-    correctCount: results.filter(Boolean).length,
-    total,
-    xpEarned: xp,
-    streak: { current: state.current, longest: state.longest, increased },
-  };
+    return {
+      correctCount: results.filter(Boolean).length,
+      total,
+      xpEarned: xp,
+      streak: { current: state.current, longest: state.longest, increased },
+    };
+  }
 }
