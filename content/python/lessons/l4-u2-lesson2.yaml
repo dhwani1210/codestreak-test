@@ -1,0 +1,47 @@
+id: l4-u2-lesson2
+title: Using the json module
+questions:
+  - id: l4-u2-lesson2-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      import json
+
+      text = json.dumps({1: "a", 2: "b"})
+      print(json.loads(text))
+    choices:
+      - { id: a, text: "{1: 'a', 2: 'b'}" }
+      - { id: b, text: "{'1': 'a', '2': 'b'}" }
+      - { id: c, text: "It raises TypeError" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "JSON object keys are always strings, so dumps turns the integer keys into \"1\" and \"2\". loads returns string keys, not the original integers."
+  - id: l4-u2-lesson2-q2
+    type: pick_fix
+    prompt: The AI wrote this to save data to a file, but it raises TypeError. Which fix is right?
+    code: |
+      import json
+
+      def save(data, path):
+          with open(path, "w") as f:
+              json.dumps(data, f)
+    choices:
+      - { id: a, text: "Change json.dumps(data, f) to json.dump(data, f)" }
+      - { id: b, text: "Change json.dumps(data, f) to json.dumps(f, data)" }
+      - { id: c, text: "Change json.dumps(data, f) to f.write(json.dump(data))" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "dump writes JSON to a file object, while dumps only returns a string and does not accept a file. Swapping the arguments or using dump without a file both still raise TypeError."
+  - id: l4-u2-lesson2-q3
+    type: breaking_input
+    prompt: Which input makes this function raise an exception?
+    code: |
+      import json
+      from datetime import date
+
+      def to_json(data):
+          return json.dumps(data)
+    choices:
+      - { id: a, text: "{\"n\": [1, 2, 3]}" }
+      - { id: b, text: "{\"day\": date(2024, 1, 1)}" }
+      - { id: c, text: "{\"ok\": True, \"name\": None}" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "json only knows dicts, lists, strings, numbers, booleans and None, so a date raises TypeError. Pass default=str (or convert the date first) to serialise it."

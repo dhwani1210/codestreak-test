@@ -1,0 +1,44 @@
+id: l4-u2-lesson4
+title: Regular expressions
+questions:
+  - id: l4-u2-lesson4-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      import re
+
+      print(re.findall("<.+>", "<a><b>"))
+    choices:
+      - { id: a, text: "['<a><b>']" }
+      - { id: b, text: "['<a>', '<b>']" }
+      - { id: c, text: "['a', 'b']" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "The + quantifier is greedy, so .+ grabs as much as it can and the match runs to the last >. Use <.+?> for the shortest matches."
+  - id: l4-u2-lesson4-q2
+    type: review_ai
+    prompt: An AI assistant wrote this to check that a string is only digits. Approve it, or request changes and pick the main problem.
+    code: |
+      import re
+
+      def is_numeric(text):
+          return bool(re.match(r"\d+", text))
+    choices:
+      - { id: r1, text: "re.match only anchors the start, so \"12ab\" is accepted; use re.fullmatch" }
+      - { id: r2, text: "\\d matches only the digit 0" }
+      - { id: r3, text: "bool cannot be applied to a match object" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "match only requires the pattern to fit at the start of the string, so \"12ab\" matches. re.fullmatch (or anchoring with ^ and $) checks the whole string."
+  - id: l4-u2-lesson4-q3
+    type: pick_fix
+    prompt: The AI wrote this to find the literal text 1+1, but it prints None. Which fix is right?
+    code: |
+      import re
+
+      m = re.search("1+1", "sum: 1+1=2")
+      print(m)
+    choices:
+      - { id: a, text: "Change the pattern to re.escape(\"1+1\")" }
+      - { id: b, text: "Add re.IGNORECASE as a third argument" }
+      - { id: c, text: "Change re.search to re.match" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "In a pattern, + means \"one or more of the previous item\", so 1+1 matches 11, 111 and so on, not the text 1+1. re.escape turns every special character into a literal one."

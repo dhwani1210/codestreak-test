@@ -1,0 +1,45 @@
+id: l4-u2-lesson1
+title: Dates and time zones
+questions:
+  - id: l4-u2-lesson1-q1
+    type: predict_output
+    prompt: What does this code print? (2024 is a leap year.)
+    code: |
+      from datetime import datetime, timedelta
+
+      start = datetime(2024, 1, 31)
+      print((start + timedelta(days=30)).date())
+    choices:
+      - { id: a, text: "2024-02-29" }
+      - { id: b, text: "2024-03-01" }
+      - { id: c, text: "2024-03-02" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "A timedelta counts exact days, not calendar months. From January 31, 29 days reaches February 29 and 30 days reaches March 1."
+  - id: l4-u2-lesson1-q2
+    type: review_ai
+    prompt: An AI assistant wrote this to find the date one month after a start date. Approve it, or request changes and pick the main problem.
+    code: |
+      from datetime import timedelta
+
+      def next_month(start):
+          return start + timedelta(months=1)
+    choices:
+      - { id: r1, text: "timedelta has no months argument, so this raises TypeError" }
+      - { id: r2, text: "A date cannot be added to a timedelta" }
+      - { id: r3, text: "timedelta(months=1) adds exactly 30 days, which is wrong for February" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "timedelta only knows fixed-length units such as days, hours and weeks, because months vary in length. Calendar-month arithmetic needs extra logic or a third-party library such as dateutil."
+  - id: l4-u2-lesson1-q3
+    type: breaking_input
+    prompt: Which call raises an exception?
+    code: |
+      from datetime import datetime, timezone
+
+      def is_later(a, b):
+          return a > b
+    choices:
+      - { id: a, text: "is_later(datetime(2024, 1, 1), datetime(2024, 1, 2))" }
+      - { id: b, text: "is_later(datetime(2024, 1, 1, tzinfo=timezone.utc), datetime(2024, 1, 2, tzinfo=timezone.utc))" }
+      - { id: c, text: "is_later(datetime(2024, 1, 1), datetime(2024, 1, 2, tzinfo=timezone.utc))" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "A naive datetime (no time zone) cannot be compared with an aware one, so the third call raises TypeError. Comparing two naive or two aware datetimes works."

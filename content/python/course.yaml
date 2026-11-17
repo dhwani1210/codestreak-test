@@ -83,6 +83,13 @@ levels:
           - l4-u1-lesson2
           - l4-u1-lesson3
           - l4-u1-lesson4
+      - id: l4-u2
+        title: Misused libraries
+        lessons:
+          - l4-u2-lesson1
+          - l4-u2-lesson2
+          - l4-u2-lesson3
+          - l4-u2-lesson4
   - number: 5
     title: Ship it safely
     units: []

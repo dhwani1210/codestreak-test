@@ -1,0 +1,44 @@
+id: l4-u2-lesson3
+title: Using the random module
+questions:
+  - id: l4-u2-lesson3-q1
+    type: predict_output
+    prompt: What does this code print? (500 draws make it practically certain each possible value appears.)
+    code: |
+      import random
+
+      random.seed(1)
+      a = {random.randint(1, 3) for _ in range(500)}
+      b = {random.randrange(1, 3) for _ in range(500)}
+      print(sorted(a), sorted(b))
+    choices:
+      - { id: a, text: "[1, 2] [1, 2]" }
+      - { id: b, text: "[1, 2, 3] [1, 2, 3]" }
+      - { id: c, text: "[1, 2, 3] [1, 2]" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "randint includes both ends, so 3 can appear. randrange works like range and excludes its stop value, so randrange(1, 3) only gives 1 or 2."
+  - id: l4-u2-lesson3-q2
+    type: tap_bug
+    prompt: The AI wrote this dice roll, but roll() returns the same number on every call. Tap the buggy line.
+    code: |
+      import random
+
+      def roll():
+          random.seed(7)
+          return random.randint(1, 6)
+    answer: { kind: line, line: 4 }
+    explanation: "Seeding resets the generator to the same starting state, so every call replays the same sequence and returns the same value. Seed once at program start if you need repeatability, or not at all."
+  - id: l4-u2-lesson3-q3
+    type: breaking_input
+    prompt: Which input makes this function raise an exception?
+    code: |
+      import random
+
+      def pick_winner(names):
+          return random.choice(names)
+    choices:
+      - { id: a, text: "[]" }
+      - { id: b, text: "(\"Ana\", \"Raj\")" }
+      - { id: c, text: "\"Ana\"" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "random.choice needs at least one item, so an empty list raises IndexError. A tuple and a string are both sequences, so they work (a string gives one character)."
