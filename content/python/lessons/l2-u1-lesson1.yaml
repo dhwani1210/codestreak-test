@@ -1,0 +1,39 @@
+id: l2-u1-lesson1
+title: Off-by-one errors
+questions:
+  - id: l2-u1-lesson1-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      items = ["a", "b", "c", "d"]
+      print(items[1:3], items[-1])
+    choices:
+      - { id: a, text: "['a', 'b', 'c'] d" }
+      - { id: b, text: "['b', 'c'] d" }
+      - { id: c, text: "['b', 'c', 'd'] d" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "A slice includes its start index but excludes its stop index, so items[1:3] is the items at positions 1 and 2. items[-1] is the last item."
+  - id: l2-u1-lesson1-q2
+    type: tap_bug
+    prompt: The AI wrote this to return the last n items, but it raises IndexError. Tap the buggy line.
+    code: |
+      def last_n(items, n):
+          result = []
+          for i in range(len(items) - n, len(items) + 1):
+              result.append(items[i])
+          return result
+    answer: { kind: line, line: 3 }
+    explanation: "The valid indexes stop at len(items) - 1, but range(..., len(items) + 1) goes one past it. The stop value should be len(items)."
+  - id: l2-u1-lesson1-q3
+    type: pick_fix
+    prompt: This should print 1 through n inclusive, but it stops at 4. Which fix is right?
+    code: |
+      n = 5
+      for i in range(1, n):
+          print(i)
+    choices:
+      - { id: a, text: "Change range(1, n) to range(0, n)" }
+      - { id: b, text: "Change range(1, n) to range(1, n + 1)" }
+      - { id: c, text: "Change range(1, n) to range(2, n)" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "range excludes its stop value, so the stop must be n + 1 to include n. range(0, n) would print 0 through 4 and range(2, n) would skip 1."

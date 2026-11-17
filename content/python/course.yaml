@@ -13,7 +13,14 @@ levels:
           - l1-u1-lesson4
   - number: 2
     title: Spot the bug
-    units: []
+    units:
+      - id: l2-u1
+        title: Classic Python bugs
+        lessons:
+          - l2-u1-lesson1
+          - l2-u1-lesson2
+          - l2-u1-lesson3
+          - l2-u1-lesson4
   - number: 3
     title: Break it
     units: []

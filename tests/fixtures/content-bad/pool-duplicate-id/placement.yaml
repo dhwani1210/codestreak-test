@@ -1,0 +1,91 @@
+id: placement
+kind: placement
+questions:
+  - id: l1
+    level: 1
+    type: predict_output
+    prompt: p
+    code: |
+      print(1)
+    choices:
+      - { id: a, text: "1" }
+      - { id: b, text: "2" }
+    answer: { kind: choice, choiceId: a }
+    explanation: e.
+  - id: p2
+    level: 1
+    type: predict_output
+    prompt: p
+    code: |
+      print(1)
+    choices:
+      - { id: a, text: "1" }
+      - { id: b, text: "2" }
+    answer: { kind: choice, choiceId: a }
+    explanation: e.
+  - id: p3
+    level: 2
+    type: predict_output
+    prompt: p
+    code: |
+      print(1)
+    choices:
+      - { id: a, text: "1" }
+      - { id: b, text: "2" }
+    answer: { kind: choice, choiceId: a }
+    explanation: e.
+  - id: p4
+    level: 2
+    type: predict_output
+    prompt: p
+    code: |
+      print(1)
+    choices:
+      - { id: a, text: "1" }
+      - { id: b, text: "2" }
+    answer: { kind: choice, choiceId: a }
+    explanation: e.
+  - id: p5
+    level: 3
+    type: predict_output
+    prompt: p
+    code: |
+      print(1)
+    choices:
+      - { id: a, text: "1" }
+      - { id: b, text: "2" }
+    answer: { kind: choice, choiceId: a }
+    explanation: e.
+  - id: p6
+    level: 3
+    type: predict_output
+    prompt: p
+    code: |
+      print(1)
+    choices:
+      - { id: a, text: "1" }
+      - { id: b, text: "2" }
+    answer: { kind: choice, choiceId: a }
+    explanation: e.
+  - id: p7
+    level: 4
+    type: predict_output
+    prompt: p
+    code: |
+      print(1)
+    choices:
+      - { id: a, text: "1" }
+      - { id: b, text: "2" }
+    answer: { kind: choice, choiceId: a }
+    explanation: e.
+  - id: p8
+    level: 4
+    type: predict_output
+    prompt: p
+    code: |
+      print(1)
+    choices:
+      - { id: a, text: "1" }
+      - { id: b, text: "2" }
+    answer: { kind: choice, choiceId: a }
+    explanation: e.

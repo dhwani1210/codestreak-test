@@ -1,0 +1,37 @@
+id: l2-u1-lesson2
+title: "= vs == and is vs =="
+questions:
+  - id: l2-u1-lesson2-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      a = [1, 2]
+      b = [1, 2]
+      print(a == b, a is b)
+    choices:
+      - { id: a, text: "True True" }
+      - { id: b, text: "True False" }
+      - { id: c, text: "False False" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "`==` compares values, and the two lists hold the same items. `is` asks whether both names point at the same object, and these are two separate lists."
+  - id: l2-u1-lesson2-q2
+    type: tap_bug
+    prompt: The AI wrote this to reset a total to 0, but reset(5) returns 5. Tap the buggy line.
+    code: |
+      def reset(total):
+          total == 0
+          return total
+    answer: { kind: line, line: 2 }
+    explanation: "`total == 0` only compares and throws the result away. It needs a single `=` to assign: total = 0."
+  - id: l2-u1-lesson2-q3
+    type: breaking_input
+    prompt: This function should say whether a list is empty. Which input makes it give the wrong answer?
+    code: |
+      def is_empty(items):
+          return items is []
+    choices:
+      - { id: a, text: "[1, 2]" }
+      - { id: b, text: "[]" }
+      - { id: c, text: "None" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "`items is []` compares against a brand-new list, so it is always False, even for an empty list. Use `items == []` or `not items`."

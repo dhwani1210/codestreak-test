@@ -1,0 +1,92 @@
+id: level-test-6
+kind: level_test
+level: 6
+questions:
+  - id: t1
+    level: 6
+    type: predict_output
+    prompt: p
+    code: |
+      print(1)
+    choices:
+      - { id: a, text: "1" }
+      - { id: b, text: "2" }
+    answer: { kind: choice, choiceId: a }
+    explanation: e.
+  - id: t2
+    level: 6
+    type: predict_output
+    prompt: p
+    code: |
+      print(1)
+    choices:
+      - { id: a, text: "1" }
+      - { id: b, text: "2" }
+    answer: { kind: choice, choiceId: a }
+    explanation: e.
+  - id: t3
+    level: 6
+    type: predict_output
+    prompt: p
+    code: |
+      print(1)
+    choices:
+      - { id: a, text: "1" }
+      - { id: b, text: "2" }
+    answer: { kind: choice, choiceId: a }
+    explanation: e.
+  - id: t4
+    level: 6
+    type: predict_output
+    prompt: p
+    code: |
+      print(1)
+    choices:
+      - { id: a, text: "1" }
+      - { id: b, text: "2" }
+    answer: { kind: choice, choiceId: a }
+    explanation: e.
+  - id: t5
+    level: 6
+    type: predict_output
+    prompt: p
+    code: |
+      print(1)
+    choices:
+      - { id: a, text: "1" }
+      - { id: b, text: "2" }
+    answer: { kind: choice, choiceId: a }
+    explanation: e.
+  - id: t6
+    level: 6
+    type: predict_output
+    prompt: p
+    code: |
+      print(1)
+    choices:
+      - { id: a, text: "1" }
+      - { id: b, text: "2" }
+    answer: { kind: choice, choiceId: a }
+    explanation: e.
+  - id: t7
+    level: 6
+    type: predict_output
+    prompt: p
+    code: |
+      print(1)
+    choices:
+      - { id: a, text: "1" }
+      - { id: b, text: "2" }
+    answer: { kind: choice, choiceId: a }
+    explanation: e.
+  - id: t8
+    level: 6
+    type: predict_output
+    prompt: p
+    code: |
+      print(1)
+    choices:
+      - { id: a, text: "1" }
+      - { id: b, text: "2" }
+    answer: { kind: choice, choiceId: a }
+    explanation: e.

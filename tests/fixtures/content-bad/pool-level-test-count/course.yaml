@@ -1,0 +1,13 @@
+id: python
+title: T
+levels:
+  - number: 1
+    title: L
+    units:
+      - id: u1
+        title: U
+        lessons: [l1]
+  - number: 2
+    title: L
+    units:
+      []

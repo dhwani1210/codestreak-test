@@ -1,0 +1,45 @@
+id: l2-u1-lesson4
+title: Mutable default arguments
+questions:
+  - id: l2-u1-lesson4-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      def add(item, bag=[]):
+          bag.append(item)
+          return bag
+
+      add(1)
+      print(add(2))
+    choices:
+      - { id: a, text: "[2]" }
+      - { id: b, text: "[1]" }
+      - { id: c, text: "[1, 2]" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "The default list is created once, when the function is defined, and shared by every call that omits it. So the second call appends to the list the first call used."
+  - id: l2-u1-lesson4-q2
+    type: breaking_input
+    prompt: "add_tag should return a list holding only the tag passed to that call. Which pair of calls shows it failing?"
+    code: |
+      def add_tag(tag, tags=[]):
+          tags.append(tag)
+          return tags
+    choices:
+      - { id: a, text: "add_tag(\"x\", []) then add_tag(\"y\", [])" }
+      - { id: b, text: "add_tag(\"x\") then add_tag(\"y\")" }
+      - { id: c, text: "add_tag(\"x\", [\"a\"]) then add_tag(\"y\", [\"b\"])" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "Both calls in b use the shared default list, so the second returns ['x', 'y']. In a and c each call is given its own list, so nothing is shared."
+  - id: l2-u1-lesson4-q3
+    type: pick_fix
+    prompt: Each call that omits items should start with a fresh empty list. Which fix is right?
+    code: |
+      def add_item(item, items=[]):
+          items.append(item)
+          return items
+    choices:
+      - { id: a, text: "Rename items to lst" }
+      - { id: b, text: "Change items=[] to items=list" }
+      - { id: c, text: "Use items=None, then set items = [] inside if items is None" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "A None default is safe to share, and creating the list inside the function gives each call its own. Renaming changes nothing, and items=list would make items.append fail."

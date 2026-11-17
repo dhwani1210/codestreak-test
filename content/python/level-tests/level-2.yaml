@@ -1,0 +1,124 @@
+id: level-test-2
+kind: level_test
+level: 2
+questions:
+  - id: level-test-2-q1
+    level: 2
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      print(list(range(3, 0, -1)))
+    choices:
+      - { id: a, text: "[3, 2, 1]" }
+      - { id: b, text: "[3, 2, 1, 0]" }
+      - { id: c, text: "[2, 1, 0]" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "range counts down from 3 by -1 and stops before reaching 0, so it yields 3, 2 and 1."
+  - id: level-test-2-q2
+    level: 2
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      a = [1, 2, 3]
+      b = a
+      c = a[:]
+      print(b is a, c is a, c == a)
+    choices:
+      - { id: a, text: "True False True" }
+      - { id: b, text: "True True True" }
+      - { id: c, text: "False False True" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "b is another name for the same list, so b is a is True. a[:] makes a new list with equal contents, so c is a is False but c == a is True."
+  - id: level-test-2-q3
+    level: 2
+    type: tap_bug
+    prompt: The AI wrote this to count zeros, but count_zeros([0, 0, 1]) returns 0. Tap the buggy line.
+    code: |
+      def count_zeros(nums):
+          count = 0
+          for n in nums:
+              if n == 0:
+                  count == count + 1
+          return count
+    answer: { kind: line, line: 5 }
+    explanation: "`count == count + 1` only compares, so count never changes. It should assign with count = count + 1 (or count += 1)."
+  - id: level-test-2-q4
+    level: 2
+    type: pick_fix
+    prompt: This should leave only ["amy", "bo"], but one empty string remains. Which fix is right?
+    code: |
+      names = ["amy", "", "", "bo"]
+      for name in names:
+          if name == "":
+              names.remove(name)
+      print(names)
+    choices:
+      - { id: a, text: "Use names.pop() instead of names.remove(name)" }
+      - { id: b, text: "Change name == \"\" to name is \"\"" }
+      - { id: c, text: "Replace the loop with names = [n for n in names if n]" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "Building a new list avoids changing the list being looped over. pop() removes the last item whatever it is, and `is` does not stop the skipping."
+  - id: level-test-2-q5
+    level: 2
+    type: breaking_input
+    prompt: Which input makes this function crash?
+    code: |
+      def has_repeat_neighbors(items):
+          for i in range(len(items)):
+              if items[i] == items[i + 1]:
+                  return True
+          return False
+    choices:
+      - { id: a, text: "[1, 1, 2]" }
+      - { id: b, text: "[]" }
+      - { id: c, text: "[1, 2, 3]" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "On the last index, items[i + 1] is out of range, so no repeat is found before it raises IndexError. [1, 1, 2] returns True early and [] never enters the loop."
+  - id: level-test-2-q6
+    level: 2
+    type: review_ai
+    prompt: An AI assistant wrote this to append an item to a list, creating a new list if none is given. Approve it, or request changes and pick the main problem.
+    code: |
+      def add_item(item, items=None):
+          if items is None:
+              items = []
+          items.append(item)
+          return items
+    choices:
+      - { id: r1, text: "The default value is shared between calls" }
+      - { id: r2, text: "It should compare with == None instead of is None" }
+      - { id: r3, text: "append returns None, so the function returns None" }
+    answer: { kind: review, verdict: approve }
+    explanation: "A None default is not shared, and the new list is created inside the call. `is None` is the correct check, and the function returns items, not the result of append."
+  - id: level-test-2-q7
+    level: 2
+    type: tap_bug
+    prompt: The AI wrote this to add 1 through n, but sum_to(4) returns 6 instead of 10. Tap the buggy line.
+    code: |
+      def sum_to(n):
+          total = 0
+          i = 1
+          while i < n:
+              total += i
+              i += 1
+          return total
+    answer: { kind: line, line: 4 }
+    explanation: "i < n stops before adding n itself. The condition should be i <= n."
+  - id: level-test-2-q8
+    level: 2
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      def add(x, seen=[]):
+          seen.append(x)
+          return len(seen)
+
+      add("a")
+      add("b")
+      print(add("c"))
+    choices:
+      - { id: a, text: "1" }
+      - { id: b, text: "3" }
+      - { id: c, text: "0" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "The default list is created once and shared, so all three calls append to it. After the third call it holds three items."

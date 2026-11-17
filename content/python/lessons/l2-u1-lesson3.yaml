@@ -1,0 +1,48 @@
+id: l2-u1-lesson3
+title: Changing a list while looping
+questions:
+  - id: l2-u1-lesson3-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      nums = [2, 4, 6, 7]
+      for n in nums:
+          if n % 2 == 0:
+              nums.remove(n)
+      print(nums)
+    choices:
+      - { id: a, text: "[7]" }
+      - { id: b, text: "[2, 4, 6, 7]" }
+      - { id: c, text: "[4, 7]" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "Removing an item shifts the rest left, so the loop's next index skips over one. It removes 2, skips 4, removes 6, and leaves [4, 7]."
+  - id: l2-u1-lesson3-q2
+    type: pick_fix
+    prompt: drop_evens([2, 4, 5]) returns [4, 5] but should return [5]. Which fix is right?
+    code: |
+      def drop_evens(nums):
+          for n in nums:
+              if n % 2 == 0:
+                  nums.remove(n)
+          return nums
+    choices:
+      - { id: a, text: "Change nums.remove(n) to nums.pop(n)" }
+      - { id: b, text: "Change the loop to for n in nums[:]:" }
+      - { id: c, text: "Change n % 2 == 0 to n % 2 == 1" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "nums[:] is a copy, so removing from nums no longer disturbs the loop. pop(n) removes by position rather than by value, so it removes the wrong item or fails, and == 1 would drop the odd numbers instead."
+  - id: l2-u1-lesson3-q3
+    type: review_ai
+    prompt: An AI assistant wrote this to remove every empty string from a list. Approve it, or request changes and pick the main problem.
+    code: |
+      def remove_blank(lines):
+          for line in lines:
+              if line == "":
+                  lines.remove(line)
+          return lines
+    choices:
+      - { id: r1, text: "It removes items from the list while looping over it, so some blanks are skipped" }
+      - { id: r2, text: "lines.remove cannot delete an empty string" }
+      - { id: r3, text: "It should return None because it changes the list in place" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "With two blanks in a row, the first removal shifts the second one into the index the loop has already passed, so it stays. Loop over a copy or build a new list instead."

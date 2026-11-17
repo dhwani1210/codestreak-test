@@ -25,7 +25,21 @@ export type CourseFile = {
   }[];
 };
 
-export type LoadedCourse = { course: CourseFile; lessons: Map<string, LessonFile> };
+export type PoolQuestion = QuestionFile & { level: number };
+
+export type PoolFile = {
+  id: string;
+  kind: "placement" | "level_test";
+  level?: number;
+  questions: PoolQuestion[];
+};
+
+export type LoadedCourse = {
+  course: CourseFile;
+  lessons: Map<string, LessonFile>;
+  placement: PoolFile | null;
+  levelTests: Map<number, PoolFile>;
+};
 
 export type PublicQuestion = Omit<QuestionFile, "answer" | "explanation">;
 
@@ -49,6 +63,13 @@ const questionSchema = z.object({
   choices: z.array(choiceSchema).optional(),
   answer: answerSchema,
   explanation: z.string().min(1),
+});
+
+export const poolSchema = z.object({
+  id: z.string().min(1),
+  kind: z.enum(["placement", "level_test"]),
+  level: z.number().int().optional(),
+  questions: z.array(questionSchema.extend({ level: z.number().int() })),
 });
 
 export const lessonSchema = z.object({

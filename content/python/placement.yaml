@@ -1,0 +1,116 @@
+id: placement
+kind: placement
+questions:
+  - id: placement-q1
+    level: 1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      words = ["a", "bb", "ccc"]
+      total = 0
+      for w in words:
+          total += len(w)
+      print(total)
+    choices:
+      - { id: a, text: "3" }
+      - { id: b, text: "6" }
+      - { id: c, text: "abbccc" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "The loop adds the lengths 1, 2 and 3, which makes 6. It adds numbers, not the words themselves."
+  - id: placement-q2
+    level: 1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      def double(n):
+          return n * 2
+
+      print(double("ab"), double(3))
+    choices:
+      - { id: a, text: "abab 6" }
+      - { id: b, text: "ab2 6" }
+      - { id: c, text: "It raises a TypeError" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "Multiplying a string by 2 repeats it, so double(\"ab\") is \"abab\". double(3) is the number 6."
+  - id: placement-q3
+    level: 2
+    type: tap_bug
+    prompt: The AI wrote this to find the largest number, but find_max([1, 2, 9]) returns 2. Tap the buggy line.
+    code: |
+      def find_max(nums):
+          best = nums[0]
+          for i in range(1, len(nums) - 1):
+              if nums[i] > best:
+                  best = nums[i]
+          return best
+    answer: { kind: line, line: 3 }
+    explanation: "range(1, len(nums) - 1) stops one position early, so the last item is never checked. The stop should be len(nums)."
+  - id: placement-q4
+    level: 2
+    type: pick_fix
+    prompt: first_n([1, 2, 3, 4], 2) should return [1, 2] but returns [1]. Which fix is right?
+    code: |
+      def first_n(items, n):
+          return items[0:n - 1]
+    choices:
+      - { id: a, text: "Change items[0:n - 1] to items[:n]" }
+      - { id: b, text: "Change items[0:n - 1] to items[1:n]" }
+      - { id: c, text: "Change items[0:n - 1] to items[0:n + 1]" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "A slice stops before its end index, so items[:n] gives exactly the first n items. items[1:n] drops the first item and items[0:n + 1] returns one too many."
+  - id: placement-q5
+    level: 3
+    type: breaking_input
+    prompt: Which input makes this function crash?
+    code: |
+      def average(nums):
+          return sum(nums) / len(nums)
+    choices:
+      - { id: a, text: "[1, 2, 3]" }
+      - { id: b, text: "[0]" }
+      - { id: c, text: "[]" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "An empty list has length 0, so the division raises ZeroDivisionError. [0] is fine because its length is 1."
+  - id: placement-q6
+    level: 3
+    type: breaking_input
+    prompt: Which input makes this function raise an error?
+    code: |
+      def initials(name):
+          parts = name.split()
+          return parts[0][0] + parts[-1][0]
+    choices:
+      - { id: a, text: "\"Ada Lovelace\"" }
+      - { id: b, text: "\"Plato\"" }
+      - { id: c, text: "\"\"" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "An empty string splits into an empty list, so parts[0] raises IndexError. A single word works because parts[0] and parts[-1] are the same item."
+  - id: placement-q7
+    level: 4
+    type: review_ai
+    prompt: An AI assistant wrote this function to parse a JSON string into Python data. Approve it, or request changes and pick the main problem.
+    code: |
+      import json
+
+      def load_config(text):
+          return json.parse(text)
+    choices:
+      - { id: r1, text: "json.parse does not exist; the standard library function is json.loads" }
+      - { id: r2, text: "The json module cannot read strings" }
+      - { id: r3, text: "It should read the text from a file path instead" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "The json module has no parse function, so this raises AttributeError. The AI invented it; json.loads parses a string."
+  - id: placement-q8
+    level: 4
+    type: review_ai
+    prompt: An AI assistant wrote this function and docstring. Approve it, or request changes and pick the main problem.
+    code: |
+      def is_even(n):
+          """Return True if n is even."""
+          return n % 2 == 1
+    choices:
+      - { id: r1, text: "It has no type hints" }
+      - { id: r2, text: "It returns True for odd numbers, which contradicts the docstring" }
+      - { id: r3, text: "The % operator cannot be used on integers" }
+    answer: { kind: review, verdict: request_changes, reasonId: r2 }
+    explanation: "n % 2 == 1 is true when n is odd, so the code does the opposite of what the docstring claims. The check should be == 0."

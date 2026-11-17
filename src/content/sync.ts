@@ -14,9 +14,11 @@ function check<T>(res: { data: T | null; error: { message: string } | null }): T
  */
 export async function syncCourse(
   db: SupabaseClient,
-  { course, lessons }: LoadedCourse,
+  loaded: LoadedCourse,
 ): Promise<{ upserted: number; deleted: number }> {
-  const errors = validateCourse({ course, lessons });
+  // Pools (`placement`/`levelTests`) are intentionally ignored here: pools are synced from Task 3.
+  const { course, lessons } = loaded;
+  const errors = validateCourse(loaded);
   if (errors.length > 0) throw new Error(`invalid content: ${errors.join("; ")}`);
 
   const levels = course.levels.map((l) => ({ number: l.number, title: l.title }));
