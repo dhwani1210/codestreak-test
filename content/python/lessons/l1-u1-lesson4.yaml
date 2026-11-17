@@ -28,7 +28,7 @@ questions:
     explanation: Dividing by zero raises ZeroDivisionError. A zero numerator is fine, since 0 / 5 is 0.0.
   - id: l1-u1-lesson4-q3
     type: review_ai
-    prompt: An AI assistant wrote this to print a greeting for every name in a list. Approve it, or request changes?
+    prompt: An AI assistant was asked to write a function that prints a greeting for every name in a list (printing, not returning, is the goal). Approve it, or request changes?
     code: |
       def greet(names):
           for name in names:

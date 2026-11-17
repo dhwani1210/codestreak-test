@@ -7,7 +7,11 @@ export async function loadCourse(dir = "content/python"): Promise<LoadedCourse> 
   const course = courseSchema.parse(parse(await readFile(path.join(dir, "course.yaml"), "utf8")));
   const lessons = new Map<string, LessonFile>();
   const lessonsDir = path.join(dir, "lessons");
-  const files = (await readdir(lessonsDir)).filter((f) => f.endsWith(".yaml")).sort();
+  const entries = await readdir(lessonsDir).catch((err: NodeJS.ErrnoException) => {
+    if (err.code === "ENOENT") return [] as string[];
+    throw err;
+  });
+  const files = entries.filter((f) => f.endsWith(".yaml")).sort();
   for (const file of files) {
     const raw = await readFile(path.join(lessonsDir, file), "utf8");
     try {
