@@ -15,7 +15,13 @@ type Q = {
   id: string;
   type: string;
   choices?: { id: string; text: string }[];
-  answer: { kind: string; choiceId?: string; line?: number; verdict?: string; reasonId?: string };
+  answer: {
+    kind: string;
+    choiceId?: string;
+    line?: number;
+    verdict?: string;
+    reasonId?: string;
+  };
 };
 type Lesson = { id: string; questions: Q[] };
 
@@ -26,13 +32,17 @@ const admin = createClient(
 );
 
 function loadLesson(id: string): Lesson {
-  return parse(readFileSync(`content/python/lessons/${id}.yaml`, "utf8")) as Lesson;
+  return parse(
+    readFileSync(`content/python/lessons/${id}.yaml`, "utf8"),
+  ) as Lesson;
 }
 
 async function selectAnswer(page: Page, q: Q) {
   const a = q.answer;
   if (a.kind === "line") {
-    await page.getByRole("button", { name: new RegExp(`^Line ${a.line}:`) }).click();
+    await page
+      .getByRole("button", { name: new RegExp(`^Line ${a.line}:`) })
+      .click();
   } else if (a.kind === "choice") {
     const text = q.choices!.find((c) => c.id === a.choiceId)!.text;
     await page.getByRole("radio", { name: text, exact: true }).check();
@@ -53,7 +63,9 @@ async function playLesson(page: Page, lessonId: string) {
     await selectAnswer(page, q);
     await page.getByRole("button", { name: "Check" }).click();
     await expect(page.getByRole("status")).toContainText("Correct");
-    await page.getByRole("button", { name: i === 2 ? "Finish" : "Continue" }).click();
+    await page
+      .getByRole("button", { name: i === 2 ? "Finish" : "Continue" })
+      .click();
   }
 }
 
@@ -107,32 +119,45 @@ test.describe.serial("celebrations", () => {
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
     await page.reload();
-    await expect(page.getByRole("button", { name: /Mute sounds/ })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expect(
+      page.getByRole("button", { name: /Mute sounds/ }),
+    ).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("finishing the 4th lesson of l1-u1 shows unit and level complete", async () => {
-    await seedCompleted(["l1-u1-lesson1", "l1-u1-lesson2", "l1-u1-lesson3"]);
-    await playLesson(page, "l1-u1-lesson4");
+  const all = [1, 2, 3, 4, 5].flatMap((l) =>
+    [1, 2, 3].flatMap((u) => [1, 2, 3, 4].map((n) => `l${l}-u${u}-lesson${n}`)),
+  );
+
+  test("finishing the last lesson of l1-u3 shows unit and level complete", async () => {
+    await seedCompleted(all.slice(0, 11));
+    await playLesson(page, "l1-u3-lesson4");
     await expect(page.getByText("Unit complete!")).toBeVisible();
     await expect(page.getByText("Level complete!")).toBeVisible();
-    await expect(page.getByRole("heading", { name: /course complete/i })).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: /course complete/i }),
+    ).toHaveCount(0);
   });
 
   test("finishing the last lesson shows the course-complete screen once", async () => {
-    await seedCompleted(["l2-u1-lesson1", "l2-u1-lesson2", "l2-u1-lesson3"]);
-    await playLesson(page, "l2-u1-lesson4");
-    await expect(page.getByRole("heading", { name: /course complete/i })).toBeVisible();
+    await seedCompleted(all.slice(12, 59));
+    await playLesson(page, "l5-u3-lesson4");
+    await expect(
+      page.getByRole("heading", { name: /course complete/i }),
+    ).toBeVisible();
     await expect(page.getByText("Total XP")).toBeVisible();
     await expect(page.getByText("Longest streak")).toBeVisible();
     await expect(page.getByText("Questions answered")).toBeVisible();
-    await expect(page.getByText("Practice keeps your streak going")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Start practice" })).toBeVisible();
+    await expect(
+      page.getByText("Practice keeps your streak going"),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Start practice" }),
+    ).toBeVisible();
 
     // Replaying a finished lesson is read-only and never shows it again.
-    await page.goto("/lesson/l2-u1-lesson4");
-    await expect(page.getByRole("heading", { name: /course complete/i })).toHaveCount(0);
+    await page.goto("/lesson/l5-u3-lesson4");
+    await expect(
+      page.getByRole("heading", { name: /course complete/i }),
+    ).toHaveCount(0);
   });
 });

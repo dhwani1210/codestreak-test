@@ -7,19 +7,30 @@ import {
   startSession,
   submitSessionAnswer,
 } from "../../src/server/session-service";
-import { finishLesson, startLesson, submitAnswer } from "../../src/server/lesson-service";
+import {
+  finishLesson,
+  startLesson,
+  submitAnswer,
+} from "../../src/server/lesson-service";
 import type { Answer } from "../../src/rules/types";
 import { admin, createTestUser, deleteTestUser } from "./helpers";
 
 const NOW = new Date("2026-12-05T15:00:00Z");
-const LESSONS = [1, 2].flatMap((l) => [1, 2, 3, 4].map((n) => `l${l}-u1-lesson${n}`));
+// Every lesson in course order: 5 levels x 3 units x 4 lessons.
+const LESSONS = [1, 2, 3, 4, 5].flatMap((l) =>
+  [1, 2, 3].flatMap((u) => [1, 2, 3, 4].map((n) => `l${l}-u${u}-lesson${n}`)),
+);
 
 describe("celebrations and course complete", () => {
   const db = admin();
   const users: string[] = [];
 
   async function key(questionId: string): Promise<Answer> {
-    const { data } = await db.from("question_keys").select("answer").eq("question_id", questionId).single();
+    const { data } = await db
+      .from("question_keys")
+      .select("answer")
+      .eq("question_id", questionId)
+      .single();
     return data!.answer as Answer;
   }
   async function placedUserWithLessonsDone(count: number) {
@@ -42,7 +53,10 @@ describe("celebrations and course complete", () => {
     for (const q of lesson.questions) {
       await submitAnswer(db, u, lesson.attemptId!, q.id, await key(q.id));
     }
-    return { attemptId: lesson.attemptId!, summary: await finishLesson(db, u, lesson.attemptId!, NOW) };
+    return {
+      attemptId: lesson.attemptId!,
+      summary: await finishLesson(db, u, lesson.attemptId!, NOW),
+    };
   }
 
   beforeAll(async () => {
@@ -53,8 +67,8 @@ describe("celebrations and course complete", () => {
   });
 
   it("finishing the last lesson of a unit/level celebrates both, not course complete", async () => {
-    const u = await placedUserWithLessonsDone(3);
-    const { summary } = await finishLessonById(u, "l1-u1-lesson4");
+    const u = await placedUserWithLessonsDone(11);
+    const { summary } = await finishLessonById(u, "l1-u3-lesson4");
     expect(summary.celebrations).toEqual(["unit_complete", "level_complete"]);
     expect(summary.courseStats).toBeNull();
   }, 60000);
@@ -66,7 +80,7 @@ describe("celebrations and course complete", () => {
   }, 60000);
 
   it("course stats practiceAvailable is false when practice was already done today", async () => {
-    const u = await placedUserWithLessonsDone(7);
+    const u = await placedUserWithLessonsDone(59);
     const ins = await db.from("review_sessions").insert({
       user_id: u,
       kind: "practice",
@@ -76,19 +90,30 @@ describe("celebrations and course complete", () => {
       xp_earned: 0,
     });
     expect(ins.error).toBeNull();
-    const { summary } = await finishLessonById(u, "l2-u1-lesson4");
+    const { summary } = await finishLessonById(u, "l5-u3-lesson4");
     expect(summary.courseStats).toMatchObject({ practiceAvailable: false });
   }, 60000);
 
   it("course complete fires once: not on a repeated finish, not on a later session", async () => {
-    const u = await placedUserWithLessonsDone(7);
-    const { attemptId, summary } = await finishLessonById(u, "l2-u1-lesson4");
+    const u = await placedUserWithLessonsDone(59);
+    const { attemptId, summary } = await finishLessonById(u, "l5-u3-lesson4");
     expect(summary.celebrations).toEqual(
-      expect.arrayContaining(["unit_complete", "level_complete", "course_complete"]),
+      expect.arrayContaining([
+        "unit_complete",
+        "level_complete",
+        "course_complete",
+      ]),
     );
-    expect(summary.courseStats).toMatchObject({ xpTotal: summary.xpEarned, longestStreak: 1 });
+    expect(summary.courseStats).toMatchObject({
+      xpTotal: summary.xpEarned,
+      longestStreak: 1,
+    });
     expect(summary.courseStats!.questionsAnswered).toBe(3);
-    const { data: p } = await db.from("profiles").select("course_completed_at").eq("id", u).single();
+    const { data: p } = await db
+      .from("profiles")
+      .select("course_completed_at")
+      .eq("id", u)
+      .single();
     expect(p!.course_completed_at).not.toBeNull();
 
     // The losing/repeated finish gets nothing.

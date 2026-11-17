@@ -8,34 +8,60 @@ import {
   submitSessionAnswer,
   type SessionView,
 } from "../../src/server/session-service";
-import { finishLesson, getLearningPath, startLesson, submitAnswer } from "../../src/server/lesson-service";
+import {
+  finishLesson,
+  getLearningPath,
+  startLesson,
+  submitAnswer,
+} from "../../src/server/lesson-service";
 import type { Answer } from "../../src/rules/types";
 import { admin, createTestUser, deleteTestUser } from "./helpers";
 
 const NOW = new Date("2026-12-05T15:00:00Z");
-const LESSONS = [1, 2].flatMap((l) => [1, 2, 3, 4].map((n) => `l${l}-u1-lesson${n}`));
+// Every lesson in course order: 5 levels x 3 units x 4 lessons.
+const LESSONS = [1, 2, 3, 4, 5].flatMap((l) =>
+  [1, 2, 3].flatMap((u) => [1, 2, 3, 4].map((n) => `l${l}-u${u}-lesson${n}`)),
+);
 
 describe("practice and mistakes review", () => {
   const db = admin();
   const users: string[] = [];
 
   async function key(questionId: string): Promise<Answer> {
-    const { data } = await db.from("question_keys").select("answer").eq("question_id", questionId).single();
+    const { data } = await db
+      .from("question_keys")
+      .select("answer")
+      .eq("question_id", questionId)
+      .single();
     return data!.answer as Answer;
   }
   function wrong(x: Answer): Answer {
     if (x.kind === "choice") return { kind: "choice", choiceId: "__nope__" };
     if (x.kind === "line") return { kind: "line", line: x.line + 999 };
-    return { kind: "review", verdict: x.verdict === "approve" ? "request_changes" : "approve", reasonId: "__nope__" };
+    return {
+      kind: "review",
+      verdict: x.verdict === "approve" ? "request_changes" : "approve",
+      reasonId: "__nope__",
+    };
   }
   async function answerAll(userId: string, s: SessionView, wrongCount = 0) {
     for (const [i, q] of s.questions.entries()) {
       const k = await key(q.id);
-      await submitSessionAnswer(db, userId, s.sessionId, q.id, i < wrongCount ? wrong(k) : k);
+      await submitSessionAnswer(
+        db,
+        userId,
+        s.sessionId,
+        q.id,
+        i < wrongCount ? wrong(k) : k,
+      );
     }
   }
   async function profile(userId: string) {
-    const { data } = await db.from("profiles").select("*").eq("id", userId).single();
+    const { data } = await db
+      .from("profiles")
+      .select("*")
+      .eq("id", userId)
+      .single();
     return data!;
   }
   async function placedUser() {
@@ -61,7 +87,13 @@ describe("practice and mistakes review", () => {
     const lesson = await startLesson(db, u, LESSONS[LESSONS.length - 1]);
     for (const [i, q] of lesson.questions.entries()) {
       const k = await key(q.id);
-      await submitAnswer(db, u, lesson.attemptId!, q.id, wrongFirst && i === 0 ? wrong(k) : k);
+      await submitAnswer(
+        db,
+        u,
+        lesson.attemptId!,
+        q.id,
+        wrongFirst && i === 0 ? wrong(k) : k,
+      );
     }
     const summary = await finishLesson(db, u, lesson.attemptId!, NOW);
     return { lesson, summary };
@@ -84,7 +116,13 @@ describe("practice and mistakes review", () => {
     const u = await placedUser();
     const lesson = await startLesson(db, u, "l1-u1-lesson1");
     const first = lesson.questions[0];
-    await submitAnswer(db, u, lesson.attemptId!, first.id, wrong(await key(first.id)));
+    await submitAnswer(
+      db,
+      u,
+      lesson.attemptId!,
+      first.id,
+      wrong(await key(first.id)),
+    );
     expect((await getLearningPath(db, u, NOW)).mistakesCount).toBe(1);
 
     const s = await startSession(db, u, "mistakes", {}, NOW);
@@ -93,11 +131,19 @@ describe("practice and mistakes review", () => {
     const json = JSON.stringify(s);
     expect(json).not.toContain('"explanation"');
     expect(json).not.toContain('"answer"');
-    expect((await startSession(db, u, "mistakes", {}, NOW)).sessionId).toBe(s.sessionId);
+    expect((await startSession(db, u, "mistakes", {}, NOW)).sessionId).toBe(
+      s.sessionId,
+    );
     // A level is only for level tests; passing one must not open a second session.
-    await expect(startSession(db, u, "mistakes", { level: 3 }, NOW)).rejects.toThrow("invalid_level");
-    await expect(startSession(db, u, "practice", { level: 3 }, NOW)).rejects.toThrow("invalid_level");
-    expect((await startSession(db, u, "mistakes", {}, NOW)).sessionId).toBe(s.sessionId);
+    await expect(
+      startSession(db, u, "mistakes", { level: 3 }, NOW),
+    ).rejects.toThrow("invalid_level");
+    await expect(
+      startSession(db, u, "practice", { level: 3 }, NOW),
+    ).rejects.toThrow("invalid_level");
+    expect((await startSession(db, u, "mistakes", {}, NOW)).sessionId).toBe(
+      s.sessionId,
+    );
     const { count } = await db
       .from("review_sessions")
       .select("*", { count: "exact", head: true })
@@ -107,10 +153,18 @@ describe("practice and mistakes review", () => {
 
     await answerAll(u, s);
     const sum = await finishSession(db, u, s.sessionId, NOW);
-    expect(sum).toMatchObject({ kind: "mistakes", correctCount: 1, total: 1, xpEarned: 5, passed: null });
+    expect(sum).toMatchObject({
+      kind: "mistakes",
+      correctCount: 1,
+      total: 1,
+      xpEarned: 5,
+      passed: null,
+    });
     expect(sum.streak).toMatchObject({ current: 1, increased: true });
     expect((await getLearningPath(db, u, NOW)).mistakesCount).toBe(0);
-    await expect(startSession(db, u, "mistakes", {}, NOW)).rejects.toThrow("not_available");
+    await expect(startSession(db, u, "mistakes", {}, NOW)).rejects.toThrow(
+      "not_available",
+    );
     expect((await profile(u)).xp_total).toBe(5);
   });
 
@@ -121,14 +175,25 @@ describe("practice and mistakes review", () => {
     await submitAnswer(db, u, lesson.attemptId!, q.id, wrong(await key(q.id)));
     const s = await startSession(db, u, "mistakes", {}, NOW);
     await answerAll(u, s, 1);
-    expect(await finishSession(db, u, s.sessionId, NOW)).toMatchObject({ correctCount: 0, xpEarned: 0 });
+    expect(await finishSession(db, u, s.sessionId, NOW)).toMatchObject({
+      correctCount: 0,
+      xpEarned: 0,
+    });
     expect((await getLearningPath(db, u, NOW)).mistakesCount).toBe(1);
   });
 
   it("mistakes review takes the 3 oldest outstanding mistakes", async () => {
     const u = await placedUser();
-    const { data: qs } = await db.from("questions").select("id").eq("lesson_id", "l1-u1-lesson1").order("position");
-    const { data: more } = await db.from("questions").select("id").eq("lesson_id", "l1-u1-lesson2").order("position");
+    const { data: qs } = await db
+      .from("questions")
+      .select("id")
+      .eq("lesson_id", "l1-u1-lesson1")
+      .order("position");
+    const { data: more } = await db
+      .from("questions")
+      .select("id")
+      .eq("lesson_id", "l1-u1-lesson2")
+      .order("position");
     const ids = [...qs!, ...more!].map((q) => q.id as string).slice(0, 4);
     expect(ids.length).toBe(4);
     for (const [i, id] of ids.entries()) {
@@ -146,7 +211,9 @@ describe("practice and mistakes review", () => {
   it("practice is not offered while a new lesson is available", async () => {
     const u = await placedUser();
     expect((await getLearningPath(db, u, NOW)).practiceAvailable).toBe(false);
-    await expect(startSession(db, u, "practice", {}, NOW)).rejects.toThrow("not_available");
+    await expect(startSession(db, u, "practice", {}, NOW)).rejects.toThrow(
+      "not_available",
+    );
   });
 
   it("practice after all lessons: 3 distinct questions, 5 XP per correct, counts for the streak", async () => {
@@ -162,12 +229,19 @@ describe("practice and mistakes review", () => {
     const json = JSON.stringify(s);
     expect(json).not.toContain('"explanation"');
     expect(json).not.toContain('"answer"');
-    expect((await startSession(db, u, "practice", {}, NOW)).questions.map((q) => q.id)).toEqual(
-      s.questions.map((q) => q.id),
-    );
+    expect(
+      (await startSession(db, u, "practice", {}, NOW)).questions.map(
+        (q) => q.id,
+      ),
+    ).toEqual(s.questions.map((q) => q.id));
     await answerAll(u, s, 1);
     const sum = await finishSession(db, u, s.sessionId, NOW);
-    expect(sum).toMatchObject({ kind: "practice", correctCount: 2, total: 3, xpEarned: 10 });
+    expect(sum).toMatchObject({
+      kind: "practice",
+      correctCount: 2,
+      total: 3,
+      xpEarned: 10,
+    });
     expect((await profile(u)).xp_total).toBe(xpBefore + 10);
     expect((await getLearningPath(db, u, NOW)).mistakesCount).toBe(1);
   }, 60000);
@@ -178,8 +252,13 @@ describe("practice and mistakes review", () => {
     await answerAll(u, s);
     await finishSession(db, u, s.sessionId, NOW);
     const path = await getLearningPath(db, u, NOW);
-    expect(path).toMatchObject({ practiceAvailable: false, practiceDoneToday: true });
-    await expect(startSession(db, u, "practice", {}, NOW)).rejects.toThrow("not_available");
+    expect(path).toMatchObject({
+      practiceAvailable: false,
+      practiceDoneToday: true,
+    });
+    await expect(startSession(db, u, "practice", {}, NOW)).rejects.toThrow(
+      "not_available",
+    );
 
     const tomorrow = new Date(NOW.getTime() + 24 * 3600 * 1000);
     expect(await getLearningPath(db, u, tomorrow)).toMatchObject({
@@ -198,14 +277,21 @@ describe("practice and mistakes review", () => {
     // Simulate a sync that removed a question: an open session pointing at a missing id.
     const ins = await db
       .from("review_sessions")
-      .insert({ user_id: u, kind: "mistakes", question_ids: [q.id, "removed-question-id"] })
+      .insert({
+        user_id: u,
+        kind: "mistakes",
+        question_ids: [q.id, "removed-question-id"],
+      })
       .select("id")
       .single();
     expect(ins.error).toBeNull();
     const s = await startSession(db, u, "mistakes", {}, NOW);
     expect(s.sessionId).not.toBe(ins.data!.id);
     expect(s.questions.map((x) => x.id)).toEqual([q.id]);
-    const { data: gone } = await db.from("review_sessions").select("id").eq("id", ins.data!.id);
+    const { data: gone } = await db
+      .from("review_sessions")
+      .select("id")
+      .eq("id", ins.data!.id);
     expect(gone).toHaveLength(0);
   });
 
@@ -213,17 +299,38 @@ describe("practice and mistakes review", () => {
     const u = await placedUser();
     const lesson = await startLesson(db, u, "l1-u1-lesson1");
     const [q1, q2] = lesson.questions;
-    await submitAnswer(db, u, lesson.attemptId!, q1.id, wrong(await key(q1.id)));
-    await submitAnswer(db, u, lesson.attemptId!, q2.id, wrong(await key(q2.id)));
+    await submitAnswer(
+      db,
+      u,
+      lesson.attemptId!,
+      q1.id,
+      wrong(await key(q1.id)),
+    );
+    await submitAnswer(
+      db,
+      u,
+      lesson.attemptId!,
+      q2.id,
+      wrong(await key(q2.id)),
+    );
     const ins = await db
       .from("review_sessions")
-      .insert({ user_id: u, kind: "mistakes", question_ids: [q1.id, "removed-question-id"] })
+      .insert({
+        user_id: u,
+        kind: "mistakes",
+        question_ids: [q1.id, "removed-question-id"],
+      })
       .select("id")
       .single();
     expect(ins.error).toBeNull();
     const ans = await db
       .from("review_answers")
-      .insert({ session_id: ins.data!.id, question_id: q1.id, answer: await key(q1.id), is_correct: true });
+      .insert({
+        session_id: ins.data!.id,
+        question_id: q1.id,
+        answer: await key(q1.id),
+        is_correct: true,
+      });
     expect(ans.error).toBeNull();
     const before = await profile(u);
 
@@ -245,7 +352,11 @@ describe("practice and mistakes review", () => {
 
   it("practice starts with outstanding mistakes the learner can see, never unseen ones", async () => {
     const u = await doneUser();
-    const { data: seen } = await db.from("questions").select("id").eq("lesson_id", "l1-u1-lesson3").order("position");
+    const { data: seen } = await db
+      .from("questions")
+      .select("id")
+      .eq("lesson_id", "l1-u1-lesson3")
+      .order("position");
     const { data: unseen } = await db
       .from("questions")
       .select("id")
@@ -254,13 +365,28 @@ describe("practice and mistakes review", () => {
       .limit(1);
     const t0 = NOW.getTime();
     await db.from("mistakes").insert([
-      { user_id: u, question_id: unseen![0].id, created_at: new Date(t0 - 90000).toISOString() },
-      { user_id: u, question_id: seen![1].id, created_at: new Date(t0 - 60000).toISOString() },
-      { user_id: u, question_id: seen![0].id, created_at: new Date(t0 - 30000).toISOString() },
+      {
+        user_id: u,
+        question_id: unseen![0].id,
+        created_at: new Date(t0 - 90000).toISOString(),
+      },
+      {
+        user_id: u,
+        question_id: seen![1].id,
+        created_at: new Date(t0 - 60000).toISOString(),
+      },
+      {
+        user_id: u,
+        question_id: seen![0].id,
+        created_at: new Date(t0 - 30000).toISOString(),
+      },
     ]);
     const s = await startSession(db, u, "practice", {}, NOW);
     expect(s.questions).toHaveLength(3);
-    expect(s.questions.slice(0, 2).map((q) => q.id)).toEqual([seen![1].id, seen![0].id]);
+    expect(s.questions.slice(0, 2).map((q) => q.id)).toEqual([
+      seen![1].id,
+      seen![0].id,
+    ]);
     expect(s.questions.map((q) => q.id)).not.toContain(unseen![0].id);
   });
 
@@ -278,11 +404,17 @@ describe("practice and mistakes review", () => {
     expect(p.last_completed_date).toBe("2026-12-05");
 
     // And a mistakes session after that (a wrong answer earlier is not needed: seed one).
-    const { data: q } = await db.from("questions").select("id").eq("lesson_id", "l1-u1-lesson1").limit(1);
+    const { data: q } = await db
+      .from("questions")
+      .select("id")
+      .eq("lesson_id", "l1-u1-lesson1")
+      .limit(1);
     await db.from("mistakes").insert({ user_id: u, question_id: q![0].id });
     const m = await startSession(db, u, "mistakes", {}, NOW);
     await answerAll(u, m);
-    expect((await finishSession(db, u, m.sessionId, NOW)).streak).toMatchObject({ current: 1, increased: false });
+    expect((await finishSession(db, u, m.sessionId, NOW)).streak).toMatchObject(
+      { current: 1, increased: false },
+    );
     expect((await profile(u)).current_streak).toBe(1);
   }, 60000);
 });

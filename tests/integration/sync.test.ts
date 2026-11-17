@@ -63,7 +63,7 @@ describe("content sync", () => {
       return count;
     };
     expect(await n("placement")).toBe(8);
-    expect(await n("level_test", 2)).toBe(8);
+    expect(await n("level_test", 2)).toBe(12);
     const row = await db
       .from("questions")
       .select("lesson_id, pool, level_number")
