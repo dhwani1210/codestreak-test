@@ -19,7 +19,7 @@ questions:
     explanation: "The default list is created once, when the function is defined, and shared by every call that omits it. So the second call appends to the list the first call used."
   - id: l2-u1-lesson4-q2
     type: breaking_input
-    prompt: "add_tag should return a list holding only the tag passed to that call. Which pair of calls shows it failing?"
+    prompt: "Which pair of calls reveals that the default list is shared between calls (the second call's result contains the first call's tag)?"
     code: |
       def add_tag(tag, tags=[]):
           tags.append(tag)
@@ -29,7 +29,7 @@ questions:
       - { id: b, text: "add_tag(\"x\") then add_tag(\"y\")" }
       - { id: c, text: "add_tag(\"x\", [\"a\"]) then add_tag(\"y\", [\"b\"])" }
     answer: { kind: choice, choiceId: b }
-    explanation: "Both calls in b use the shared default list, so the second returns ['x', 'y']. In a and c each call is given its own list, so nothing is shared."
+    explanation: "Both calls in b use the shared default list, so the second returns ['x', 'y'], including the first call's tag. In a and c each call is given its own list, so 'x' never appears in the second result."
   - id: l2-u1-lesson4-q3
     type: pick_fix
     prompt: Each call that omits items should start with a fresh empty list. Which fix is right?
