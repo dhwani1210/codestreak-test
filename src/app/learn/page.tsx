@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { signOut } from "@/app/actions/auth";
 import { getLearningPath } from "@/server/lesson-service";
+import { passMark } from "@/rules/xp";
 import { PathMap } from "@/components/PathMap";
 
 async function Body() {
@@ -51,7 +52,7 @@ async function Body() {
       {path.levelTestLevel !== null && (
         <section className="card" aria-labelledby="level-test-h">
           <h2 id="level-test-h">Level {path.levelTestLevel} test — skip ahead</h2>
-          <p className="auth-note">Pass with 7 of 8 to unlock Level {path.levelTestLevel}.</p>
+          <p className="auth-note">Pass with {passMark(8)} of 8 to unlock Level {path.levelTestLevel}.</p>
           <Link href={`/level-test/${path.levelTestLevel}`} className="auth-btn btn-link">
             Take the test
           </Link>

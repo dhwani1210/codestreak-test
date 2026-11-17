@@ -31,7 +31,17 @@ export function scoreLesson(results: boolean[]): number {
   return xp;
 }
 
-/** Level test XP: 10 per correct answer, only the first time the learner passes that level's test. */
-export function scoreLevelTest(results: boolean[], firstPass: boolean): number {
-  return firstPass ? results.filter(Boolean).length * XP_PER_CORRECT : 0;
+const LEVEL_TEST_PASS_RATIO = 0.8;
+
+/** Correct answers needed to pass a level test of `total` questions (80%, rounded up). */
+export function passMark(total: number): number {
+  return Math.ceil(total * LEVEL_TEST_PASS_RATIO);
+}
+
+/** Level test XP: 10 per correct answer, only on the first PASS of that level's test; a fail or a repeat pass earns 0. */
+export function scoreLevelTest(
+  results: boolean[],
+  { passed, firstPass }: { passed: boolean; firstPass: boolean },
+): number {
+  return passed && firstPass ? results.filter(Boolean).length * XP_PER_CORRECT : 0;
 }

@@ -1,12 +1,18 @@
 import { describe, expect, test } from "vitest";
-import { scoreLesson, scoreLevelTest } from "@/rules/xp";
+import { passMark, scoreLesson, scoreLevelTest } from "@/rules/xp";
 
 describe("scoreLevelTest", () => {
-  test("awards 10 per correct answer on the first pass only", () => {
+  test("awards 10 per correct answer only on the first pass", () => {
     const r = [true, true, true, true, true, true, true, false];
-    expect(scoreLevelTest(r, true)).toBe(70);
-    expect(scoreLevelTest(r, false)).toBe(0);
-    expect(scoreLevelTest([], true)).toBe(0);
+    expect(scoreLevelTest(r, { passed: true, firstPass: true })).toBe(70);
+    expect(scoreLevelTest(r, { passed: true, firstPass: false })).toBe(0);
+    expect(scoreLevelTest(r, { passed: false, firstPass: true })).toBe(0);
+    expect(scoreLevelTest([], { passed: true, firstPass: true })).toBe(0);
+  });
+  test("passMark is 80% rounded up", () => {
+    expect(passMark(8)).toBe(7);
+    expect(passMark(10)).toBe(8);
+    expect(passMark(5)).toBe(4);
   });
 });
 

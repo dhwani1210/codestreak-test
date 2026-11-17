@@ -80,7 +80,7 @@ test("learner skips ahead by passing the Level 2 test", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Passed" })).toBeVisible();
   await expect(page.getByText("Score: 8 / 8")).toBeVisible();
   await expect(page.getByText("80 XP earned")).toBeVisible();
-  await expect(page.getByText("Streak: 1 days")).toBeVisible();
+  await expect(page.getByText("Streak: 1 day")).toBeVisible();
   await page.getByRole("link", { name: "Back to path" }).click();
 
   await expect(page).toHaveURL(/\/learn$/);

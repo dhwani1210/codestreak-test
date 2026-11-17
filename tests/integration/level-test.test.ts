@@ -130,6 +130,27 @@ describe("level tests", () => {
     expect(p.unlocked_level).toBe(2);
   });
 
+  it("fail (0 XP), then first pass earns 80, then a second pass earns 0", async () => {
+    const u = await placedUser();
+    const f = await startSession(db, u, "level_test", { level: 2 }, NOW);
+    await answerAll(u, f, 2);
+    expect(await finishSession(db, u, f.sessionId, NOW)).toMatchObject({ passed: false, xpEarned: 0 });
+    expect((await profile(u)).xp_total).toBe(0);
+
+    const p1 = await startSession(db, u, "level_test", { level: 2 }, NOW);
+    expect(p1.sessionId).not.toBe(f.sessionId);
+    await answerAll(u, p1);
+    expect(await finishSession(db, u, p1.sessionId, NOW)).toMatchObject({ passed: true, xpEarned: 80 });
+    expect((await profile(u)).xp_total).toBe(80);
+
+    // The path has moved on; force a retake by resetting the unlocked level.
+    await db.from("profiles").update({ unlocked_level: 1 }).eq("id", u);
+    const p2 = await startSession(db, u, "level_test", { level: 2 }, NOW);
+    await answerAll(u, p2);
+    expect(await finishSession(db, u, p2.sessionId, NOW)).toMatchObject({ passed: true, xpEarned: 0 });
+    expect((await profile(u)).xp_total).toBe(80);
+  }, 60000);
+
   it("7/8 passes", async () => {
     const seven = await placedUser();
     const s7 = await startSession(db, seven, "level_test", { level: 2 }, NOW);
@@ -149,11 +170,12 @@ describe("level tests", () => {
     expect(sum).toMatchObject({
       correctCount: 6,
       passed: false,
-      xpEarned: 60,
+      xpEarned: 0,
       streak: { current: 1, increased: true },
     });
     const p = await profile(u);
     expect(p.unlocked_level).toBe(1);
+    expect(p.xp_total).toBe(0);
     expect(p.current_streak).toBe(1);
     expect(p.last_completed_date).toBe("2026-12-05");
     const { data: ms } = await db

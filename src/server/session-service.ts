@@ -3,7 +3,7 @@ import { toLocalDate } from "@/rules/dates";
 import { isCorrect } from "@/rules/check";
 import { recommendLevel } from "@/rules/placement";
 import { applyCompletion } from "@/rules/streak";
-import { scoreLevelTest } from "@/rules/xp";
+import { passMark, scoreLevelTest } from "@/rules/xp";
 import type { Answer, AnswerKey } from "@/rules/types";
 import {
   getProfile,
@@ -158,8 +158,6 @@ const placement: Strategy = {
   },
 };
 
-const LEVEL_TEST_PASS_RATIO = 0.8;
-
 const levelTest: Strategy = {
   countsForStreak: true,
   recordsMistakes: true,
@@ -184,7 +182,7 @@ const levelTest: Strategy = {
   async evaluate(db, userId, { session, correct }) {
     const results = session.question_ids.map((id) => correct.get(id) === true);
     const passed =
-      results.length > 0 && results.filter(Boolean).length / results.length >= LEVEL_TEST_PASS_RATIO;
+      results.length > 0 && results.filter(Boolean).length >= passMark(results.length);
     const earlier = must(
       await db
         .from("review_sessions")
@@ -197,7 +195,7 @@ const levelTest: Strategy = {
         .limit(1),
     );
     return {
-      xp: scoreLevelTest(results, earlier.length === 0),
+      xp: scoreLevelTest(results, { passed, firstPass: earlier.length === 0 }),
       passed,
       unlockLevel: passed ? session.level_number : null,
       recommendedLevel: null,

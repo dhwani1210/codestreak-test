@@ -8,7 +8,10 @@ import {
   submitSessionAnswerAction,
 } from "@/app/actions/session";
 import type { SessionSummary, SessionView } from "@/server/session-service";
+import { passMark } from "@/rules/xp";
 import { SessionPlayer } from "@/components/SessionPlayer";
+
+export const LEVEL_TEST_QUESTIONS = 8;
 
 function LevelTestResult({ summary, level }: { summary: SessionSummary; level: number }) {
   return (
@@ -18,7 +21,11 @@ function LevelTestResult({ summary, level }: { summary: SessionSummary; level: n
         Score: {summary.correctCount} / {summary.total}
       </p>
       <p>{summary.xpEarned} XP earned</p>
-      {summary.streak && <p>Streak: {summary.streak.current} days</p>}
+      {summary.streak && (
+        <p>
+          Streak: {summary.streak.current} {summary.streak.current === 1 ? "day" : "days"}
+        </p>
+      )}
       <p className="auth-note">
         {summary.passed
           ? `Level ${level} is unlocked.`
@@ -66,7 +73,8 @@ export function LevelTestFlow({ level }: { level: number }) {
   return (
     <section className="card" aria-labelledby="level-test-h">
       <h1 id="level-test-h">
-        Level {level} test — 8 questions, pass with 7 of 8 to unlock Level {level}
+        Level {level} test — {LEVEL_TEST_QUESTIONS} questions, pass with {passMark(LEVEL_TEST_QUESTIONS)} of{" "}
+        {LEVEL_TEST_QUESTIONS} to unlock Level {level}
       </h1>
       <div className="player-actions">
         <button type="button" className="auth-btn" disabled={pending} onClick={start}>
