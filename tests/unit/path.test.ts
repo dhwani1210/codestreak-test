@@ -61,4 +61,30 @@ describe("computePath", () => {
     expect(r.courseComplete).toBe(true);
     expect(r.nextLessonId).toBeNull();
   });
+
+  it("unlocked 2, all L2 done, L1 untouched: practice available, next is first L1 lesson", () => {
+    const r = computePath(course, new Set(["b1", "b2"]), 2, test2);
+    expect(r.practiceAvailable).toBe(true);
+    expect(r.nextLessonId).toBe("a1");
+  });
+
+  it("unlocked 1 with an available lesson: practice not available", () => {
+    const r = computePath(course, new Set(["a1"]), 1, test2);
+    expect(r.status.get("a2")).toBe("available");
+    expect(r.practiceAvailable).toBe(false);
+  });
+
+  it("gap level: finishing L1 opens L3 sequentially past empty L2", () => {
+    const gap: CourseShape = {
+      levels: [
+        { number: 1, units: [{ id: "u1", lessons: ["a1"] }] },
+        { number: 2, units: [] },
+        { number: 3, units: [{ id: "u3", lessons: ["c1", "c2"] }] },
+      ],
+    };
+    const r = computePath(gap, new Set(["a1"]), 1, () => false);
+    expect(r.status.get("c1")).toBe("available");
+    expect(r.status.get("c2")).toBe("locked");
+    expect(r.nextLessonId).toBe("c1");
+  });
 });

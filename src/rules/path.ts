@@ -9,6 +9,8 @@ export type PathComputation = {
   nextLessonId: string | null;
   levelTestLevel: number | null;
   courseComplete: boolean;
+  /** No available, non-completed lesson at or above `unlockedLevel` (lower levels don't count). */
+  practiceAvailable: boolean;
 };
 
 /**
@@ -65,5 +67,7 @@ export function computePath(
   const courseComplete =
     !anyClosed && relevant.length > 0 && relevant.every((o) => completed.has(o.id));
 
-  return { status, nextLessonId, levelTestLevel, courseComplete };
+  const practiceAvailable = !availableIds.some((o) => o.level >= unlockedLevel);
+
+  return { status, nextLessonId, levelTestLevel, courseComplete, practiceAvailable };
 }

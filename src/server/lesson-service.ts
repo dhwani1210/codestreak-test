@@ -28,7 +28,7 @@ export type PathView = {
   courseComplete: boolean;
   freezes: number;
   mistakesCount: number;
-  /** True when there is no available, non-completed lesson anywhere. */
+  /** True when no available, non-completed lesson remains at or above the learner's unlocked level. */
   practiceAvailable: boolean;
   placed: boolean;
 };
@@ -202,7 +202,7 @@ export async function getLearningPath(db: Db, userId: string, now: Date): Promis
     courseComplete: computed.courseComplete,
     freezes: profile.streak_freezes,
     mistakesCount: mistakes,
-    practiceAvailable: computed.nextLessonId === null,
+    practiceAvailable: computed.practiceAvailable,
     placed: profile.placed_at !== null,
   };
 }
