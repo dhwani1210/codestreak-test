@@ -10,14 +10,14 @@
 
 **Spec:** §5.1, §5.9 (install), §3 (backups). Push/email reminders (§5.8) deferred.
 
-**Before executing:** Plans 2 and 3 merged; re-read `src/server/profile-service.ts`, `src/server/group-service.ts`, `src/app/learn/page.tsx`, `src/lib/feedback-fx.ts`.
+**Before executing:** Plans 2 and 3 are on the branch (head d3aab38); re-read `src/server/profile-service.ts`, `src/server/group-service.ts`, `src/app/learn/page.tsx`, `src/lib/feedback-fx.ts`.
 
 ## Global Constraints
 
 - Localhost only; fix-forward migrations; RLS rules as before.
 - Username rules unchanged (`^[a-z0-9_]{3,20}$`, unique); time zone validated with `isValidTimeZone` and stored canonicalised (`new Intl.DateTimeFormat('en-US', { timeZone }).resolvedOptions().timeZone`) — this also fixes Plan 1's deferred "offsets/aliases stored raw" finding, including in onboarding.
 - Changing time zone never re-dates past completions; a change that moves "today" backwards cannot grant a second streak increment (streak rules already guarantee this — keep a test).
-- Account deletion: requires typing the username to confirm; leaves every group first (ownership transfer per Plan 3), then deletes the auth user; signs out; shows "Your account has been deleted". Privacy note text returns to "You can delete your account at any time in Settings."
+- Account deletion: requires typing the username to confirm; runs `evaluateGroup(now)` for each of the user's groups first (so deleting their history can't rewrite unevaluated group days), then leaves every group (ownership transfer per Plan 3), then deletes the auth user; signs out; shows "Your account has been deleted". Privacy note text returns to "You can delete your account at any time in Settings."
 - Data export: JSON download of the user's own profile, attempts, answers, sessions, mistakes, group memberships (no other users' data, no answer keys for questions the user never answered).
 - Owner backup script `scripts/export-data.ts`: dumps every table to `backups/<timestamp>/<table>.json` using the service-role key; `backups/` is git-ignored; refuses to run if `NEXT_PUBLIC_SUPABASE_URL` doesn't contain the dev ref unless `--allow-any-project` is passed.
 - Install: web app manifest (name "CodeStreak", short_name "CodeStreak", `display: standalone`, theme/background colours from theme tokens, 192/512 PNG icons + maskable), apple-touch-icon, service worker registered only in production builds **and** on `localhost` when `NEXT_PUBLIC_ENABLE_SW=true`; `/install` page with iPhone (Safari → Share → Add to Home Screen) and Android (Chrome menu → Install app) steps; `/learn` shows a dismissible "Install CodeStreak" card on mobile browsers not already in standalone mode.
@@ -30,6 +30,21 @@
 3. **Username change collision** maps to `username_taken`, not a 500 — Task 1 test.
 4. **Service worker never caches authenticated HTML or server-action responses** (only `/_next/static/*`, icons and the manifest) — Task 5 test.
 5. **Backup script safety:** running it with a non-dev URL and no flag exits non-zero without writing files — Task 4 test.
+
+---
+
+### Task 0: Plan 3 carry-overs
+
+**Files:** `src/components/{GroupRoster,GroupCard,GroupManage}.tsx`, `src/app/globals.css`, `src/app/groups/[groupId]/page.tsx`, `src/rules/group-streak.ts`, `src/server/group-service.ts`; Tests `tests/unit/group-streak.test.ts`, `tests/integration/group-leave.test.ts`, `tests/e2e/groups.spec.ts`
+
+- 375 px: roster rows and group names wrap (`min-width: 0; overflow-wrap: anywhere` / `flex-wrap`); e2e at 375×740 with a 20-char username and a 40-char unspaced group name asserts `scrollWidth <= 375`.
+- A missed day with streak 0 does not pause (no "At risk" next to "Group streak: 0"); unit test.
+- Progress line reads "N of M done · K needed".
+- `todayStatus` roster gains `active: boolean`; Nudge hidden for members who left today.
+- Leave confirm for the last member says the group and its streak will be deleted.
+- Integration test: authenticated client calling `rpc('join_group')` gets 42501.
+
+- [ ] Failing tests → fix → GREEN (full gate) → commit `fix: plan 3 carry-overs`.
 
 ---
 
