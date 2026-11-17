@@ -3,21 +3,21 @@ import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { backupAllowed } from "./backup-guard";
 
-const TABLES = [
-  "profiles",
-  "levels",
-  "units",
-  "lessons",
-  "questions",
-  "question_keys",
-  "lesson_attempts",
-  "attempt_answers",
-  "review_sessions",
-  "review_answers",
-  "mistakes",
-  "groups",
-  "group_members",
-  "nudges",
+const TABLES: [string, string[]][] = [
+  ["profiles", ["id"]],
+  ["levels", ["number"]],
+  ["units", ["id"]],
+  ["lessons", ["id"]],
+  ["questions", ["id"]],
+  ["question_keys", ["question_id"]],
+  ["lesson_attempts", ["id"]],
+  ["attempt_answers", ["attempt_id", "question_id"]],
+  ["review_sessions", ["id"]],
+  ["review_answers", ["session_id", "question_id"]],
+  ["mistakes", ["user_id", "question_id"]],
+  ["groups", ["id"]],
+  ["group_members", ["group_id", "user_id", "joined_at"]],
+  ["nudges", ["group_id", "from_user", "to_user", "group_date"]],
 ];
 const PAGE = 1000;
 
@@ -39,13 +39,12 @@ async function main() {
     console.log(`${name}: ${rows.length} rows`);
   };
 
-  for (const t of TABLES) {
+  for (const [t, order] of TABLES) {
     const rows: unknown[] = [];
     for (let from = 0; ; from += PAGE) {
-      const r = await db
-        .from(t)
-        .select("*")
-        .range(from, from + PAGE - 1);
+      let q = db.from(t).select("*");
+      for (const c of order) q = q.order(c);
+      const r = await q.range(from, from + PAGE - 1);
       if (r.error) throw new Error(`${t}: ${r.error.message}`);
       rows.push(...r.data);
       if (r.data.length < PAGE) break;

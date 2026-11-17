@@ -95,13 +95,47 @@ describe("data export", () => {
     expect(data.nudges_sent).toEqual([expect.objectContaining({ to_username: bName })]);
     expect(json).not.toContain(b.id);
     expect(json).not.toContain('"explanation"');
-    expect(json).not.toContain('"answer":{');
+    for (const bad of ["question_keys", "explanation", "correctAnswer"]) expect(json).not.toContain(bad);
     for (const q of data.questions) expect(Object.keys(q).sort()).toEqual(["id", "prompt"]);
 
     const other = JSON.stringify(await exportUserData(db, b.id));
     expect(other).toContain(aName);
     expect(other).not.toContain(a.id);
   });
+
+  it("exports more than 1000 rows (no silent truncation)", async () => {
+    const N = 1100;
+    const sessions = Array.from({ length: N }, () => ({
+      id: randomUUID(),
+      user_id: a.id,
+      kind: "practice",
+      question_ids: [qA],
+      completed_at: "2026-11-10T18:00:00Z",
+      completed_local_date: "2026-11-10",
+    }));
+    try {
+      for (let i = 0; i < N; i += 500) {
+        const r = await db.from("review_sessions").insert(sessions.slice(i, i + 500));
+        if (r.error) throw r.error;
+      }
+      for (let i = 0; i < N; i += 500) {
+        const r = await db.from("review_answers").insert(
+          sessions.slice(i, i + 500).map((s) => ({
+            session_id: s.id,
+            question_id: qA,
+            answer: "x",
+            is_correct: true,
+          })),
+        );
+        if (r.error) throw r.error;
+      }
+      const data = await exportUserData(db, a.id);
+      expect(data.review_sessions).toHaveLength(N);
+      expect(data.review_answers).toHaveLength(N);
+    } finally {
+      await db.from("review_sessions").delete().eq("user_id", a.id);
+    }
+  }, 120000);
 
   it("backup script refuses a non-dev URL: non-zero exit, no backups dir", () => {
     const cwd = mkdtempSync(path.join(tmpdir(), "backup-"));
@@ -119,6 +153,7 @@ describe("data export", () => {
       },
     );
     expect(res.status).not.toBe(0);
+    expect(res.stderr).toContain("Refusing to back up");
     expect(existsSync(path.join(cwd, "backups"))).toBe(false);
   });
 });
