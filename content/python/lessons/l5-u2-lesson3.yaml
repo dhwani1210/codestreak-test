@@ -1,0 +1,48 @@
+id: l5-u2-lesson3
+title: Path traversal
+questions:
+  - id: l5-u2-lesson3-q1
+    type: predict_output
+    prompt: What does this code print on Linux or macOS?
+    code: |
+      import os.path
+
+      print(os.path.join("/srv/files", "/etc/passwd"))
+    choices:
+      - { id: a, text: "/srv/files/etc/passwd" }
+      - { id: b, text: "/etc/passwd" }
+      - { id: c, text: "/srv/files//etc/passwd" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "When a later part of os.path.join is an absolute path, it throws away everything before it. So a user-supplied name that starts with / escapes the base folder."
+  - id: l5-u2-lesson3-q2
+    type: breaking_input
+    prompt: "This function does not raise for any of these names (assume the files exist). Which name makes it read a file outside /srv/uploads?"
+    code: |
+      import os
+
+      def read_upload(name):
+          path = os.path.join("/srv/uploads", name)
+          return open(path).read()
+    choices:
+      - { id: a, text: "report.txt" }
+      - { id: b, text: "../secret.txt" }
+      - { id: c, text: "my report.txt" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "The .. part of ../secret.txt steps up out of /srv/uploads to /srv/secret.txt. Names without .. or a leading / stay inside the folder."
+  - id: l5-u2-lesson3-q3
+    type: pick_fix
+    prompt: The AI serves files from BASE, but a name like "../secret.txt" escapes it. Which fix is right?
+    code: |
+      from pathlib import Path
+
+      BASE = Path("/srv/uploads").resolve()
+
+      def read_upload(name):
+          path = BASE / name
+          return path.read_text()
+    choices:
+      - { id: a, text: "Use path = (BASE / name).resolve() and raise ValueError unless path.is_relative_to(BASE)" }
+      - { id: b, text: "Remove the dots with name.replace(\"..\", \"\")" }
+      - { id: c, text: "Lower-case the name with name.lower()" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "resolve() collapses .. and symlinks into the real path, and is_relative_to (Python 3.9+) then checks it is still under BASE. Removing \"..\" does not stop an absolute name such as /etc/passwd, which replaces BASE entirely, and lower() changes nothing."

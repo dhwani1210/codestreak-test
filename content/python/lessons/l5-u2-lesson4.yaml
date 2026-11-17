@@ -1,0 +1,45 @@
+id: l5-u2-lesson4
+title: Pickle, YAML and assert
+questions:
+  - id: l5-u2-lesson4-q1
+    type: review_ai
+    prompt: An AI assistant wrote this session loader. Approve it, or request changes and pick the main problem.
+    code: |
+      import pickle
+
+      def load_session(data):
+          # data comes from the user's cookie
+          return pickle.loads(data)
+    choices:
+      - { id: r1, text: "Unpickling untrusted bytes can run arbitrary code chosen by the sender" }
+      - { id: r2, text: "pickle.loads does not exist" }
+      - { id: r3, text: "pickle.loads only accepts str, not bytes" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "The pickle documentation warns that loading untrusted data can execute arbitrary code, because pickles can name any function to call. Use a data-only format such as json for anything a user controls."
+  - id: l5-u2-lesson4-q2
+    type: review_ai
+    prompt: An AI assistant wrote this config loader (PyYAML) for uploaded files. Approve it, or request changes and pick the main problem.
+    code: |
+      import yaml
+
+      def load_config(text):
+          return yaml.load(text, Loader=yaml.Loader)
+    choices:
+      - { id: r1, text: "The full Loader can build arbitrary Python objects from untrusted text; use yaml.safe_load" }
+      - { id: r2, text: "YAML text cannot contain key-value mappings" }
+      - { id: r3, text: "The Loader argument must be left out" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "The PyYAML documentation says yaml.load with the full Loader can be as powerful as pickle.loads and is unsafe on untrusted input. yaml.safe_load only builds plain data such as dicts, lists and strings."
+  - id: l5-u2-lesson4-q3
+    type: pick_fix
+    prompt: The AI guards an admin action with assert, but the check disappears when Python runs with -O. Which fix is right?
+    code: |
+      def delete_account(user, target):
+          assert user.is_admin, "admins only"
+          target.delete()
+    choices:
+      - { id: a, text: "Use: if not user.is_admin: raise PermissionError(\"admins only\")" }
+      - { id: b, text: "Use: assert user.is_admin == True" }
+      - { id: c, text: "Wrap the assert in try/except AssertionError and carry on" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "assert statements are removed entirely under python -O, so they must never enforce security. An if with raise always runs, while a different assert or catching the error does not fix that."

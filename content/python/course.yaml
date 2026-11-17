@@ -107,3 +107,10 @@ levels:
           - l5-u1-lesson2
           - l5-u1-lesson3
           - l5-u1-lesson4
+      - id: l5-u2
+        title: Secrets, paths and unsafe defaults
+        lessons:
+          - l5-u2-lesson1
+          - l5-u2-lesson2
+          - l5-u2-lesson3
+          - l5-u2-lesson4

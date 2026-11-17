@@ -1,0 +1,46 @@
+id: l5-u2-lesson2
+title: secrets vs random
+questions:
+  - id: l5-u2-lesson2-q1
+    type: review_ai
+    prompt: An AI assistant wrote this password-reset token generator. Approve it, or request changes and pick the main problem.
+    code: |
+      import random, string
+
+      def reset_token():
+          chars = string.ascii_letters + string.digits
+          return "".join(random.choice(chars) for _ in range(32))
+    choices:
+      - { id: r1, text: "random is not secure enough for tokens, because its output can be predicted" }
+      - { id: r2, text: "string.digits does not exist" }
+      - { id: r3, text: "join cannot take a generator expression" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "The random module is meant for simulations, and its documentation says not to use it for security purposes, since an attacker can work out later values. Use secrets.choice or secrets.token_urlsafe instead."
+  - id: l5-u2-lesson2-q2
+    type: predict_output
+    prompt: "What does this code print? (token_hex takes a number of bytes.)"
+    code: |
+      import secrets
+
+      token = secrets.token_hex(8)
+      print(len(token))
+    choices:
+      - { id: a, text: "8" }
+      - { id: b, text: "16" }
+      - { id: c, text: "64" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "token_hex(8) makes 8 random bytes, and each byte is written as two hex digits, so the string has 16 characters. The value itself is unpredictable, but its length is fixed."
+  - id: l5-u2-lesson2-q3
+    type: pick_fix
+    prompt: The AI makes 6-digit login codes with random.randint, which is predictable. Which fix is right?
+    code: |
+      import random
+
+      def login_code():
+          return random.randint(100000, 999999)
+    choices:
+      - { id: a, text: "return 100000 + secrets.randbelow(900000)  (after import secrets)" }
+      - { id: b, text: "Call random.seed(user_id) before random.randint" }
+      - { id: c, text: "return secrets.randint(100000, 999999)" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "secrets.randbelow(900000) is a secure number from 0 to 899999, and adding 100000 gives a 6-digit code. Seeding makes the codes more predictable, and the secrets module has no randint function."

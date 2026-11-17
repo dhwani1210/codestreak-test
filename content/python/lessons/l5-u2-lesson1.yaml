@@ -1,0 +1,41 @@
+id: l5-u2-lesson1
+title: Secrets in code
+questions:
+  - id: l5-u2-lesson1-q1
+    type: review_ai
+    prompt: An AI assistant wrote this API helper. Approve it, or request changes and pick the main problem.
+    code: |
+      API_KEY = "sk-live-9f8a7b6c5d"
+
+      def headers():
+          return {"Authorization": "Bearer " + API_KEY}
+    choices:
+      - { id: r1, text: "The secret key is hard-coded, so it ends up in version control" }
+      - { id: r2, text: "A dict cannot hold an Authorization header" }
+      - { id: r3, text: "Strings cannot be joined with +" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "A key written in the source is copied into every clone and every commit in history. Read it at runtime from an environment variable, for example os.environ[\"API_KEY\"]."
+  - id: l5-u2-lesson1-q2
+    type: breaking_input
+    prompt: "The fix reads the key from the environment. Which situation makes get_key raise an exception?"
+    code: |
+      import os
+
+      def get_key():
+          return os.environ["API_KEY"]
+    choices:
+      - { id: a, text: "API_KEY is set to an empty string" }
+      - { id: b, text: "API_KEY is not set at all" }
+      - { id: c, text: "API_KEY is set to a value with spaces in it" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "Indexing os.environ with a missing name raises KeyError, which fails loudly instead of running without a key. An empty string or spaces are still valid values, so no exception."
+  - id: l5-u2-lesson1-q3
+    type: tap_bug
+    prompt: The AI added logging. Tap the line that leaks a secret into the logs.
+    code: |
+      def connect(db_url, token):
+          log.info("connecting to the database")
+          log.info("using token %s", token)
+          return open_conn(db_url, token)
+    answer: { kind: line, line: 3 }
+    explanation: "Log files are widely readable and long-lived, so writing the token there exposes it. Log that a connection happened, never the credential itself."
