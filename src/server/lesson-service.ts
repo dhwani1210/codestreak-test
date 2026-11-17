@@ -6,7 +6,9 @@ import { applyCompletion, displayStreak, type StreakState } from "@/rules/streak
 import { scoreLesson } from "@/rules/xp";
 import type { Answer, AnswerKey } from "@/rules/types";
 
-export type LessonStatus = "locked" | "available" | "completed";
+import { computePath, type LessonStatus } from "@/rules/path";
+
+export type { LessonStatus };
 
 export type PathView = {
   levels: {
@@ -22,6 +24,13 @@ export type PathView = {
   doneToday: boolean;
   streak: number;
   xpTotal: number;
+  levelTestLevel: number | null;
+  courseComplete: boolean;
+  freezes: number;
+  mistakesCount: number;
+  /** True when there is no available, non-completed lesson anywhere. */
+  practiceAvailable: boolean;
+  placed: boolean;
 };
 
 export type AnswerResult = { correct: boolean; correctAnswer: AnswerKey; explanation: string };
@@ -59,6 +68,8 @@ type ProfileRow = {
   last_completed_date: string | null;
   time_zone: string;
   streak_freezes: number;
+  unlocked_level: number;
+  placed_at: string | null;
 };
 
 function must<T>(res: { data: T | null; error: { message: string } | null }): T {
@@ -70,7 +81,7 @@ async function getProfile(db: Db, userId: string): Promise<ProfileRow> {
   const row = must(
     await db
       .from("profiles")
-      .select("xp_total, current_streak, longest_streak, last_completed_date, streak_freezes, time_zone")
+      .select("xp_total, current_streak, longest_streak, last_completed_date, streak_freezes, time_zone, unlocked_level, placed_at")
       .eq("id", userId)
       .single<ProfileRow>(),
   );
@@ -115,11 +126,19 @@ async function loadCourseOrder(db: Db): Promise<CourseLevel[]> {
             .map((x) => ({ id: x.id as string, title: x.title as string })),
         })),
     }))
-    .filter((l) => l.units.length > 0);
+    .filter((l) => l.units.some((u) => u.lessons.length > 0));
 }
 
-export async function getLearningPath(db: Db, userId: string, now: Date): Promise<PathView> {
-  const [course, profile, attempts] = await Promise.all([
+async function levelTestLevels(db: Db): Promise<Set<number>> {
+  const rows = must(
+    await db.from("questions").select("level_number").eq("pool", "level_test"),
+  );
+  return new Set(rows.map((r) => r.level_number as number));
+}
+
+/** Shared by the path view and startLesson so both use the same unlocking rules. */
+async function computeUserPath(db: Db, userId: string) {
+  const [course, profile, attempts, tests, mistakes] = await Promise.all([
     loadCourseOrder(db),
     getProfile(db, userId),
     db
@@ -128,42 +147,63 @@ export async function getLearningPath(db: Db, userId: string, now: Date): Promis
       .eq("user_id", userId)
       .not("completed_at", "is", null)
       .then((r) => must(r)),
+    levelTestLevels(db),
+    db
+      .from("mistakes")
+      .select("*", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .is("cleared_at", null)
+      .then((r) => {
+        if (r.error) throw new Error(r.error.message);
+        return r.count ?? 0;
+      }),
   ]);
-
   const completed = new Set(attempts.map((a) => a.lesson_id as string));
+  const computed = computePath(
+    {
+      levels: course.map((l) => ({
+        number: l.number,
+        units: l.units.map((u) => ({ id: u.id, lessons: u.lessons.map((x) => x.id) })),
+      })),
+    },
+    completed,
+    profile.unlocked_level,
+    (n) => tests.has(n),
+  );
+  return { course, profile, attempts, computed, mistakes };
+}
+
+export async function getLearningPath(db: Db, userId: string, now: Date): Promise<PathView> {
+  const { course, profile, attempts, computed, mistakes } = await computeUserPath(db, userId);
   const today = toLocalDate(now, profile.time_zone);
   const doneToday = attempts.some((a) => a.completed_local_date === today);
 
-  let previousDone = true;
-  let nextLessonId: string | null = null;
   const levels = course.map((level) => ({
     number: level.number,
     title: level.title,
     units: level.units.map((unit) => ({
       id: unit.id,
       title: unit.title,
-      lessons: unit.lessons.map((lesson) => {
-        let status: LessonStatus;
-        if (completed.has(lesson.id)) {
-          status = "completed";
-        } else if (previousDone) {
-          status = "available";
-          nextLessonId ??= lesson.id;
-        } else {
-          status = "locked";
-        }
-        previousDone = status === "completed";
-        return { id: lesson.id, title: lesson.title, status };
-      }),
+      lessons: unit.lessons.map((lesson) => ({
+        id: lesson.id,
+        title: lesson.title,
+        status: computed.status.get(lesson.id) ?? ("locked" as LessonStatus),
+      })),
     })),
   }));
 
   return {
     levels,
-    nextLessonId,
+    nextLessonId: computed.nextLessonId,
     doneToday,
     streak: displayStreak(streakState(profile), today),
     xpTotal: profile.xp_total,
+    levelTestLevel: computed.levelTestLevel,
+    courseComplete: computed.courseComplete,
+    freezes: profile.streak_freezes,
+    mistakesCount: mistakes,
+    practiceAvailable: computed.nextLessonId === null,
+    placed: profile.placed_at !== null,
   };
 }
 
@@ -247,10 +287,7 @@ export async function startLesson(db: Db, userId: string, lessonId: string): Pro
   );
   if (!lesson) throw new Error("lesson_not_found");
 
-  const path = await getLearningPath(db, userId, new Date());
-  const status = path.levels
-    .flatMap((l) => l.units.flatMap((u) => u.lessons))
-    .find((l) => l.id === lessonId)?.status;
+  const status = (await computeUserPath(db, userId)).computed.status.get(lessonId);
   if (!status || status === "locked") throw new Error("lesson_locked");
 
   const questions = await loadQuestions(db, lessonId);

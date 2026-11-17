@@ -72,6 +72,20 @@ describe("lesson service", () => {
     expect(path.nextLessonId).toBe(L1);
   });
 
+  it("Plan 1 style user (unlocked 1, no placement): next is l1-u1-lesson1, level 2 locked", async () => {
+    const path = await getLearningPath(db, userId, new Date("2026-12-05T15:00:00Z"));
+    expect(path.nextLessonId).toBe(L1);
+    expect(path.placed).toBe(false);
+    expect(path.courseComplete).toBe(false);
+    expect(path.practiceAvailable).toBe(false);
+    expect(path.freezes).toBe(0);
+    expect(path.mistakesCount).toBe(0);
+    expect(path.levelTestLevel).toBe(2);
+    const l2 = path.levels.find((l) => l.number === 2)!;
+    expect(l2.units.flatMap((u) => u.lessons).every((l) => l.status === "locked")).toBe(true);
+    await expect(startLesson(db, userId, "l2-u1-lesson1")).rejects.toThrow("lesson_locked");
+  });
+
   it("starting a locked lesson throws lesson_locked", async () => {
     await expect(startLesson(db, userId, L2)).rejects.toThrow("lesson_locked");
   });
