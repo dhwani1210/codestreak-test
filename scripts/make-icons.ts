@@ -49,7 +49,7 @@ function png(size: number, scale: number): Buffer {
     rect(2 + (2 - d) * 7, y, t, 9.6); // "<"
     rect(70 + d * 7, y, t, 9.6); // ">"
   }
-  for (let i = 0; i < 9; i++) rect(56 - i * 3.4 + 0, 22 + i * 6.2, t * 0.8, 6.3); // "/"
+  for (let i = 0; i < 9; i++) rect(56 - i * 3.4, 22 + i * 6.2, t * 0.8, 6.3); // "/"
 
   const stride = size * 3 + 1;
   const raw = Buffer.alloc(stride * size);

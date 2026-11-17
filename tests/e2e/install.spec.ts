@@ -37,7 +37,10 @@ test("manifest has required fields and icons are reachable", async ({ request })
     expect(r.status()).toBe(200);
     expect(r.headers()["content-type"]).toContain("image/png");
   }
-  expect((await request.get("/sw.js")).status()).toBe(200);
+  const sw = await request.get("/sw.js");
+  expect(sw.status()).toBe(200);
+  expect(sw.headers()["content-type"]).toContain("javascript");
+  expect(await sw.text()).toContain("skipWaiting");
 });
 
 test("install page shows both guides without signing in", async ({ page }) => {
@@ -70,11 +73,20 @@ test("install card: dismissible, and hidden when installed (standalone)", async 
   await expect(page.getByRole("heading", { name: "Your lessons" })).toBeVisible();
   await expect(card).toBeHidden();
 
-  // Installed: a fresh context (no dismissal flag) with display-mode: standalone matching.
-  const ctx = await browser.newContext({
-    viewport: { width: 375, height: 800 },
-    storageState: await page.context().storageState(),
-  });
+  // Fresh contexts carry only the session cookies (no localStorage), so the dismissal flag is gone.
+  const { cookies } = await page.context().storageState();
+  const fresh = () =>
+    browser.newContext({ viewport: { width: 375, height: 800 }, storageState: { cookies, origins: [] } });
+
+  // Positive control: same fresh context, no override -> the card shows.
+  const control = await fresh();
+  const p1 = await control.newPage();
+  await p1.goto("/learn");
+  await expect(p1.getByRole("link", { name: "Install CodeStreak" })).toBeVisible();
+  await control.close();
+
+  // Installed: display-mode: standalone matches -> the card must not render.
+  const ctx = await fresh();
   const p2 = await ctx.newPage();
   await p2.addInitScript(() => {
     const orig = window.matchMedia.bind(window);
@@ -85,7 +97,9 @@ test("install card: dismissible, and hidden when installed (standalone)", async 
   });
   await p2.goto("/learn");
   await expect(p2.getByRole("heading", { name: "Your lessons" })).toBeVisible();
-  await p2.waitForTimeout(500);
-  await expect(p2.getByRole("link", { name: "Install CodeStreak" })).toBeHidden();
+  // Let hydration and effects settle (two frames after network idle) before asserting absence.
+  await p2.waitForLoadState("networkidle");
+  await p2.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await expect(p2.getByRole("link", { name: "Install CodeStreak" })).toHaveCount(0);
   await ctx.close();
 });
