@@ -8,6 +8,7 @@ import { pendingNudges } from "@/server/group-service";
 import { NudgeBanner } from "@/components/NudgeBanner";
 import { passMark } from "@/rules/xp";
 import { PathMap } from "@/components/PathMap";
+import { InstallCard } from "@/components/InstallCard";
 import { MuteToggle } from "@/components/MuteToggle";
 
 async function Body() {
@@ -46,6 +47,7 @@ async function Body() {
           </button>
         </form>
       </header>
+      <InstallCard />
       <NudgeBanner nudges={nudges} lessonHref={path.nextLessonId ? `/lesson/${path.nextLessonId}` : null} />
       {path.nextLessonId ? (
         path.doneToday ? (
