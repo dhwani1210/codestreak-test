@@ -422,8 +422,11 @@ async function discardIfStale(db: Db, session: SessionRow, now: Date): Promise<b
   const answers = must(
     await db.from("review_answers").select("question_id").eq("session_id", session.id).limit(1),
   );
+  // A placement with answers must not linger as a "finished" placement (it would lock the learner
+  // out or recommend a level from a partial quiz), so placement sessions are always deleted
+  // (their answers cascade). Other kinds with answers are closed with 0 XP.
   const res =
-    answers.length === 0
+    answers.length === 0 || session.kind === "placement"
       ? await db.from("review_sessions").delete().eq("id", session.id).is("completed_at", null)
       : await db
           .from("review_sessions")
@@ -632,6 +635,10 @@ export async function finishSession(
       throw new Error(error.message);
     }
     if (!claimed) return storedSummary(db, userId, await ownedSession(db, userId, sessionId));
+    // Decide the banner from what the claim actually did: the level the RPC left in place versus
+    // the level read before it (a concurrent unlock already applied is not announced twice).
+    const unlockedAfter =
+      outcome.unlockLevel === null ? profile.unlocked_level : (await getProfile(db, userId)).unlocked_level;
 
     let courseStats: CourseStats | null = null;
     if (session.kind !== "placement") {
@@ -657,7 +664,9 @@ export async function finishSession(
         unitCompleted: false,
         levelCompleted: false,
         levelUnlocked:
-          outcome.unlockLevel !== null && profile.unlocked_level < outcome.unlockLevel,
+          outcome.unlockLevel !== null &&
+          profile.unlocked_level < outcome.unlockLevel &&
+          unlockedAfter >= outcome.unlockLevel,
         streakBefore: before.current,
         streakAfter: result.increased ? state.current : before.current,
         freezeEarned: result.freezeEarned,

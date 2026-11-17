@@ -137,6 +137,41 @@ describe("placement sessions", () => {
     }
   });
 
+  it("a stale placement session is deleted, not closed: a fresh one is offered and the result uses only it", async () => {
+    const c = await createTestUser();
+    try {
+      const stale = await startSession(db, c.id, "placement", {}, NOW);
+      const first = stale.questions[0];
+      await submitSessionAnswer(db, c.id, stale.sessionId, first.id, await key(first.id));
+      // Simulate a content sync that removed one of its questions.
+      const ids = [...stale.questions.map((q) => q.id), "removed-question-id"];
+      await db.from("review_sessions").update({ question_ids: ids }).eq("id", stale.sessionId);
+
+      const fresh = await startSession(db, c.id, "placement", {}, NOW);
+      expect(fresh.sessionId).not.toBe(stale.sessionId);
+      expect(fresh.answered).toEqual({});
+      const { data: gone } = await db.from("review_sessions").select("id").eq("id", stale.sessionId);
+      expect(gone).toHaveLength(0);
+      const { count } = await db
+        .from("review_answers")
+        .select("*", { count: "exact", head: true })
+        .eq("session_id", stale.sessionId);
+      expect(count).toBe(0);
+      // Resumable.
+      expect((await startSession(db, c.id, "placement", {}, NOW)).sessionId).toBe(fresh.sessionId);
+
+      await answerAll(c.id, fresh, false);
+      expect(await finishSession(db, c.id, fresh.sessionId, NOW)).toMatchObject({
+        correctCount: 0,
+        total: 8,
+        recommendedLevel: 1,
+      });
+      await expect(choosePlacementLevel(db, c.id, 2)).rejects.toThrow("level_not_allowed");
+    } finally {
+      await deleteTestUser(c.id);
+    }
+  }, 60000);
+
   it("rejects answers for foreign sessions", async () => {
     const c = await createTestUser();
     try {

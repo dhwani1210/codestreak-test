@@ -65,6 +65,21 @@ describe("celebrations and course complete", () => {
     expect(summary.celebrations).toEqual([]);
   }, 60000);
 
+  it("course stats practiceAvailable is false when practice was already done today", async () => {
+    const u = await placedUserWithLessonsDone(7);
+    const ins = await db.from("review_sessions").insert({
+      user_id: u,
+      kind: "practice",
+      question_ids: [],
+      completed_at: NOW.toISOString(),
+      completed_local_date: "2026-12-05",
+      xp_earned: 0,
+    });
+    expect(ins.error).toBeNull();
+    const { summary } = await finishLessonById(u, "l2-u1-lesson4");
+    expect(summary.courseStats).toMatchObject({ practiceAvailable: false });
+  }, 60000);
+
   it("course complete fires once: not on a repeated finish, not on a later session", async () => {
     const u = await placedUserWithLessonsDone(7);
     const { attemptId, summary } = await finishLessonById(u, "l2-u1-lesson4");

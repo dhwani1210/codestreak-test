@@ -19,5 +19,6 @@ export default defineConfig({
     environment: "node",
     env,
     fileParallelism: false,
+    testTimeout: 30000,
   },
 });

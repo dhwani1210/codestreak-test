@@ -507,7 +507,9 @@ export async function claimCourseComplete(
       .select("xp_total, longest_streak"),
   );
   if (rows.length === 0) return null;
-  const [lessonAnswers, reviewAnswers] = await Promise.all([
+  const today = toLocalDate(now, path.profile.time_zone);
+  const [practiceDoneToday, lessonAnswers, reviewAnswers] = await Promise.all([
+    path.computed.practiceAvailable ? practiceCompletedOn(db, userId, today) : Promise.resolve(false),
     db
       .from("attempt_answers")
       .select("question_id, lesson_attempts!inner(user_id)", { count: "exact", head: true })
@@ -523,7 +525,7 @@ export async function claimCourseComplete(
     xpTotal: rows[0].xp_total as number,
     longestStreak: rows[0].longest_streak as number,
     questionsAnswered: (lessonAnswers.count ?? 0) + (reviewAnswers.count ?? 0),
-    practiceAvailable: path.computed.practiceAvailable,
+    practiceAvailable: path.computed.practiceAvailable && !practiceDoneToday,
   };
 }
 

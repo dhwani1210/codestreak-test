@@ -59,7 +59,7 @@ export function LevelTestFlow({ level, total }: { level: number; total: number }
   if (session) {
     return (
       <SessionPlayer
-        title={`Level ${level} test`}
+        title={`Level ${level} test: ${session.questions.length} questions, pass with ${passMark(session.questions.length)}`}
         questions={session.questions}
         initialAnswered={session.answered}
         back={{ href: "/learn", label: "Back to path" }}

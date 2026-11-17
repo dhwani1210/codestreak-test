@@ -209,6 +209,40 @@ describe("practice and mistakes review", () => {
     expect(gone).toHaveLength(0);
   });
 
+  it("a stale open session that already has answers is closed with 0 XP and a fresh one starts", async () => {
+    const u = await placedUser();
+    const lesson = await startLesson(db, u, "l1-u1-lesson1");
+    const [q1, q2] = lesson.questions;
+    await submitAnswer(db, u, lesson.attemptId!, q1.id, wrong(await key(q1.id)));
+    await submitAnswer(db, u, lesson.attemptId!, q2.id, wrong(await key(q2.id)));
+    const ins = await db
+      .from("review_sessions")
+      .insert({ user_id: u, kind: "mistakes", question_ids: [q1.id, "removed-question-id"] })
+      .select("id")
+      .single();
+    expect(ins.error).toBeNull();
+    const ans = await db
+      .from("review_answers")
+      .insert({ session_id: ins.data!.id, question_id: q1.id, answer: await key(q1.id), is_correct: true });
+    expect(ans.error).toBeNull();
+    const before = await profile(u);
+
+    const s = await startSession(db, u, "mistakes", {}, NOW);
+    expect(s.sessionId).not.toBe(ins.data!.id);
+    expect(s.answered).toEqual({});
+    const { data: old } = await db
+      .from("review_sessions")
+      .select("completed_at, xp_earned, completed_local_date")
+      .eq("id", ins.data!.id)
+      .single();
+    expect(old!.completed_at).not.toBeNull();
+    expect(old).toMatchObject({ xp_earned: 0, completed_local_date: null });
+    const after = await profile(u);
+    expect(after.xp_total).toBe(before.xp_total);
+    expect(after.current_streak).toBe(before.current_streak);
+    expect(after.last_completed_date).toBe(before.last_completed_date);
+  });
+
   it("practice starts with outstanding mistakes the learner can see, never unseen ones", async () => {
     const u = await doneUser();
     const { data: seen } = await db.from("questions").select("id").eq("lesson_id", "l1-u1-lesson3").order("position");

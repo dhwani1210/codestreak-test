@@ -124,6 +124,17 @@ describe("level tests", () => {
     expect((await getLearningPath(db, u, NOW)).doneToday).toBe(true);
   }, 60000);
 
+  it("no level_unlocked banner when the level was already unlocked before the finish", async () => {
+    const u = await placedUser();
+    const s = await startSession(db, u, "level_test", { level: 2 }, NOW);
+    await answerAll(u, s);
+    // A concurrent unlock lands while the test is in progress.
+    await db.from("profiles").update({ unlocked_level: 2 }).eq("id", u);
+    const sum = await finishSession(db, u, s.sessionId, NOW);
+    expect(sum.passed).toBe(true);
+    expect(sum.celebrations).not.toContain("level_unlocked");
+  }, 60000);
+
   it("8/8 passes: unlocks the level, 80 XP, counts for the streak", async () => {
     const u = await placedUser();
     const s = await startSession(db, u, "level_test", { level: 2 }, NOW);
