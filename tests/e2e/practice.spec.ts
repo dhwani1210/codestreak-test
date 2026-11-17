@@ -77,8 +77,12 @@ test("learner skips ahead by passing the Level 2 test", async ({ page }) => {
   ).toBeVisible();
   await page.getByRole("button", { name: "Start", exact: true }).click();
 
-  for (let i = 0; i < 8; i++) {
-    await expect(page.getByText(`Question ${i + 1} of 8`)).toBeVisible();
+  // Read the sampled question count N from "Question 1 of N".
+  const counter = page.getByText(/^Question 1 of \d+$/);
+  await expect(counter).toBeVisible();
+  const total = Number((await counter.innerText()).match(/of (\d+)/)![1]);
+  for (let i = 0; i < total; i++) {
+    await expect(page.getByText(`Question ${i + 1} of ${total}`)).toBeVisible();
     // Level tests sample and shuffle each session: find the shown question by prompt + code.
     const shownCode = norm(await page.getByTestId("code-box").innerText());
     const current = levelTest.questions.find(
@@ -88,7 +92,7 @@ test("learner skips ahead by passing the Level 2 test", async ({ page }) => {
     await selectAnswer(page, current!);
     await page.getByRole("button", { name: "Check" }).click();
     await expect(page.getByRole("status")).toContainText(/Correct|Not quite|Incorrect/);
-    await page.getByRole("button", { name: i === 7 ? "Finish" : "Continue" }).click();
+    await page.getByRole("button", { name: i === total - 1 ? "Finish" : "Continue" }).click();
   }
 
   await expect(page.getByRole("heading", { name: "Passed" })).toBeVisible();

@@ -162,9 +162,9 @@ questions:
     choices:
       - { id: a, text: "Add attempts += 1 in the except block before continue" }
       - { id: b, text: "Change continue to pass" }
-      - { id: c, text: "Change while to if" }
+      - { id: c, text: "Move attempts += 1 to after the break" }
     answer: { kind: choice, choiceId: a }
-    explanation: "attempts never changes, so the condition stays true forever. Counting each failure makes the loop stop after 3 tries; pass or if would give up after one try instead of retrying."
+    explanation: "attempts never changes, so the condition stays true forever. Counting each failure makes the loop stop after 3 tries. pass lets the break run, so it gives up after one try, and an increment placed after break never runs."
   - id: level-test-2-q12
     level: 2
     type: review_ai
@@ -180,7 +180,7 @@ questions:
           return balance
     choices:
       - { id: r1, text: "It raises ValueError and then catches it itself, so callers never find out the withdrawal failed" }
-      - { id: r2, text: "balance -= amount cannot change a number passed in" }
+      - { id: r2, text: "except ValueError: pass is a syntax error" }
       - { id: r3, text: "raise cannot be used inside a try block" }
     answer: { kind: review, verdict: request_changes, reasonId: r1 }
     explanation: "The except block silently swallows the function's own error, so an over-large withdrawal looks like a harmless no-op. Remove the try/except and let the ValueError reach the caller."

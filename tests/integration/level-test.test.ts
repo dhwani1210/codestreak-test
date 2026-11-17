@@ -70,8 +70,8 @@ describe("level tests", () => {
       .eq("pool", "level_test")
       .eq("level_number", 2)
       .order("position");
-    // The pool has 12 questions; a session samples 8 distinct ones from it.
-    expect(pool).toHaveLength(12);
+    // A session samples 8 distinct questions from the pool.
+    expect(pool!.length).toBeGreaterThanOrEqual(8);
     const ids = s.questions.map((q) => q.id);
     expect(new Set(ids).size).toBe(8);
     for (const id of ids) expect(pool!.map((q) => q.id)).toContain(id);

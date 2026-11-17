@@ -9,8 +9,8 @@ questions:
     code: |
       def search(db, term):
           cur = db.cursor()
-          query = f"SELECT * FROM items WHERE title LIKE '%{term}%'"
-          cur.execute(query)
+          sql = f"SELECT * FROM items WHERE name LIKE '%{term}%'"
+          cur.execute(sql)
           return cur.fetchall()
     answer: { kind: line, line: 3 }
     explanation: "The user's term is pasted into the SQL text, so a quote in it can change the query. Keep the SQL fixed and pass the value as a parameter, with execute(\"... LIKE ?\", (f\"%{term}%\",))."
