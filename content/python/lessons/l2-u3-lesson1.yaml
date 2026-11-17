@@ -36,11 +36,11 @@ questions:
       def save_all(records):
           try:
               db.write(records)
-          except IOError as err:
+          except OSError as err:
               print("save failed:", err)
     choices:
       - { id: a, text: "Add raise after the print so the caller sees the error" }
-      - { id: b, text: "Change IOError to Exception" }
+      - { id: b, text: "Change OSError to Exception" }
       - { id: c, text: "Remove the print so nothing is shown" }
     answer: { kind: choice, choiceId: a }
     explanation: "Logging an error does not handle it; re-raising lets the caller decide what to do. Catching Exception would hide even more, and removing the print would hide the failure completely."

@@ -45,4 +45,4 @@ questions:
       - { id: b, text: "Indent the print line so it is inside make_label" }
       - { id: c, text: "Rename label to Label" }
     answer: { kind: choice, choiceId: a }
-    explanation: "label is local to make_label, so it vanishes when the call ends; returning it passes the value to the caller. Renaming does nothing, and indenting the print would move it into the function where it never runs."
+    explanation: "label is local to make_label, so it vanishes when the call ends; returning it passes the value to the caller. Renaming does nothing, and indenting the last line only causes an IndentationError."

@@ -21,7 +21,7 @@ questions:
     explanation: "The else block runs when the try block raises nothing, and finally always runs last. int(\"4\") succeeds, so the output is ok 4 and then done."
   - id: l2-u3-lesson2-q2
     type: tap_bug
-    prompt: to_int("x") should return 0 for bad input, but it returns None. Tap the buggy line.
+    prompt: to_int("x") should return 0 for bad input, but it returns None. Tap the line in the except block that needs to change.
     code: |
       def to_int(text):
           try:

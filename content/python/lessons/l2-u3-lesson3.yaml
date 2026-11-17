@@ -18,17 +18,21 @@ questions:
     answer: { kind: choice, choiceId: b }
     explanation: "A for loop's else block runs when the loop finishes without hitting break. No number is even, so break never runs and none is printed."
   - id: l2-u3-lesson3-q2
-    type: tap_bug
-    prompt: This loop should print the odd numbers below 5, but it never ends. Tap the buggy line.
+    type: pick_fix
+    prompt: This should print 0, 1, 3, 4 (skipping 2), but it hangs once i reaches 2. Which fix is right?
     code: |
       i = 0
       while i < 5:
-          if i % 2 == 0:
+          if i == 2:
               continue
           print(i)
           i += 1
-    answer: { kind: line, line: 4 }
-    explanation: "When i is even, continue jumps back to the top before i += 1 runs, so i stays 0 forever. The counter must be advanced before the continue."
+    choices:
+      - { id: a, text: "Add i += 1 on the line before continue" }
+      - { id: b, text: "Change continue to break" }
+      - { id: c, text: "Change i == 2 to i != 2" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "When i is 2, continue jumps back to the loop test before i += 1 runs, so i stays 2 forever. Advancing i before the continue fixes it; break would stop the loop early, and i != 2 would hang at 0."
   - id: l2-u3-lesson3-q3
     type: pick_fix
     prompt: This should print "none" once if there is no negative number, but it prints it for every non-negative number. Which fix is right?
