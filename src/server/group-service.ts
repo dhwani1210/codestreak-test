@@ -73,7 +73,7 @@ async function loadActivity(
         .lt("completed_at", to.toISOString());
       if (excludePlacement) query = query.neq("kind", "placement");
       const page = must(
-        await query.order("completed_at").range(offset, offset + PAGE - 1).returns<ActivityRow[]>(),
+        await query.order("completed_at").order("id").range(offset, offset + PAGE - 1).returns<ActivityRow[]>(),
       );
       rows.push(...page);
       if (page.length < PAGE) break;

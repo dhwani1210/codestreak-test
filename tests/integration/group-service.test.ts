@@ -142,7 +142,9 @@ describe("group evaluation", () => {
     // 11-02: only A finishes; B has a stale (never really completed) attempt. Missed.
     await lesson(a, "2026-11-02T18:00:00Z");
     await lesson(b, "2026-11-02T18:00:00Z", null);
-    // 11-03: only a placement session by B. Missed.
+    // 11-03: A finishes; B only has a placement session. Roster 3 needs 2: missed, but it would be
+    // met (and the final streak 3) if placement sessions counted.
+    await lesson(a, "2026-11-03T18:00:00Z");
     await review(b, "placement", "2026-11-03T18:00:00Z");
     // 11-04: A and B finish. Met.
     await lesson(a, "2026-11-04T18:00:00Z");
@@ -178,6 +180,21 @@ describe("group evaluation", () => {
     await lesson(k, "2026-11-03T19:30:00Z");
     const state = await evaluateGroup(db, g, new Date("2026-11-04T15:00:00Z"));
     expect(state).toEqual({ streak: 1, paused: false, lastEvaluatedDate: "2026-11-03" });
+  });
+
+  it("rejects a second active membership for the same (group, user)", async () => {
+    const g = await makeGroup("2026-11-01T12:00:00Z", [{ user: a, joinedAt: "2026-10-25T12:00:00Z" }]);
+    const dup = await db
+      .from("group_members")
+      .insert({ group_id: g, user_id: a.id, joined_at: "2026-10-26T12:00:00Z" });
+    expect(dup.error?.code).toBe("23505");
+    // Rejoining after leaving is fine.
+    const left = await db.from("group_members").update({ left_at: "2026-10-27T12:00:00Z" }).eq("group_id", g);
+    expect(left.error).toBeNull();
+    const rejoin = await db
+      .from("group_members")
+      .insert({ group_id: g, user_id: a.id, joined_at: "2026-10-28T12:00:00Z" });
+    expect(rejoin.error).toBeNull();
   });
 
   it("counts a user once and respects leaving before the day starts", async () => {
