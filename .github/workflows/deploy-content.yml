@@ -1,9 +1,15 @@
 name: Deploy content
 
+# Runs only after the CI workflow succeeds for a push to main (or manually).
 on:
-  push:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: deploy-content
@@ -11,22 +17,33 @@ concurrency:
 
 jobs:
   deploy:
+    # workflow_run also fires for failed runs and for pull requests whose head branch is
+    # named main (including forks), so require a successful push run.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
-    env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-      SUPABASE_PROD_REF: ${{ secrets.SUPABASE_PROD_REF }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Deploy exactly the commit CI tested.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
-      - name: Link production project
-        run: npx supabase@3.2.0 link --project-ref "$SUPABASE_PROD_REF" -p "$SUPABASE_DB_PASSWORD"
+      # No dependency install scripts run with secrets around; tsx/esbuild work without them.
+      - run: npm ci --ignore-scripts
+      # --remote=<ref> targets the project directly, so no separate `supabase link` step.
       - name: Apply migrations
-        run: npx supabase@3.2.0 db push --remote --yes -p "$SUPABASE_DB_PASSWORD"
+        run: npx supabase@3.2.0 db push --remote="$SUPABASE_PROD_REF" --yes -p "$SUPABASE_DB_PASSWORD"
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROD_REF: ${{ secrets.SUPABASE_PROD_REF }}
       - name: Sync content
         run: npm run content:sync
         env:
