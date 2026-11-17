@@ -188,12 +188,27 @@ describe("lesson service", () => {
     const r3 = await finishLesson(db, userId, s3.attemptId!, new Date("2026-12-06T15:00:00Z"));
     expect(r3.streak).toMatchObject({ current: 2, increased: true });
 
-    // Started 23:58 Dec 6 Toronto (04:58Z), finished 00:01 Dec 7 Toronto (05:01Z).
+    // Start time is irrelevant: the finish instant (00:01 Dec 7 Toronto, 05:01Z) decides the day.
     const s4 = await startLesson(db, userId, L4);
     await answerAll(s4);
     const r4 = await finishLesson(db, userId, s4.attemptId!, new Date("2026-12-07T05:01:00Z"));
     expect(r4.streak).toMatchObject({ current: 3, increased: true });
     expect((await profile()).last_completed_date).toBe("2026-12-07");
+  });
+
+  it("uses the profile time zone, not UTC, for the local day", async () => {
+    // 03:00Z Dec 8 is 22:00 Dec 7 in Toronto: UTC says Dec 8, local says Dec 7.
+    // Lesson 4 was completed on local Dec 7, so doneToday is true only with the right zone.
+    const path = await getLearningPath(db, userId, new Date("2026-12-08T03:00:00Z"));
+    expect(path.doneToday).toBe(true);
+    expect(path.streak).toBe(3);
+    const { data } = await db
+      .from("lesson_attempts")
+      .select("completed_local_date")
+      .eq("user_id", userId)
+      .eq("lesson_id", L4)
+      .single();
+    expect(data!.completed_local_date).toBe("2026-12-07");
   });
 
   it("completed lesson opens in review mode with explanations", async () => {
