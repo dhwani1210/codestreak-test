@@ -32,7 +32,12 @@ export function GroupManage({
     setError(null);
     start(async () => {
       const result = await leaveGroupAction(groupId);
-      if (result && !result.ok) setError(MESSAGES[result.error]);
+      if (result && !result.ok) {
+        if (result.error === "not_member") {
+          setError("You're no longer in this group.");
+          router.refresh();
+        } else setError(MESSAGES[result.error]);
+      }
     });
   }
 

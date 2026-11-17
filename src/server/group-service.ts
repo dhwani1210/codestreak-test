@@ -371,11 +371,23 @@ export async function listMyGroups(
   return out;
 }
 
-async function callLeave(db: Db, groupId: string, userId: string, now: Date): Promise<"left" | "deleted"> {
+async function callLeave(
+  db: Db,
+  groupId: string,
+  userId: string,
+  now: Date,
+  actorId: string | null = null,
+): Promise<"left" | "deleted"> {
   const result = must(
-    await db.rpc("leave_group", { p_group_id: groupId, p_user_id: userId, p_now: now.toISOString() }),
+    await db.rpc("leave_group", {
+      p_group_id: groupId,
+      p_user_id: userId,
+      p_now: now.toISOString(),
+      p_actor: actorId,
+    }),
   ) as string;
   if (result === "left" || result === "deleted") return result;
+  if (result === "not_owner" || result === "use_leave") throw new Error(result);
   throw new Error("not_member");
 }
 
@@ -397,10 +409,5 @@ export async function removeMember(
   memberId: string,
   now: Date,
 ): Promise<void> {
-  const group = must(
-    await db.from("groups").select("owner_id").eq("id", groupId).maybeSingle<{ owner_id: string | null }>(),
-  );
-  if (!group || group.owner_id !== ownerId) throw new Error("not_owner");
-  if (memberId === ownerId) throw new Error("use_leave");
-  await callLeave(db, groupId, memberId, now);
+  await callLeave(db, groupId, memberId, now, ownerId);
 }

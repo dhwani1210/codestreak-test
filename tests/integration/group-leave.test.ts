@@ -87,6 +87,40 @@ describe("leave, remove and ownership", () => {
     expect(view).toMatchObject({ isOwner: true, timeZone: TORONTO });
   });
 
+  it("owner plus exactly one other member: the other becomes owner, time zone unchanged", async () => {
+    const [a, k] = users;
+    const { groupId } = await newGroup(a, [k], ["2026-11-01T00:00:00Z", "2026-11-02T00:00:00Z"]);
+    await leaveGroup(db, a.id, groupId, NOW);
+    const g = await db.from("groups").select("owner_id, time_zone").eq("id", groupId).single();
+    expect(g.data).toEqual({ owner_id: k.id, time_zone: TORONTO });
+    expect(await getGroupView(db, k.id, groupId, NOW)).toMatchObject({ isOwner: true, timeZone: TORONTO });
+  });
+
+  it("an ex-owner who already left cannot remove anyone", async () => {
+    const [a, , c, b] = users;
+    const { groupId } = await newGroup(a, [b, c], [
+      "2026-11-01T00:00:00Z",
+      "2026-11-02T00:00:00Z",
+      "2026-11-03T00:00:00Z",
+    ]);
+    await leaveGroup(db, a.id, groupId, NOW);
+    await expect(removeMember(db, a.id, groupId, c.id, NOW)).rejects.toThrow(/not_owner|not_member/);
+    const view = await getGroupView(db, c.id, groupId, NOW);
+    expect("notMember" in view).toBe(false);
+  });
+
+  it("authenticated clients cannot call leave_group (42501)", async () => {
+    const [a] = users;
+    const { groupId } = await createGroup(db, a.id, "Locked");
+    groupIds.push(groupId);
+    const r = await a.client.rpc("leave_group", {
+      p_group_id: groupId,
+      p_user_id: a.id,
+      p_now: NOW.toISOString(),
+    });
+    expect(r.error?.code).toBe("42501");
+  });
+
   it("ties on joined_at go to the lowest user id", async () => {
     const [a, , c, b] = users;
     const same = "2026-11-02T00:00:00Z";
