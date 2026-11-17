@@ -123,21 +123,44 @@ describe("row level security", () => {
     expect(data).toBeNull();
   });
 
-  it("blocks updating xp_total but allows time_zone", async () => {
-    const bad = await a.client
+  it("profiles are read-only to clients: xp_total, username and time_zone updates are denied", async () => {
+    for (const change of [{ xp_total: 999 }, { time_zone: "Asia/Kolkata" }, { username: "sneaky_a" }]) {
+      const res = await a.client.from("profiles").update(change).eq("id", a.id).select("id");
+      expect(res.error?.code, JSON.stringify(change)).toBe(DENIED);
+    }
+    const { data } = await admin()
       .from("profiles")
-      .update({ xp_total: 999 })
-      .eq("id", a.id);
-    expect(bad.error).not.toBeNull();
-
-    const ok = await a.client
-      .from("profiles")
-      .update({ time_zone: "Asia/Kolkata" })
+      .select("xp_total, time_zone, username")
       .eq("id", a.id)
-      .select("time_zone")
       .single();
-    expect(ok.error).toBeNull();
-    expect(ok.data?.time_zone).toBe("Asia/Kolkata");
+    expect(data).toEqual({ xp_total: 0, time_zone: "UTC", username: null });
+  });
+
+  it("user B cannot read A's answers or change A's profile", async () => {
+    const asA = await a.client.from("attempt_answers").select("question_id");
+    expect(asA.error).toBeNull();
+    expect(asA.data).toEqual([{ question_id: QUESTION }]);
+
+    const asB = await b.client
+      .from("attempt_answers")
+      .select("question_id")
+      .eq("attempt_id", attemptId);
+    expect(asB.error).toBeNull();
+    expect(asB.data).toEqual([]);
+
+    const bProfiles = await b.client.from("profiles").select("id").eq("id", a.id);
+    expect(bProfiles.data).toEqual([]);
+
+    const bUpdate = await b.client
+      .from("profiles")
+      .update({ time_zone: "Asia/Tokyo" })
+      .eq("id", a.id)
+      .select("id");
+    // Denied outright now that clients have no UPDATE grant; even with one, RLS would match 0 rows.
+    expect(bUpdate.data ?? []).toEqual([]);
+    expect(bUpdate.error?.code).toBe(DENIED);
+    const { data } = await admin().from("profiles").select("time_zone").eq("id", a.id).single();
+    expect(data?.time_zone).toBe("UTC");
   });
 
   it("scopes lesson_attempts to the owner and blocks client inserts", async () => {
