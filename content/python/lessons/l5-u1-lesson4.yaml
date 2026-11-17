@@ -1,0 +1,49 @@
+id: l5-u1-lesson4
+title: Shell commands from input
+questions:
+  - id: l5-u1-lesson4-q1
+    type: review_ai
+    prompt: An AI assistant wrote this helper for a web tool. Approve it, or request changes and pick the main problem.
+    code: |
+      import subprocess
+
+      def list_dir(folder):
+          cmd = "ls -l " + folder
+          subprocess.run(cmd, shell=True)
+    choices:
+      - { id: r1, text: "folder is pasted into a shell command, so input like \"x; other-command\" runs a second command" }
+      - { id: r2, text: "subprocess.run cannot start the ls program" }
+      - { id: r3, text: "Strings cannot be joined with +" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "With shell=True the whole string goes to a shell, which treats characters like ; and | as commands. Pass a list instead: subprocess.run([\"ls\", \"-l\", folder])."
+  - id: l5-u1-lesson4-q2
+    type: predict_output
+    prompt: "What does this code print? (sys.argv[1:] holds the arguments after the script text.)"
+    code: |
+      import subprocess, sys
+      host = "a; echo hi"
+      code = "import sys; print(sys.argv[1:])"
+      r = subprocess.run([sys.executable, "-c", code, host],
+                         capture_output=True, text=True)
+      print(r.stdout.strip())
+    choices:
+      - { id: a, text: "['a; echo hi']" }
+      - { id: b, text: "['a', 'echo hi']" }
+      - { id: c, text: "['a;', 'echo', 'hi']" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "With a list and no shell, each item is passed as exactly one argument, so the semicolon is just text. That is why list form is the safe way to run a command with user input."
+  - id: l5-u1-lesson4-q3
+    type: pick_fix
+    prompt: The AI pings a host the user typed. Which fix removes the command-injection risk?
+    code: |
+      import subprocess
+
+      def ping(host):
+          cmd = "ping -c 1 " + host
+          subprocess.run(cmd, shell=True)
+    choices:
+      - { id: a, text: "subprocess.run([\"ping\", \"-c\", \"1\", host])" }
+      - { id: b, text: "Keep shell=True but use host.replace(\";\", \"\")" }
+      - { id: c, text: "Run it with os.system(cmd) instead" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "A list runs ping directly with host as a single argument and no shell involved. Removing ; still leaves | & and $( ) working, and os.system also uses a shell."

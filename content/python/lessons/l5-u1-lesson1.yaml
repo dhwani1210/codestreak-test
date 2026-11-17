@@ -1,0 +1,44 @@
+id: l5-u1-lesson1
+title: SQL built from strings
+questions:
+  - id: l5-u1-lesson1-q1
+    type: predict_output
+    prompt: "What does this code print? (No user is named \"' OR '1'='1\".)"
+    code: |
+      import sqlite3
+      db = sqlite3.connect(":memory:")
+      db.execute("CREATE TABLE u (name TEXT)")
+      db.executemany("INSERT INTO u VALUES (?)", [("ann",), ("bob",)])
+      name = "' OR '1'='1"
+      q = "SELECT name FROM u WHERE name = '" + name + "'"
+      print(len(db.execute(q).fetchall()))
+    choices:
+      - { id: a, text: "0" }
+      - { id: b, text: "1" }
+      - { id: c, text: "2" }
+    answer: { kind: choice, choiceId: c }
+    explanation: "The quote in the input ends the string, so the query becomes WHERE name = '' OR '1'='1' and matches every row. Text pasted into SQL is read as SQL, not as data."
+  - id: l5-u1-lesson1-q2
+    type: tap_bug
+    prompt: The AI wrote this order lookup. Tap the line that makes it open to SQL injection.
+    code: |
+      def get_orders(db, user_id):
+          cur = db.cursor()
+          sql = "SELECT * FROM orders WHERE user = '%s'" % user_id
+          cur.execute(sql)
+          return cur.fetchall()
+    answer: { kind: line, line: 3 }
+    explanation: "Formatting user_id into the SQL text lets the caller change the query itself. Keep the SQL fixed and pass the value separately with a ? placeholder."
+  - id: l5-u1-lesson1-q3
+    type: pick_fix
+    prompt: The AI builds this query from user input, which allows SQL injection. Which fix is right?
+    code: |
+      def find_user(db, name):
+          sql = f"SELECT * FROM users WHERE name = '{name}'"
+          return db.execute(sql).fetchone()
+    choices:
+      - { id: a, text: "Use db.execute(\"SELECT * FROM users WHERE name = ?\", (name,))" }
+      - { id: b, text: "Strip spaces with name.replace(\" \", \"\") before formatting it in" }
+      - { id: c, text: "Convert it with name.lower() before formatting it in" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "A ? placeholder sends the value to the database separately from the SQL, so it can never change the query. Removing spaces or changing case still leaves the quote trick (such as 'OR'1'='1) working."

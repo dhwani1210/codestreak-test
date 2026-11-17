@@ -1,0 +1,46 @@
+id: l5-u1-lesson2
+title: Placeholders in practice
+questions:
+  - id: l5-u1-lesson2-q1
+    type: breaking_input
+    prompt: Which name makes this function raise an exception?
+    code: |
+      def count(db, name):
+          q = "SELECT COUNT(*) FROM u WHERE name = '" + name + "'"
+          return db.execute(q).fetchone()[0]
+    choices:
+      - { id: a, text: "ann" }
+      - { id: b, text: "O'Brien" }
+      - { id: c, text: "mary jane" }
+    answer: { kind: choice, choiceId: b }
+    explanation: "The apostrophe ends the SQL string early, leaving Brien' as invalid SQL, so sqlite3 raises OperationalError. A ? placeholder would treat O'Brien as plain data."
+  - id: l5-u1-lesson2-q2
+    type: predict_output
+    prompt: "What does this code print? (No user is named \"' OR '1'='1\".)"
+    code: |
+      import sqlite3
+      db = sqlite3.connect(":memory:")
+      db.execute("CREATE TABLE u (name TEXT)")
+      db.executemany("INSERT INTO u VALUES (?)", [("ann",), ("bob",)])
+      payload = "' OR '1'='1"
+      sql = "SELECT name FROM u WHERE name = ?"
+      print(len(db.execute(sql, (payload,)).fetchall()))
+    choices:
+      - { id: a, text: "0" }
+      - { id: b, text: "1" }
+      - { id: c, text: "2" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "With a placeholder the whole payload is compared as one name, and no row has that name. The same text built into the query would have matched every row."
+  - id: l5-u1-lesson2-q3
+    type: review_ai
+    prompt: An AI assistant wrote this helper. Approve it, or request changes and pick the main problem.
+    code: |
+      def rows(db, table):
+          sql = "SELECT * FROM ?"
+          return db.execute(sql, (table,)).fetchall()
+    choices:
+      - { id: r1, text: "A placeholder can stand for a value but not a table name, so this raises an error" }
+      - { id: r2, text: "execute cannot take a tuple as its second argument" }
+      - { id: r3, text: "fetchall does not exist on sqlite3 results" }
+    answer: { kind: review, verdict: request_changes, reasonId: r1 }
+    explanation: "Placeholders only replace values, so SELECT * FROM ? is a syntax error. Check the table name against a fixed set of allowed names and then build the SQL from the allowed name."

@@ -99,4 +99,11 @@ levels:
           - l4-u3-lesson4
   - number: 5
     title: Ship it safely
-    units: []
+    units:
+      - id: l5-u1
+        title: Injection, eval and exec
+        lessons:
+          - l5-u1-lesson1
+          - l5-u1-lesson2
+          - l5-u1-lesson3
+          - l5-u1-lesson4

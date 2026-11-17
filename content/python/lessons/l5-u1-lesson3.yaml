@@ -1,0 +1,40 @@
+id: l5-u1-lesson3
+title: eval and exec on input
+questions:
+  - id: l5-u1-lesson3-q1
+    type: predict_output
+    prompt: What does this code print?
+    code: |
+      code = "x = 5\ny = x * 2"
+      ns = {}
+      exec(code, ns)
+      print(ns["y"])
+    choices:
+      - { id: a, text: "10" }
+      - { id: b, text: "5" }
+      - { id: c, text: "x * 2" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "exec runs the string as real Python statements, so x and y get assigned and y is 10. If that string came from a user, they could run any code they like."
+  - id: l5-u1-lesson3-q2
+    type: tap_bug
+    prompt: The AI wrote a web calculator. Tap the line that lets a visitor run arbitrary code.
+    code: |
+      def calc(request):
+          expr = request.get("expr", "")
+          if len(expr) > 50:
+              return "too long"
+          return eval(expr)
+    answer: { kind: line, line: 5 }
+    explanation: "eval runs any Python expression, including calls that read files or start programs, and a length limit does not make that safe. Parse the input yourself (for example, with int or float) instead."
+  - id: l5-u1-lesson3-q3
+    type: pick_fix
+    prompt: The AI turns user text such as "[1, 2, 3]" into a list with eval. Which fix is safe and still works?
+    code: |
+      def parse_list(text):
+          return eval(text)
+    choices:
+      - { id: a, text: "return ast.literal_eval(text)  (after import ast)" }
+      - { id: b, text: "return eval(text.strip())" }
+      - { id: c, text: "return list(text)" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "ast.literal_eval only accepts literals such as numbers, strings and lists, and rejects anything else. strip() leaves eval just as dangerous, and list(text) splits the text into characters instead of parsing it."
