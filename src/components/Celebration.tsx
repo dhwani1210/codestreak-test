@@ -30,10 +30,12 @@ export function CelebrationBanners({
     <ul className="celebrations" aria-label="Celebrations">
       {items.map((c) => (
         <li key={c} className="celebration">
-          <span aria-hidden="true">🎉 </span>
-          {c === "level_unlocked" && unlockedLevel !== undefined
-            ? `Level ${unlockedLevel} unlocked!`
-            : BANNERS[c]}
+          <span className="sweep">
+            <span aria-hidden="true">🎉 </span>
+            {c === "level_unlocked" && unlockedLevel !== undefined
+              ? `Level ${unlockedLevel} unlocked!`
+              : BANNERS[c]}
+          </span>
         </li>
       ))}
     </ul>
@@ -43,7 +45,9 @@ export function CelebrationBanners({
 export function CourseComplete({ stats }: { stats: CourseStats }) {
   return (
     <section className="summary course-complete" aria-labelledby="course-complete-h">
-      <h1 id="course-complete-h">Congratulations — course complete!</h1>
+      <h1 id="course-complete-h">
+        <span className="sweep">Congratulations — course complete!</span>
+      </h1>
       <p>You&apos;ve reached the end of the course.</p>
       <dl className="course-stats">
         <div>

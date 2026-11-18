@@ -36,7 +36,7 @@ export function SettingsForm({
   }, [timeZone]);
 
   return (
-    <form action={formAction} className="auth-form card">
+    <form action={formAction} className="auth-form block block-first">
       <label className="auth-label">
         Username
         <input

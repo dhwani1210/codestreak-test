@@ -6,7 +6,7 @@ import { deleteAccountAction } from "@/app/actions/profile";
 export function DeleteAccountForm() {
   const [state, formAction, pending] = useActionState(deleteAccountAction, null);
   return (
-    <form action={formAction} className="auth-form card" aria-labelledby="delete-h">
+    <form action={formAction} className="auth-form block" aria-labelledby="delete-h">
       <h2 id="delete-h">Delete account</h2>
       <p className="auth-note">
         This permanently deletes your account and all your lesson activity. You
@@ -30,13 +30,9 @@ export function DeleteAccountForm() {
         </p>
       )}
       <button
-        className="auth-btn"
+        className="auth-btn btn-danger"
         type="submit"
         disabled={pending}
-        style={{
-          background: "var(--color-incorrect)",
-          borderColor: "var(--color-incorrect)",
-        }}
       >
         {pending ? "Deleting..." : "Delete my account"}
       </button>

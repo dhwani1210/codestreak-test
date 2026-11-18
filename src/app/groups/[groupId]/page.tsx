@@ -32,7 +32,7 @@ async function Body({
         <h1>You&apos;re not in this group</h1>
         <p className="auth-note">Enter an invite code to join.</p>
         <JoinGroupForm />
-        <Link href="/groups" className="auth-links">
+        <Link href="/groups" className="back-link">
           Back to your groups
         </Link>
       </>
@@ -50,15 +50,18 @@ async function Body({
   return (
     <>
       {welcome === "back" && <WelcomeBack />}
-      <h1 className="group-name">{view.name}</h1>
-      <Link href="/groups" className="auth-links">
+      <Link href="/groups" className="back-link">
         All groups
       </Link>
+      <h1 className="group-name">{view.name}</h1>
       <CopyCode code={view.inviteCode} />
-      <section className="card" aria-labelledby="streak-h">
-        <h2 id="streak-h">
-          <span aria-hidden="true">🔥 </span>
-          Group streak: {view.streak}
+      <section className="streak streak-group" aria-labelledby="streak-h">
+        <h2 id="streak-h" className="streak-main">
+          <span className="streak-num" aria-hidden="true">
+            <span className="streak-swash">{view.streak}</span>
+          </span>
+          <span className="streak-label" aria-hidden="true">day group streak</span>
+          <span className="sr-only">Group streak: {view.streak}</span>
         </h2>
         {risk && <p role="status">{risk}</p>}
         {yday && <p className="auth-note" data-testid="yesterday">{yday}</p>}

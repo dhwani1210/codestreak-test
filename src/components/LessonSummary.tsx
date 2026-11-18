@@ -14,14 +14,16 @@ export function LessonSummary({ summary }: { summary: Summary }) {
   }
   return (
     <section className="summary" aria-labelledby="summary-h">
-      <h1 id="summary-h">Lesson complete</h1>
+      <h1 id="summary-h">
+        <span className="sweep">Lesson complete</span>
+      </h1>
       <CelebrationBanners celebrations={summary.celebrations} />
       <p className="summary-score">
         Score: {summary.correctCount} / {summary.total}
       </p>
       <p className="summary-xp">+{summary.xpEarned} XP</p>
-      <p>
-        🔥 Streak: {pluralize(summary.streak.current, "day")}
+      <p className="summary-streak">
+        <span aria-hidden="true">🔥 </span>Streak: {pluralize(summary.streak.current, "day")}
         {summary.streak.increased ? (summary.streak.current === 1 ? " (started today)" : " (extended today)") : ""}
       </p>
       {summary.streak.freezesUsed > 0 && (

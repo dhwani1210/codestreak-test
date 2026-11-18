@@ -27,8 +27,9 @@ export function CodeBlock({
           const n = i + 1;
           const classes = ["code-line"];
           if (n === highlightLine) classes.push("code-line-correct");
-          if (n === selectedLine) classes.push("code-line-selected");
           const submitted = highlightLine !== undefined;
+          if (n === selectedLine) classes.push("code-line-selected");
+          if (submitted && n === selectedLine && n !== highlightLine) classes.push("code-line-wrong");
           const notes: string[] = [];
           if (n === highlightLine) notes.push("correct line");
           if (submitted && n === selectedLine) notes.push("your answer");

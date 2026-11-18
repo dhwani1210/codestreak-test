@@ -27,33 +27,48 @@ async function Body() {
   return (
     <>
       <header className="learn-head">
-        <h1>Your lessons</h1>
-        <p className="learn-stats">
-          <span>
-            <span aria-hidden="true">🔥 {path.streak}</span>
+        <div className="learn-bar">
+          <h1>Your lessons</h1>
+          <nav className="learn-nav" aria-label="Account">
+            <Link href="/groups" className="auth-btn auth-btn-secondary btn-link">
+              Groups
+            </Link>
+            <Link href="/settings" className="auth-btn auth-btn-secondary btn-link">
+              Settings
+            </Link>
+            <MuteToggle />
+            <form action={signOut}>
+              <button className="auth-btn auth-btn-secondary" type="submit">
+                Sign out
+              </button>
+            </form>
+          </nav>
+        </div>
+        <div className="streak">
+          <p className="streak-main">
+            <span className="streak-num" aria-hidden="true">
+              <span className="streak-swash">{path.streak}</span>
+            </span>
+            <span className="streak-label" aria-hidden="true">day streak</span>
             <span className="sr-only">Streak: {pluralize(path.streak, "day")}</span>
-          </span>
-          <span>
-            <span aria-hidden="true">🧊 {path.freezes}</span>
-            <span className="sr-only">{pluralize(path.freezes, "streak freeze")}</span>
-          </span>
-          <span>{path.xpTotal} XP</span>
-        </p>
-        <p className="auth-note">{FREEZE_HINT}</p>
-        <Link href="/groups" className="auth-btn auth-btn-secondary btn-link">
-          Groups
-        </Link>
-        <Link href="/settings" className="auth-btn auth-btn-secondary btn-link">
-          Settings
-        </Link>
-        <MuteToggle />
-        <form action={signOut}>
-          <button className="auth-btn auth-btn-secondary" type="submit">
-            Sign out
-          </button>
-        </form>
+          </p>
+          <p className="streak-meta">
+            <span>
+              <span aria-hidden="true">
+                Freezes <strong>{path.freezes}</strong>
+              </span>
+              <span className="sr-only">{pluralize(path.freezes, "streak freeze")}</span>
+            </span>
+            <span>
+              <span aria-hidden="true">
+                XP <strong>{path.xpTotal}</strong>
+              </span>
+              <span className="sr-only">{path.xpTotal} XP</span>
+            </span>
+          </p>
+        </div>
+        <p className="auth-note streak-hint">{FREEZE_HINT}</p>
       </header>
-      <InstallCard />
       {path.endedStreak !== null && (
         <p className="card" role="status" data-testid="streak-ended">
           Your {path.endedStreak}-day streak ended. Start a new one today.
@@ -78,7 +93,7 @@ async function Body() {
         </section>
       ) : path.nextLessonId ? (
         path.doneToday ? (
-          <section className="card" aria-labelledby="today-h">
+          <section className="card today" aria-labelledby="today-h">
             <h2 id="today-h">Daily goal done ✓ — keep going</h2>
             <p className="auth-note">Any lesson, mistakes review, practice or level test keeps your streak.</p>
             <Link href={`/lesson/${path.nextLessonId}`} className="auth-btn btn-link">
@@ -86,7 +101,7 @@ async function Body() {
             </Link>
           </section>
         ) : (
-          <section className="card" aria-labelledby="today-h">
+          <section className="card today" aria-labelledby="today-h">
             <h2 id="today-h">Today&apos;s challenge</h2>
             <p className="auth-note">3 questions · about 5 minutes · a lesson, mistakes review, practice or level test each day keeps your streak</p>
             <Link href={`/lesson/${path.nextLessonId}`} className="auth-btn btn-link">
@@ -136,7 +151,8 @@ async function Body() {
           </Link>
         </section>
       )}
-      <PathMap levels={path.levels} />
+      <InstallCard />
+      <PathMap levels={path.levels} nextLessonId={path.nextLessonId} />
     </>
   );
 }

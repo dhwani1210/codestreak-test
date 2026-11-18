@@ -22,7 +22,8 @@ export function MuteToggle() {
         setState(!muted);
       }}
     >
-      <span aria-hidden="true">{muted ? "🔇" : "🔊"}</span> Mute sounds
+      <span aria-hidden="true">{muted ? "🔇" : "🔊"}</span>{" "}
+      <span className="mute-label">Mute sounds</span>
     </button>
   );
 }

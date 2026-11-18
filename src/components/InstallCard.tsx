@@ -27,21 +27,23 @@ export function InstallCard() {
     <section className="card" aria-labelledby="install-h">
       <h2 id="install-h">Add CodeStreak to your home screen</h2>
       <p className="auth-note">Open it like an app, one tap from your home screen.</p>
-      <Link href="/install" className="auth-btn btn-link">
-        Install CodeStreak
-      </Link>
-      <button
-        type="button"
-        className="auth-btn auth-btn-secondary"
-        onClick={() => {
-          try {
-            localStorage.setItem(KEY, "1");
-          } catch {}
-          setShow(false);
-        }}
-      >
-        Dismiss
-      </button>
+      <div className="card-actions">
+        <Link href="/install" className="auth-btn btn-link">
+          Install CodeStreak
+        </Link>
+        <button
+          type="button"
+          className="auth-btn auth-btn-secondary"
+          onClick={() => {
+            try {
+              localStorage.setItem(KEY, "1");
+            } catch {}
+            setShow(false);
+          }}
+        >
+          Dismiss
+        </button>
+      </div>
     </section>
   );
 }

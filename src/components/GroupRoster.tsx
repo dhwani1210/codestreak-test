@@ -47,7 +47,7 @@ export function GroupRoster({
   }
 
   return (
-    <section className="card" aria-labelledby="roster-h">
+    <section className="block" aria-labelledby="roster-h">
       <h2 id="roster-h">Today</h2>
       {today.roster.length > 0 && (
         <p className="auth-note">{`${doneCount} of ${today.roster.length} counting today done · ${today.needed} needed for the streak`}</p>
@@ -64,14 +64,14 @@ export function GroupRoster({
           {nudgedMe.join(", ")} nudged you today
         </p>
       )}
-      <ul className="group-list">
+      <ul className="group-list roster">
         {today.members.map((r) => {
           const name = r.username ?? "Unnamed";
           const sent = nudged.has(r.userId);
           return (
             <li key={r.userId}>
               <span className="group-name">{name}</span>
-              <span>
+              <span className={r.finishedToday ? "roster-state roster-done" : "roster-state"}>
                 {r.finishedToday ? "Done today ✓" : "Not yet"}
                 {!r.onRoster && <small className="auth-note"> · Counts from tomorrow</small>}
               </span>

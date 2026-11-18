@@ -14,6 +14,9 @@ async function Body({ searchParams }: { searchParams: Promise<{ left?: string | 
   const groups = await listMyGroups(createAdminSupabase(), user.id, new Date());
   return (
     <>
+      <Link href="/learn" className="back-link">
+        Back to lessons
+      </Link>
       <h1>Study groups</h1>
       {left && (
         <p role="status" className="card" data-testid="left-note">
@@ -21,10 +24,7 @@ async function Body({ searchParams }: { searchParams: Promise<{ left?: string | 
           {gone ? "The group had no other members, so it was deleted." : "You can rejoin with the invite code."}
         </p>
       )}
-      <Link href="/learn" className="auth-links">
-        Back to lessons
-      </Link>
-      <section aria-labelledby="mine-h" className="card">
+      <section aria-labelledby="mine-h" className="block block-first">
         <h2 id="mine-h">Your groups</h2>
         {groups.length === 0 ? (
           <>
@@ -44,11 +44,11 @@ async function Body({ searchParams }: { searchParams: Promise<{ left?: string | 
           </ul>
         )}
       </section>
-      <section aria-labelledby="create-h" className="card">
+      <section aria-labelledby="create-h" className="block">
         <h2 id="create-h">Create a group</h2>
         <CreateGroupForm />
       </section>
-      <section aria-labelledby="join-h" className="card">
+      <section aria-labelledby="join-h" className="block">
         <h2 id="join-h">Join with a code</h2>
         <JoinGroupForm />
       </section>

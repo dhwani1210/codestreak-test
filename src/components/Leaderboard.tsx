@@ -26,16 +26,16 @@ export function Leaderboard({
   week: GroupView["week"];
 }) {
   return (
-    <section className="card" aria-labelledby="board-h">
+    <section className="block" aria-labelledby="board-h">
       <h2 id="board-h">This week&apos;s leaderboard</h2>
       <p className="auth-note" data-testid="week-range">
         XP this week · {formatWeek(week)}
       </p>
-      <ol className="group-list">
+      <ol className="group-list board">
         {rows.map((r) => (
           <li key={r.userId}>
             <span>{r.username ?? "Unnamed"}</span>
-            <span>{r.xp} XP this week</span>
+            <span className="board-xp">{r.xp} XP this week</span>
           </li>
         ))}
       </ol>
