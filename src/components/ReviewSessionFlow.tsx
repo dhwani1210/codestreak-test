@@ -42,6 +42,14 @@ function ReviewResult({ summary, heading }: { summary: SessionSummary; heading: 
         Score: {summary.correctCount} / {summary.total}
       </p>
       <p>{summary.xpEarned} XP earned</p>
+      {summary.mistakes && (
+        <p data-testid="mistakes-progress">
+          {summary.mistakes.cleared} cleared this session ·{" "}
+          {summary.mistakes.remaining === 0
+            ? "no mistakes left"
+            : `${pluralize(summary.mistakes.remaining, "mistake")} remaining`}
+        </p>
+      )}
       {summary.streak && (
         <p>
           Streak: {pluralize(summary.streak.current, "day")}

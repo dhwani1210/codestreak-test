@@ -53,6 +53,8 @@ export type SessionSummary = {
     freezesUsed: number;
     freezeEarned: boolean;
   } | null;
+  /** Mistakes review only: questions cleared this session and mistakes still outstanding. */
+  mistakes: { cleared: number; remaining: number } | null;
   celebrations: Celebration[];
   /** Present only on the one finish that completed the course. */
   courseStats: CourseStats | null;
@@ -230,6 +232,8 @@ const levelTest: Strategy = {
 };
 
 const PRACTICE_SIZE = 3;
+/** Most mistakes a single review session covers. */
+export const MISTAKES_PER_SESSION = PRACTICE_SIZE;
 
 async function completedLessonIds(db: Db, userId: string): Promise<string[]> {
   const attempts = must(
@@ -280,6 +284,16 @@ async function outstandingMistakeIds(
       .returns<{ question_id: string }[]>(),
   );
   return rows.map((r) => r.question_id);
+}
+
+async function mistakesProgress(
+  db: Db,
+  userId: string,
+  kind: SessionKind,
+  cleared: number,
+): Promise<SessionSummary["mistakes"]> {
+  if (kind !== "mistakes") return null;
+  return { cleared, remaining: (await outstandingMistakeIds(db, userId)).length };
 }
 
 function shuffle<T>(items: T[]): T[] {
@@ -639,6 +653,7 @@ async function storedSummary(
     passed: session.passed,
     recommendedLevel: outcome.recommendedLevel,
     streak,
+    mistakes: await mistakesProgress(db, userId, session.kind, [...correct.values()].filter(Boolean).length),
     celebrations: [],
     courseStats: null,
   };
@@ -743,6 +758,7 @@ export async function finishSession(
             freezeEarned: result.freezeEarned,
           }
         : null,
+      mistakes: await mistakesProgress(db, userId, session.kind, correctCount),
       celebrations: celebrationsFor({
         unitCompleted: false,
         levelCompleted: false,

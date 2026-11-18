@@ -85,6 +85,7 @@ describe("placement sessions", () => {
       passed: null,
       recommendedLevel: 5,
       streak: null,
+      mistakes: null,
       celebrations: [],
     });
     const p = await profile(a);

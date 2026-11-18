@@ -159,6 +159,7 @@ describe("practice and mistakes review", () => {
       total: 1,
       xpEarned: 5,
       passed: null,
+      mistakes: { cleared: 1, remaining: 0 },
     });
     expect(sum.streak).toMatchObject({ current: 1, increased: true });
     expect((await getLearningPath(db, u, NOW)).mistakesCount).toBe(0);

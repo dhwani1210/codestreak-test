@@ -146,9 +146,15 @@ test("a missed lesson question appears under Review mistakes until answered corr
   await selectAnswer(page, q1);
   await page.getByRole("button", { name: "Check" }).click();
   await expect(page.getByRole("status")).toContainText("Correct");
+  // The visible "Correct answer" tag is separated from the option text in the accessible name.
+  const correctText = q1.choices!.find((c) => c.id === q1.answer.choiceId)!.text;
+  await expect(
+    page.getByRole("radio", { name: `${correctText} — Correct answer`, exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Finish" }).click();
   await expect(page.getByRole("heading", { name: "Review complete" })).toBeVisible();
   await expect(page.getByText("Score: 1 / 1")).toBeVisible();
+  await expect(page.getByTestId("mistakes-progress")).toHaveText("1 cleared this session · no mistakes left");
   await page.getByRole("link", { name: "Back to path" }).click();
 
   await expect(page).toHaveURL(/\/learn$/);

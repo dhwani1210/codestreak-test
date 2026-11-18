@@ -5,6 +5,7 @@ import { createAdminSupabase } from "@/lib/supabase/admin";
 import { pluralize } from "@/lib/plural";
 import { signOut } from "@/app/actions/auth";
 import { getLearningPath } from "@/server/lesson-service";
+import { MISTAKES_PER_SESSION } from "@/server/session-service";
 import { pendingNudges } from "@/server/group-service";
 import { NudgeBanner } from "@/components/NudgeBanner";
 import { passMark } from "@/rules/xp";
@@ -108,7 +109,9 @@ async function Body() {
       {path.mistakesCount > 0 && (
         <section className="card" aria-labelledby="mistakes-h">
           <h2 id="mistakes-h">
-            Review {pluralize(path.mistakesCount, "mistake")}
+            {path.mistakesCount > MISTAKES_PER_SESSION
+              ? `Review mistakes (${path.mistakesCount} waiting — up to ${MISTAKES_PER_SESSION} per session)`
+              : `Review ${pluralize(path.mistakesCount, "mistake")}`}
           </h2>
           <p className="auth-note">Answer them correctly to clear them.</p>
           <Link href="/mistakes" className="auth-btn btn-link">
