@@ -670,36 +670,47 @@ button.code-line:focus-visible {
   user-select: none;
 }
 .code-line:first-child .code-num,
-.code-line:first-child .code-text {
+.code-line:first-child .code-body {
   padding-top: var(--space-2);
 }
 .code-line:last-child .code-num,
-.code-line:last-child .code-text {
+.code-line:last-child .code-body {
   padding-bottom: var(--space-2);
 }
 button.code-line .code-num,
-button.code-line .code-text {
+button.code-line .code-body {
   padding-top: 0;
   padding-bottom: 0;
 }
-.code-text {
-  flex: none;
+/* Code plus an optional tag row underneath; the tag never overlays code. */
+.code-body {
+  flex: 1 0 auto;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
   padding: 0 var(--space-4) 0 var(--space-3);
+}
+.code-text {
+  display: block;
+}
+.code-line:has(.code-tag) .code-num {
+  align-items: flex-start;
+  padding-top: var(--space-2);
+}
+.code-line .code-body:has(.code-tag) {
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+  gap: var(--space-1);
 }
 .code-tag {
   flex: none;
-  position: sticky;
-  right: var(--space-2);
-  align-self: center;
-  margin-left: auto;
-  margin-right: var(--space-2);
-  padding: 1px var(--space-2);
+  padding: 0 var(--space-2);
   font-family: var(--font-sans), system-ui, sans-serif;
   font-size: var(--text-sm);
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.5;
+  white-space: nowrap;
   border-radius: 999px;
   color: var(--color-on-highlight);
   background: var(--color-surface);

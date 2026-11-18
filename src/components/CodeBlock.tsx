@@ -39,11 +39,14 @@ export function CodeBlock({
               <span className="code-num" aria-hidden="true">
                 {n}
               </span>
-              <span className="code-text">{text || " "}</span>
-              {n === highlightLine && <span className="code-tag">Correct line</span>}
-              {n === selectedLine && n !== highlightLine && (
-                <span className="code-tag">Selected</span>
-              )}
+              {/* The tag gets its own row under the code so it never covers any of it. */}
+              <span className="code-body">
+                <span className="code-text">{text || " "}</span>
+                {n === highlightLine && <span className="code-tag">Correct line</span>}
+                {n === selectedLine && n !== highlightLine && (
+                  <span className="code-tag">Selected</span>
+                )}
+              </span>
             </>
           );
           return selectableLines ? (
