@@ -103,7 +103,7 @@ async function Body() {
         ) : (
           <section className="card today" aria-labelledby="today-h">
             <h2 id="today-h">Today&apos;s challenge</h2>
-            <p className="auth-note">3 questions · about 5 minutes · a lesson, mistakes review, practice or level test each day keeps your streak</p>
+            <p className="auth-note">3 questions, about 5 minutes. A lesson, mistakes review, practice or level test each day keeps your streak.</p>
             <Link href={`/lesson/${path.nextLessonId}`} className="auth-btn btn-link">
               Start
             </Link>
@@ -151,8 +151,8 @@ async function Body() {
           </Link>
         </section>
       )}
-      <InstallCard />
       <PathMap levels={path.levels} nextLessonId={path.nextLessonId} />
+      <InstallCard />
     </>
   );
 }

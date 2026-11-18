@@ -26,7 +26,7 @@ export function Leaderboard({
   week: GroupView["week"];
 }) {
   return (
-    <section className="block" aria-labelledby="board-h">
+    <section className="section-block" aria-labelledby="board-h">
       <h2 id="board-h">This week&apos;s leaderboard</h2>
       <p className="auth-note" data-testid="week-range">
         XP this week · {formatWeek(week)}

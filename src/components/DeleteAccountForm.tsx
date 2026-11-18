@@ -6,7 +6,7 @@ import { deleteAccountAction } from "@/app/actions/profile";
 export function DeleteAccountForm() {
   const [state, formAction, pending] = useActionState(deleteAccountAction, null);
   return (
-    <form action={formAction} className="auth-form block" aria-labelledby="delete-h">
+    <form action={formAction} className="auth-form section-block" aria-labelledby="delete-h">
       <h2 id="delete-h">Delete account</h2>
       <p className="auth-note">
         This permanently deletes your account and all your lesson activity. You

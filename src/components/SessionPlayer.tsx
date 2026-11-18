@@ -142,6 +142,7 @@ export function SessionPlayer<S>({
       <header className="player-head">
         {back ? (
           <Link href={back.href} className="player-back">
+            <span aria-hidden="true">← </span>
             {back.label}
           </Link>
         ) : (
@@ -153,6 +154,8 @@ export function SessionPlayer<S>({
       </header>
       <p className="player-title">{title}</p>
       <h1 className="player-prompt" ref={promptRef} tabIndex={-1}><InlineCode text={q.prompt} /></h1>
+
+      {q.type === "review_ai" && <p className="bubble">Here&apos;s your function!</p>}
 
       {q.type === "tap_bug" ? (
         <CodeBlock

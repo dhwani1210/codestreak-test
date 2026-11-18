@@ -31,7 +31,6 @@ export function ReviewAiPanel({
   ];
   return (
     <div className="review">
-      <p className="bubble">Here&apos;s your function!</p>
       <div role="group" aria-label="Your verdict" className="verdicts">
         {verdicts.map((v) => {
           const cls = ["verdict"];

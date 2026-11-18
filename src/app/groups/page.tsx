@@ -24,7 +24,7 @@ async function Body({ searchParams }: { searchParams: Promise<{ left?: string | 
           {gone ? "The group had no other members, so it was deleted." : "You can rejoin with the invite code."}
         </p>
       )}
-      <section aria-labelledby="mine-h" className="block block-first">
+      <section aria-labelledby="mine-h" className="section-block section-block-first">
         <h2 id="mine-h">Your groups</h2>
         {groups.length === 0 ? (
           <>
@@ -44,11 +44,11 @@ async function Body({ searchParams }: { searchParams: Promise<{ left?: string | 
           </ul>
         )}
       </section>
-      <section aria-labelledby="create-h" className="block">
+      <section aria-labelledby="create-h" className="section-block">
         <h2 id="create-h">Create a group</h2>
         <CreateGroupForm />
       </section>
-      <section aria-labelledby="join-h" className="block">
+      <section aria-labelledby="join-h" className="section-block">
         <h2 id="join-h">Join with a code</h2>
         <JoinGroupForm />
       </section>

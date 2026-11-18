@@ -56,7 +56,7 @@ export function GroupManage({
   }
 
   return (
-    <section className="block" aria-labelledby="manage-h">
+    <section className="section-block" aria-labelledby="manage-h">
       <h2 id="manage-h">Members</h2>
       <ul className="group-list">
         {members.map((m) => {

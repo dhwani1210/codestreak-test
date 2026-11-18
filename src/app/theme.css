@@ -1,7 +1,8 @@
 /*
  * CodeStreak design tokens — "code review on paper".
  * See docs/superpowers/specs/2026-11-18-codestreak-visual-design.md.
- * --font-sans / --font-mono are declared by next/font in src/app/layout.tsx.
+ * Fonts: next/font declares --font-atkinson / --font-jetbrains (src/app/layout.tsx);
+ * globals.css maps them to --font-sans / --font-mono in @theme inline.
  */
 :root {
   color-scheme: light dark;

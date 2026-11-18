@@ -46,7 +46,11 @@ export function PathMap({
                             <span className="path-status">{LABEL.locked}</span>
                           </span>
                         ) : (
-                          <Link href={`/lesson/${l.id}`} className={`path-lesson path-${l.status}`}>
+                          <Link
+                            href={`/lesson/${l.id}`}
+                            className={`path-lesson path-${l.status}`}
+                            aria-current={current ? "step" : undefined}
+                          >
                             <span className="path-title">{l.title}</span>
                             <span className="path-status">{LABEL[l.status]}</span>
                           </Link>

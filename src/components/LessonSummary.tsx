@@ -22,7 +22,7 @@ export function LessonSummary({ summary }: { summary: Summary }) {
         Score: {summary.correctCount} / {summary.total}
       </p>
       <p className="summary-xp">+{summary.xpEarned} XP</p>
-      <p className="summary-streak">
+      <p>
         <span aria-hidden="true">🔥 </span>Streak: {pluralize(summary.streak.current, "day")}
         {summary.streak.increased ? (summary.streak.current === 1 ? " (started today)" : " (extended today)") : ""}
       </p>

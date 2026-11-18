@@ -9,14 +9,14 @@ const sans = Atkinson_Hyperlegible({
   weight: ["400", "700"],
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-sans",
+  variable: "--font-atkinson",
 });
 
 // Code listings only.
 const mono = JetBrains_Mono({
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-mono",
+  variable: "--font-jetbrains",
 });
 
 export const metadata: Metadata = {

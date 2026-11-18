@@ -14,7 +14,7 @@ export function LessonPlayer({ session }: { session: LessonSession }) {
       questions={session.questions}
       initialAnswered={session.answered}
       readOnly={readOnly}
-      back={{ href: "/learn", label: "← Path" }}
+      back={{ href: "/learn", label: "Path" }}
       submit={(questionId, answer) => submitAnswerAction(attemptId!, questionId, answer)}
       finish={() => finishLessonAction(attemptId!)}
       renderSummary={(summary) => <LessonSummary summary={summary} />}
