@@ -163,6 +163,8 @@ export type TodayStatus = {
   /** ISO instant at which today's group day ends (midnight in the group time zone). */
   deadline: string;
   roster: { userId: string; username: string | null; finished: boolean; active: boolean }[];
+  /** Every active member, with whether they have any qualifying activity in the group's day. */
+  members: { userId: string; username: string | null; finishedToday: boolean }[];
   needed: number;
   met: boolean;
 };
@@ -178,16 +180,21 @@ export async function todayStatus(db: Db, groupId: string, now: Date): Promise<T
   const members = await loadMembers(db, groupId);
   const rosterIds = rosterAt(members, start);
   const activeIds = new Set(members.filter((m) => m.left_at === null).map((m) => m.user_id));
-  const finishedIds = new Set((await loadActivity(db, rosterIds, start, end)).map((a) => a.user_id));
+  const memberIds = [...activeIds];
+  const doneIds = new Set(
+    (await loadActivity(db, [...new Set([...rosterIds, ...memberIds])], start, end)).map((a) => a.user_id),
+  );
+  const finishedIds = doneIds;
+  const nameIds = [...new Set([...rosterIds, ...memberIds])];
 
   const profiles =
-    rosterIds.length === 0
+    nameIds.length === 0
       ? []
       : must(
           await db
             .from("profiles")
             .select("id, username")
-            .in("id", rosterIds)
+            .in("id", nameIds)
             .returns<{ id: string; username: string | null }[]>(),
         );
   const names = new Map(profiles.map((p) => [p.id, p.username]));
@@ -198,9 +205,16 @@ export async function todayStatus(db: Db, groupId: string, now: Date): Promise<T
     finished: finishedIds.has(userId),
     active: activeIds.has(userId),
   }));
+  const memberList = memberIds
+    .map((userId) => ({
+      userId,
+      username: names.get(userId) ?? null,
+      finishedToday: doneIds.has(userId),
+    }))
+    .sort((a, b) => (a.username ?? "").localeCompare(b.username ?? ""));
   const needed = neededFinishers(roster.length);
   const met = roster.length > 0 && roster.filter((r) => r.finished).length >= needed;
-  return { date, deadline: end.toISOString(), roster, needed, met };
+  return { date, deadline: end.toISOString(), roster, members: memberList, needed, met };
 }
 
 const MAX_CODE_TRIES = 5;

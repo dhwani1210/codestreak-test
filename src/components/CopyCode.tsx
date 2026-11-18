@@ -21,8 +21,11 @@ export function CopyCode({ code }: { code: string }) {
           }
         }}
       >
-        {copied ? "Copied" : "Copy code"}
+        Copy code
       </button>
+      <span role="status" aria-live="polite" data-testid="copy-status">
+        {copied ? "Copied!" : ""}
+      </span>
     </p>
   );
 }

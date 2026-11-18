@@ -163,6 +163,31 @@ describe("create, join and view", () => {
     expect([s.view.streak, s.listed]).toEqual([8, 8]);
   });
 
+  it("lists every active member with today's done status, even on the day the group forms", async () => {
+    const owner = users[5];
+    const other = users[6];
+    const { groupId, inviteCode } = await createGroup(db, owner.id, "Same day");
+    groupIds.push(groupId);
+    await joinGroup(db, other.id, inviteCode);
+    const ins = await db.from("lesson_attempts").insert({
+      user_id: other.id,
+      completed_at: "2026-11-11T15:00:00Z",
+      completed_local_date: "2026-11-11",
+      xp_earned: 10,
+    });
+    if (ins.error) throw ins.error;
+    const view = await getGroupView(db, owner.id, groupId, NOW);
+    if ("notMember" in view) throw new Error("expected a member view");
+    // Just-formed group: nobody is on today's roster, but both members are listed.
+    expect(view.today.roster).toEqual([]);
+    expect(view.today.members.map((m) => [m.userId, m.finishedToday]).sort()).toEqual(
+      [
+        [owner.id, false],
+        [other.id, true],
+      ].sort(),
+    );
+  });
+
   it("lists my groups with streak and progress", async () => {
     const { groupId } = await createGroup(db, users[3].id, "Listed");
     groupIds.push(groupId);

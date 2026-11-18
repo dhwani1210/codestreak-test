@@ -40,20 +40,22 @@ export function GroupRoster({
   return (
     <section className="card" aria-labelledby="roster-h">
       <h2 id="roster-h">Today</h2>
+      {today.roster.length > 0 && (
+        <p className="auth-note">{`${doneCount} of ${today.roster.length} done · ${today.needed} needed`}</p>
+      )}
       <p className="auth-note">
-        {today.roster.length === 0
-          ? "No one is on today's roster yet. New members count from tomorrow."
-          : `${doneCount} of ${today.roster.length} done · ${today.needed} needed`}
+        The group streak grows on days when everyone finishes a lesson — one person can miss (in groups of 3 or
+        more). New members count from their first full day.
       </p>
       <ul className="group-list">
-        {today.roster.map((r) => {
+        {today.members.map((r) => {
           const name = r.username ?? "Unnamed";
           const sent = nudged.has(r.userId);
           return (
             <li key={r.userId}>
               <span className="group-name">{name}</span>
-              <span>{r.finished ? "✓ Done" : "Not yet"}</span>
-              {!r.finished && r.active && r.userId !== currentUserId && (
+              <span>{r.finishedToday ? "Done today ✓" : "Not yet"}</span>
+              {!r.finishedToday && r.userId !== currentUserId && (
                 <button
                   type="button"
                   className="auth-btn auth-btn-secondary"

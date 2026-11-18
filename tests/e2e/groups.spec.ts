@@ -22,6 +22,13 @@ const nudgers = ["n1", "n2"].map((k) => ({
   username: `e2e_${k}${rand()}`,
 }));
 const [N1, N2] = nudgers;
+const sameDay = ["s1", "s2"].map((k) => ({
+  k,
+  email: `e2e-${rand()}${rand()}@example.com`,
+  password: `pw-${rand()}-xx`,
+  username: `e2e_${k}${rand()}`,
+}));
+const [S1, S2] = sameDay;
 const narrow = {
   k: "w",
   email: `e2e-${rand()}${rand()}@example.com`,
@@ -47,7 +54,7 @@ const admin = () =>
 test.afterAll(async () => {
   const db = admin();
   const { data } = await db.auth.admin.listUsers({ perPage: 1000 });
-  const mine = data?.users.filter((u) => [...people, ...nudgers, narrow].some((p) => p.email === u.email)) ?? [];
+  const mine = data?.users.filter((u) => [...people, ...nudgers, ...sameDay, narrow].some((p) => p.email === u.email)) ?? [];
   const ids = mine.map((u) => u.id);
   if (ids.length > 0) await db.from("groups").delete().in("owner_id", ids);
   for (const u of mine) await db.auth.admin.deleteUser(u.id);
@@ -242,6 +249,39 @@ test("nudge a groupmate; banner shows on /learn until they finish", async ({ bro
   // N1 no longer sees a Nudge button for the finished N2.
   await page1.goto(url);
   await expect(page1.getByRole("button", { name: /^Nudge/ })).toHaveCount(0);
+});
+
+test("on a group formed today, the other member shows Not yet with a working Nudge", async ({ browser }) => {
+  const page1 = await signUp(browser, S1);
+  const page2 = await signUp(browser, S2);
+
+  await page1.goto("/groups");
+  await page1.getByLabel("Group name").fill("Fresh crew");
+  await page1.getByRole("button", { name: "Create group" }).click();
+  await expect(page1).toHaveURL(/\/groups\/[0-9a-f-]{36}$/);
+  const url = page1.url();
+  const code = (await page1.getByTestId("invite-code").innerText()).trim();
+  await page2.goto("/groups");
+  await page2.getByLabel("Invite code").fill(code);
+  await page2.getByRole("button", { name: "Join group" }).click();
+  await expect(page2).toHaveURL(url);
+
+  // Copy code shows a visible confirmation.
+  await page1.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page1.getByRole("button", { name: "Copy code" }).click();
+  await expect(page1.getByTestId("copy-status")).toHaveText("Copied!");
+
+  // No backdating: nobody is on today's roster, yet S1 sees S2's status and can nudge.
+  await page1.goto(url);
+  const today = page1.getByRole("region", { name: "Today" });
+  await expect(today.getByText(/everyone finishes a lesson/)).toBeVisible();
+  await expect(today.getByRole("listitem").filter({ hasText: S2.username })).toContainText("Not yet");
+  await expect(page1.getByRole("button", { name: `Nudge ${S1.username}` })).toHaveCount(0);
+  await page1.getByRole("button", { name: `Nudge ${S2.username}` }).click();
+  await expect(page1.getByRole("button", { name: `Nudged ${S2.username}` })).toBeDisabled();
+
+  await page2.goto("/learn");
+  await expect(page2.getByTestId("nudge-banner")).toContainText(`${S1.username} nudged you in Fresh crew`);
 });
 
 test("long names wrap at 375px and last-member leave warns about deletion", async ({ browser }) => {
