@@ -6,12 +6,19 @@ import { listMyGroups } from "@/server/group-service";
 import { GroupCard } from "@/components/GroupCard";
 import { CreateGroupForm, JoinGroupForm } from "@/components/GroupForms";
 
-async function Body() {
+async function Body({ searchParams }: { searchParams: Promise<{ left?: string; gone?: string }> }) {
+  const { left, gone } = await searchParams;
   const user = await requireUser();
   const groups = await listMyGroups(createAdminSupabase(), user.id, new Date());
   return (
     <>
       <h1>Study groups</h1>
+      {left && (
+        <p role="status" className="card" data-testid="left-note">
+          You left {left.slice(0, 40)}.{" "}
+          {gone ? "The group had no other members, so it was deleted." : "You can rejoin with the invite code."}
+        </p>
+      )}
       <Link href="/learn" className="auth-links">
         Back to lessons
       </Link>
@@ -47,11 +54,15 @@ async function Body() {
   );
 }
 
-export default function GroupsPage() {
+export default function GroupsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ left?: string; gone?: string }>;
+}) {
   return (
     <main className="page-main">
       <Suspense fallback={<p className="auth-note">Loading…</p>}>
-        <Body />
+        <Body searchParams={searchParams} />
       </Suspense>
     </main>
   );

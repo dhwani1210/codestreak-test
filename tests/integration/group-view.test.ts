@@ -239,3 +239,68 @@ describe("roster labels, nudges and week range", () => {
     expect(target.nudgedMe).toHaveLength(1);
   });
 });
+
+describe("yesterday summary and rejoin", () => {
+  const db = admin();
+  const users: TestUser[] = [];
+  const groupIds: string[] = [];
+  const NOW = new Date("2026-11-11T17:00:00Z"); // Wednesday, Toronto
+
+  beforeAll(async () => {
+    for (let i = 0; i < 3; i++) users.push(await createTestUser());
+    for (const u of users) {
+      const r = await db.from("profiles").update({ time_zone: TORONTO }).eq("id", u.id);
+      if (r.error) throw r.error;
+    }
+  });
+
+  afterAll(async () => {
+    for (const id of groupIds) await db.from("groups").delete().eq("id", id);
+    for (const u of users) await deleteTestUser(u.id);
+  });
+
+  it("summarises yesterday's roster, finishers and needed; null before the first day", async () => {
+    const { groupId, inviteCode } = await createGroup(db, users[0].id, "Yesterday");
+    groupIds.push(groupId);
+    await joinGroup(db, users[1].id, inviteCode);
+    await joinGroup(db, users[2].id, inviteCode);
+    // Created today (real time): yesterday precedes the group's first day.
+    let view = await getGroupView(db, users[0].id, groupId, NOW);
+    if ("notMember" in view) throw new Error("expected a member view");
+    expect(view.yesterday).toBeNull();
+
+    let r = await db.from("groups").update({ created_at: "2026-11-01T12:00:00Z" }).eq("id", groupId);
+    if (r.error) throw r.error;
+    r = await db.from("group_members").update({ joined_at: "2026-11-02T12:00:00Z" }).eq("group_id", groupId);
+    if (r.error) throw r.error;
+    // Tuesday 2026-11-10 Toronto: only users[0] finishes (1 of 3, 2 needed).
+    const ins = await db.from("lesson_attempts").insert({
+      user_id: users[0].id,
+      completed_at: "2026-11-10T15:00:00Z",
+      completed_local_date: "2026-11-10",
+      xp_earned: 10,
+    });
+    if (ins.error) throw ins.error;
+    view = await getGroupView(db, users[0].id, groupId, NOW);
+    if ("notMember" in view) throw new Error("expected a member view");
+    expect(view.yesterday).toEqual({ rosterSize: 3, finishers: 1, needed: 2 });
+  });
+
+  it("joinGroup flags a rejoin only for a previous member", async () => {
+    const { groupId, inviteCode } = await createGroup(db, users[0].id, "Comeback");
+    groupIds.push(groupId);
+    expect(await joinGroup(db, users[1].id, inviteCode)).toEqual({ groupId });
+    expect((await joinGroup2(users[1].id, groupId, inviteCode)).rejoined).toBe(true);
+  });
+
+  async function joinGroup2(userId: string, groupId: string, code: string) {
+    const left = await db.rpc("leave_group", {
+      p_group_id: groupId,
+      p_user_id: userId,
+      p_now: new Date().toISOString(),
+      p_actor: null,
+    });
+    if (left.error) throw left.error;
+    return joinGroup(db, userId, code);
+  }
+});

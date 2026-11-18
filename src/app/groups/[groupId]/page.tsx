@@ -3,6 +3,8 @@ import Link from "next/link";
 import { z } from "zod";
 import { requireUser } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
+import { atRiskLine, yesterdayMessage } from "@/rules/group-yesterday";
+import { WelcomeBack } from "@/components/WelcomeBack";
 import { getGroupView } from "@/server/group-service";
 import { CopyCode } from "@/components/CopyCode";
 import { GroupRoster } from "@/components/GroupRoster";
@@ -10,8 +12,15 @@ import { Leaderboard } from "@/components/Leaderboard";
 import { GroupManage } from "@/components/GroupManage";
 import { JoinGroupForm } from "@/components/GroupForms";
 
-async function Body({ params }: { params: Promise<{ groupId: string }> }) {
+async function Body({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ groupId: string }>;
+  searchParams: Promise<{ welcome?: string }>;
+}) {
   const { groupId } = await params;
+  const { welcome } = await searchParams;
   const user = await requireUser();
   const view = z.string().uuid().safeParse(groupId).success
     ? await getGroupView(createAdminSupabase(), user.id, groupId, new Date())
@@ -35,8 +44,12 @@ async function Body({ params }: { params: Promise<{ groupId: string }> }) {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(view.today.deadline));
+  const finishers = view.today.roster.filter((r) => r.finished).length;
+  const risk = atRiskLine(view.paused, finishers, view.today.needed, view.today.roster.length);
+  const yday = yesterdayMessage(view.yesterday, { streak: view.storedStreak, paused: view.paused });
   return (
     <>
+      {welcome === "back" && <WelcomeBack />}
       <h1 className="group-name">{view.name}</h1>
       <Link href="/groups" className="auth-links">
         All groups
@@ -47,7 +60,8 @@ async function Body({ params }: { params: Promise<{ groupId: string }> }) {
           <span aria-hidden="true">🔥 </span>
           Group streak: {view.streak}
         </h2>
-        {view.paused && view.streak > 0 && !view.today.met && <p role="status">At risk — finish today to keep it going</p>}
+        {risk && <p role="status">{risk}</p>}
+        {yday && <p className="auth-note" data-testid="yesterday">{yday}</p>}
         <p className="auth-note">
           Today ends {deadline} ({view.timeZone})
         </p>
@@ -67,11 +81,17 @@ async function Body({ params }: { params: Promise<{ groupId: string }> }) {
   );
 }
 
-export default function GroupPage({ params }: { params: Promise<{ groupId: string }> }) {
+export default function GroupPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ groupId: string }>;
+  searchParams: Promise<{ welcome?: string }>;
+}) {
   return (
     <main className="page-main">
       <Suspense fallback={<p className="auth-note">Loading…</p>}>
-        <Body params={params} />
+        <Body params={params} searchParams={searchParams} />
       </Suspense>
     </main>
   );

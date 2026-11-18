@@ -5,6 +5,7 @@ import {
   type GroupDay,
   type GroupStreakState,
 } from "@/rules/group-streak";
+import type { YesterdaySummary } from "@/rules/group-yesterday";
 import { generateInviteCode, normaliseInviteCode } from "@/rules/invite-code";
 import { must, type Db } from "@/server/lesson-service";
 
@@ -218,6 +219,24 @@ export async function todayStatus(db: Db, groupId: string, now: Date): Promise<T
   return { date, deadline: end.toISOString(), roster, members: memberList, needed, met };
 }
 
+/** Yesterday's roster / finishers / needed in the group's time zone, or null before the group's first day. */
+export async function yesterdaySummary(db: Db, groupId: string, now: Date): Promise<YesterdaySummary | null> {
+  const group = await loadGroup(db, groupId);
+  const tz = group.time_zone;
+  const yesterday = addDays(toLocalDate(now, tz), -1);
+  if (yesterday < toLocalDate(new Date(group.created_at), tz)) return null;
+  const start = startOfLocalDay(yesterday, tz);
+  const end = startOfLocalDay(addDays(yesterday, 1), tz);
+  const members = await loadMembers(db, groupId);
+  const roster = rosterAt(members, start);
+  const done = new Set((await loadActivity(db, roster, start, end)).map((a) => a.user_id));
+  return {
+    rosterSize: roster.length,
+    finishers: roster.filter((u) => done.has(u)).length,
+    needed: neededFinishers(roster.length),
+  };
+}
+
 const MAX_CODE_TRIES = 5;
 
 /** Creates a group in the creator's profile time zone; the creator becomes owner and first member. */
@@ -255,15 +274,29 @@ export async function createGroup(
 }
 
 /** Joins the group with the given invite code. Throws invalid_code, group_full or already_member. */
-export async function joinGroup(db: Db, userId: string, code: string): Promise<{ groupId: string }> {
+export async function joinGroup(
+  db: Db,
+  userId: string,
+  code: string,
+): Promise<{ groupId: string; rejoined?: true }> {
   const normalised = normaliseInviteCode(code);
   if (!normalised) throw new Error("invalid_code");
   const found = must(
     await db.from("groups").select("id").eq("invite_code", normalised).maybeSingle<{ id: string }>(),
   );
   if (!found) throw new Error("invalid_code");
+  const prior = must(
+    await db
+      .from("group_members")
+      .select("user_id")
+      .eq("group_id", found.id)
+      .eq("user_id", userId)
+      .not("left_at", "is", null)
+      .limit(1)
+      .returns<{ user_id: string }[]>(),
+  );
   const result = must(await db.rpc("join_group", { p_group_id: found.id, p_user_id: userId })) as string;
-  if (result === "ok") return { groupId: found.id };
+  if (result === "ok") return prior.length > 0 ? { groupId: found.id, rejoined: true } : { groupId: found.id };
   if (result === "group_full" || result === "already_member") throw new Error(result);
   throw new Error("invalid_code");
 }
@@ -304,6 +337,10 @@ export type GroupView = {
   streak: number;
   paused: boolean;
   today: TodayStatus;
+  /** What happened on the previous group day; null before the group's first day. */
+  yesterday: YesterdaySummary | null;
+  /** Stored (evaluated) streak, without today's bonus. */
+  storedStreak: number;
   leaderboard: { userId: string; username: string | null; xp: number }[];
   /** Monday and Sunday (YYYY-MM-DD, group time zone) of the week the leaderboard covers. */
   week: { start: string; end: string };
@@ -375,6 +412,8 @@ export async function getGroupView(
     streak: state.streak + (today.met ? 1 : 0),
     paused: state.paused,
     today,
+    yesterday: await yesterdaySummary(db, groupId, now),
+    storedStreak: state.streak,
     leaderboard,
     week: { start: weekFirst, end: addDays(weekFirst, 6) },
     nudgedByMe,
