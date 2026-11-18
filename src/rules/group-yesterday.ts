@@ -15,7 +15,7 @@ export function yesterdayMessage(
     return `Yesterday only ${f} of ${r} finished (${n} needed), so the streak is paused. Finish today to keep it — another short day resets it.`;
   }
   if (state.streak === 0) {
-    return `Yesterday only ${f} of ${r} finished (${n} needed). The group streak reset — start a new one today.`;
+    return `Yesterday only ${f} of ${r} finished (${n} needed). Finish today to start a new group streak.`;
   }
   return null;
 }

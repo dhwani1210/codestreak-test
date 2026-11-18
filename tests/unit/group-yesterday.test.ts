@@ -11,7 +11,7 @@ describe("yesterdayMessage", () => {
   });
   it("explains a reset", () => {
     expect(yesterdayMessage(short, { streak: 0, paused: false })).toBe(
-      "Yesterday only 2 of 4 finished (3 needed). The group streak reset — start a new one today.",
+      "Yesterday only 2 of 4 finished (3 needed). Finish today to start a new group streak.",
     );
   });
   it("confirms a met day", () => {
