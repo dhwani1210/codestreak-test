@@ -45,7 +45,7 @@ function ReviewResult({ summary, heading }: { summary: SessionSummary; heading: 
         Score: {summary.correctCount} / {summary.total}
       </p>
       <p className="summary-xp-line">
-        <span aria-hidden="true">💎 </span>
+        <span aria-hidden="true">⚡ </span>
         {summary.xpEarned} XP earned
       </p>
       {summary.mistakes && (

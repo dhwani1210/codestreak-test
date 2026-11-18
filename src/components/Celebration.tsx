@@ -111,7 +111,7 @@ export function CourseComplete({ stats }: { stats: CourseStats }) {
         <div className="stat stat-xp">
           <dt>Total XP</dt>
           <dd>
-            <span aria-hidden="true">💎 </span>
+            <span aria-hidden="true">⚡ </span>
             {stats.xpTotal}
           </dd>
         </div>

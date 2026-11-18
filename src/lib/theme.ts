@@ -24,10 +24,18 @@ export function readTheme(): ThemePref {
   }
 }
 
+/** Mirrors --color-bg in theme.css (and the viewport themeColor in layout.tsx). */
+const BAR_COLOR = { light: "#f5f3ff", dark: "#15122b" } as const;
+
 export function applyTheme(pref: ThemePref) {
   const root = document.documentElement;
   if (pref === "system") root.removeAttribute("data-theme");
   else root.setAttribute("data-theme", pref);
+  // Browser UI colour: a forced theme overrides both media-scoped metas; System restores them.
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
+    const scheme = (m.media || "").includes("dark") ? "dark" : "light";
+    m.content = BAR_COLOR[pref === "system" ? scheme : pref];
+  });
 }
 
 export function writeTheme(pref: ThemePref) {

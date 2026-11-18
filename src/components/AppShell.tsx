@@ -1,10 +1,12 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import type { Db } from "@/server/lesson-service";
 import { getProfile, streakState } from "@/server/lesson-service";
 import { displayStreak } from "@/rules/streak";
 import { toLocalDate } from "@/rules/dates";
 import { pluralize } from "@/lib/plural";
+import { requireUser } from "@/lib/supabase/server";
+import { createAdminSupabase } from "@/lib/supabase/admin";
 import { signOut } from "@/app/actions/auth";
 import { Bugsy } from "@/components/Bugsy";
 import { MuteToggle } from "@/components/MuteToggle";
@@ -41,7 +43,8 @@ export function AppShell({
   children,
 }: {
   active?: Section;
-  stats: HudStats;
+  /** Pages that already load these numbers pass them; otherwise the chips load in their own Suspense. */
+  stats?: HudStats;
   /** Settings has its own Sound row, so it hides the HUD toggle. */
   showMute?: boolean;
   children: ReactNode;
@@ -56,35 +59,13 @@ export function AppShell({
               CodeStreak
             </span>
           </Link>
-          <ul className="hud-chips" aria-label="Your stats">
-            <li className="chip chip-streak" title="Day streak">
-              <span className="chip-icon" aria-hidden="true">
-                🔥
-              </span>
-              <span className="chip-num" aria-hidden="true">
-                {stats.streak}
-              </span>
-              <span className="sr-only">Streak: {pluralize(stats.streak, "day")}</span>
-            </li>
-            <li className="chip chip-xp" title="Total XP">
-              <span className="chip-icon" aria-hidden="true">
-                💎
-              </span>
-              <span className="chip-num" aria-hidden="true">
-                {stats.xp}
-              </span>
-              <span className="sr-only">{stats.xp} XP</span>
-            </li>
-            <li className="chip chip-freeze" title="Streak freezes">
-              <span className="chip-icon" aria-hidden="true">
-                🧊
-              </span>
-              <span className="chip-num" aria-hidden="true">
-                {stats.freezes}
-              </span>
-              <span className="sr-only">{pluralize(stats.freezes, "streak freeze")}</span>
-            </li>
-          </ul>
+          {stats ? (
+            <HudChips stats={stats} />
+          ) : (
+            <Suspense fallback={<ul className="hud-chips" aria-hidden="true" />}>
+              <LoadedHudChips />
+            </Suspense>
+          )}
           <nav className="hud-nav" aria-label="Main">
             {NAV.map((n) => (
               <Link
@@ -111,12 +92,7 @@ export function AppShell({
       <main className="page-main has-tabbar">{children}</main>
       <nav className="tabbar" aria-label="Main">
         {NAV.map((n) => (
-          <Link
-            key={n.id}
-            href={n.href}
-            className="tab"
-            aria-current={active === n.id ? "page" : undefined}
-          >
+          <Link key={n.id} href={n.href} className="tab" aria-current={active === n.id ? "page" : undefined}>
             <span className="tab-icon" aria-hidden="true">
               {n.icon}
             </span>
@@ -126,6 +102,45 @@ export function AppShell({
       </nav>
     </>
   );
+}
+
+function HudChips({ stats }: { stats: HudStats }) {
+  return (
+    <ul className="hud-chips" aria-label="Your stats">
+      <li className="chip chip-streak" title="Day streak">
+        <span className="chip-icon" aria-hidden="true">
+          🔥
+        </span>
+        <span className="chip-num" aria-hidden="true">
+          {stats.streak}
+        </span>
+        <span className="sr-only">Streak: {pluralize(stats.streak, "day")}</span>
+      </li>
+      <li className="chip chip-xp" title="Total XP">
+        <span className="chip-icon" aria-hidden="true">
+          ⚡
+        </span>
+        <span className="chip-num" aria-hidden="true">
+          {stats.xp}
+        </span>
+        <span className="sr-only">{stats.xp} XP</span>
+      </li>
+      <li className="chip chip-freeze" title="Streak freezes">
+        <span className="chip-icon" aria-hidden="true">
+          🧊
+        </span>
+        <span className="chip-num" aria-hidden="true">
+          {stats.freezes}
+        </span>
+        <span className="sr-only">{pluralize(stats.freezes, "streak freeze")}</span>
+      </li>
+    </ul>
+  );
+}
+
+async function LoadedHudChips() {
+  const user = await requireUser();
+  return <HudChips stats={await loadHudStats(createAdminSupabase(), user.id, new Date())} />;
 }
 
 /** Suspense fallback with the same frame so the page doesn't jump when data arrives. */

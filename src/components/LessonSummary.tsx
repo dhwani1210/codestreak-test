@@ -22,7 +22,7 @@ export function LessonSummary({ summary }: { summary: Summary }) {
       <div className="summary-stats">
         <div className="stat stat-xp">
           <span className="stat-icon" aria-hidden="true">
-            💎
+            ⚡
           </span>
           <p className="summary-xp">
             <XpCount value={summary.xpEarned} />

@@ -16,7 +16,14 @@ type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
 function Chest() {
   return (
-    <svg className="chest-art" width="56" height="48" viewBox="0 0 56 48" aria-hidden="true" focusable="false">
+    <svg
+      className="chest-art"
+      width="56"
+      height="48"
+      viewBox="0 0 56 48"
+      aria-hidden="true"
+      focusable="false"
+    >
       <path d="M6 20 Q6 6 28 6 Q50 6 50 20 Z" fill="#B45309" stroke="#78350F" strokeWidth="2.5" />
       <rect x="6" y="20" width="44" height="24" rx="4" fill="#D97706" stroke="#78350F" strokeWidth="2.5" />
       <rect x="6" y="18" width="44" height="6" fill="#FBBF24" stroke="#78350F" strokeWidth="2" />
@@ -54,8 +61,66 @@ export function PathMap({
           "--world": `var(--world-${world})`,
           "--world-ink": `var(--world-${world}-ink)`,
           "--world-fill": `var(--world-${world}-fill)`,
-          "--world-tint": `var(--world-${world}-tint)`,
+          "--world-glow": `var(--world-${world}-glow)`,
         };
+        const levelDone = lessons.length > 0 && done === lessons.length;
+        const units = level.units.map((unit) => (
+          <div key={unit.id} className="unit">
+            <h3 className="unit-title">{unit.title}</h3>
+            <ol className="trail">
+              {unit.lessons.map((l, i) => {
+                const current = l.id === nextLessonId && l.status !== "locked";
+                const next = unit.lessons[i + 1];
+                const nextCurrent =
+                  next !== undefined && next.id === nextLessonId && next.status !== "locked";
+                const vars: Vars = {
+                  "--o": ZIGZAG[i % ZIGZAG.length],
+                  "--no": ZIGZAG[(i + 1) % ZIGZAG.length],
+                  "--extra": nextCurrent ? CURRENT_HEADROOM : "0px",
+                  // Bugsy stands on the roomier side of the current stone.
+                  "--side": ZIGZAG[i % ZIGZAG.length] > 0 ? -1 : 1,
+                };
+                const cls = `stop stop-${l.status}${current ? " stop-current" : ""}${next ? "" : " stop-last"}`;
+                const stone = (
+                  <>
+                    <span className="stone" aria-hidden="true">
+                      <span className="stone-face">
+                        {l.status === "completed" ? "★" : l.status === "locked" ? "🔒" : i + 1}
+                      </span>
+                    </span>
+                    <span className="stop-label">
+                      <span className="stop-title">{l.title}</span>
+                      <span className="stop-status">{LABEL[l.status]}</span>
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={l.id} id={current ? "current-stop" : undefined} className={cls} style={vars}>
+                    {current && (
+                      <>
+                        <span className="hunt-bubble" aria-hidden="true">
+                          Hunt!
+                        </span>
+                        <Bugsy size={52} className="stop-bugsy" />
+                      </>
+                    )}
+                    {l.status === "locked" ? (
+                      <span className="stop-link">{stone}</span>
+                    ) : (
+                      <Link
+                        href={`/lesson/${l.id}`}
+                        className="stop-link"
+                        aria-current={current ? "step" : undefined}
+                      >
+                        {stone}
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        ));
         return (
           <section
             key={level.number}
@@ -81,7 +146,7 @@ export function PathMap({
               </div>
             </div>
             {levelTest && levelTest.level === level.number && (
-              <section className="chest" aria-labelledby="level-test-h">
+              <section className="chest" id="skip-ahead" aria-labelledby="level-test-h">
                 <Chest />
                 <div className="chest-body">
                   <p className="chest-kicker" aria-hidden="true">
@@ -100,62 +165,19 @@ export function PathMap({
                 </div>
               </section>
             )}
-            {level.units.map((unit) => (
-              <div key={unit.id} className="unit">
-                <h3 className="unit-title">{unit.title}</h3>
-                <ol className="trail">
-                  {unit.lessons.map((l, i) => {
-                    const current = l.id === nextLessonId && l.status !== "locked";
-                    const next = unit.lessons[i + 1];
-                    const nextCurrent = next !== undefined && next.id === nextLessonId && next.status !== "locked";
-                    const vars: Vars = {
-                      "--o": ZIGZAG[i % ZIGZAG.length],
-                      "--no": ZIGZAG[(i + 1) % ZIGZAG.length],
-                      "--extra": nextCurrent ? CURRENT_HEADROOM : "0px",
-                      // Bugsy stands on the roomier side of the current stone.
-                      "--side": ZIGZAG[i % ZIGZAG.length] > 0 ? -1 : 1,
-                    };
-                    const cls = `stop stop-${l.status}${current ? " stop-current" : ""}${next ? "" : " stop-last"}`;
-                    const stone = (
-                      <>
-                        <span className="stone" aria-hidden="true">
-                          <span className="stone-face">
-                            {l.status === "completed" ? "★" : l.status === "locked" ? "🔒" : i + 1}
-                          </span>
-                        </span>
-                        <span className="stop-label">
-                          <span className="stop-title">{l.title}</span>
-                          <span className="stop-status">{LABEL[l.status]}</span>
-                        </span>
-                      </>
-                    );
-                    return (
-                      <li key={l.id} className={cls} style={vars}>
-                        {current && (
-                          <>
-                            <span className="start-bubble" aria-hidden="true">
-                              Start
-                            </span>
-                            <Bugsy size={52} className="stop-bugsy" />
-                          </>
-                        )}
-                        {l.status === "locked" ? (
-                          <span className="stop-link">{stone}</span>
-                        ) : (
-                          <Link
-                            href={`/lesson/${l.id}`}
-                            className="stop-link"
-                            aria-current={current ? "step" : undefined}
-                          >
-                            {stone}
-                          </Link>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ol>
-              </div>
-            ))}
+            {levelLocked || levelDone ? (
+              // Worlds you can't enter yet, and worlds you've cleared, fold away to keep the map short.
+              <details className="world-peek">
+                <summary>
+                  {levelLocked
+                    ? `🔒 ${lessons.length} lessons locked — show`
+                    : `${done} of ${lessons.length} ★ — show`}
+                </summary>
+                <div className="world-peek-body">{units}</div>
+              </details>
+            ) : (
+              units
+            )}
           </section>
         );
       })}

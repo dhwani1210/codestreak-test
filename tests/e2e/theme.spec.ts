@@ -11,6 +11,9 @@ const password = `pw-${rand()}-xx`;
 const username = `e2e_t${rand()}`;
 
 const html = (page: Page) => page.locator("html");
+const bodyBg = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+const DARK_BG = "rgb(21, 18, 43)";
+const LIGHT_BG = "rgb(245, 243, 255)";
 
 test.afterAll(async () => {
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
@@ -22,6 +25,15 @@ test.afterAll(async () => {
 });
 
 test("theme switch cycles, persists across reload, and Settings radio sets it", async ({ page }) => {
+  // The theme must never cause a hydration mismatch.
+  const hydration: string[] = [];
+  page.on("console", (m) => {
+    if (/hydrat/i.test(m.text())) hydration.push(m.text());
+  });
+  page.on("pageerror", (e) => {
+    if (/hydrat/i.test(e.message)) hydration.push(e.message);
+  });
+
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/signup");
   await page.getByLabel("Email").fill(email);
@@ -44,16 +56,30 @@ test("theme switch cycles, persists across reload, and Settings radio sets it", 
   await button.click();
   await expect(button).toHaveAccessibleName("Theme: Dark");
   await expect(html(page)).toHaveAttribute("data-theme", "dark");
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(21, 18, 43)");
+  expect(await bodyBg(page)).toBe(DARK_BG);
 
   // Persists across reload (applied before paint by the head script).
   await page.reload();
   await expect(html(page)).toHaveAttribute("data-theme", "dark");
   await expect(page.getByRole("button", { name: /^Theme: / })).toHaveAccessibleName("Theme: Dark");
 
+  // Before-paint path: with the app's JS blocked, only the inline head script can set the theme.
+  await page.route(/\/_next\/static\/.*\.js(\?.*)?$/, (r) => r.abort());
+  await page.reload();
+  await expect(html(page)).toHaveAttribute("data-theme", "dark");
+  expect(await bodyBg(page)).toBe(DARK_BG);
+  await page.unroute(/\/_next\/static\/.*\.js(\?.*)?$/);
+  await page.reload();
+
   await page.getByRole("button", { name: /^Theme: / }).click();
   await expect(page.getByRole("button", { name: /^Theme: / })).toHaveAccessibleName("Theme: System");
   await expect(html(page)).not.toHaveAttribute("data-theme");
+
+  // System follows the device live, without a reload.
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(() => bodyBg(page)).toBe(DARK_BG);
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect.poll(() => bodyBg(page)).toBe(LIGHT_BG);
 
   // Settings radio group sets it too, and the top-bar button follows.
   await page.goto("/settings");
@@ -78,5 +104,7 @@ test("theme switch cycles, persists across reload, and Settings radio sets it", 
   await page.emulateMedia({ colorScheme: "dark" });
   await page.reload();
   await expect(html(page)).not.toHaveAttribute("data-theme");
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(21, 18, 43)");
+  expect(await bodyBg(page)).toBe(DARK_BG);
+
+  expect(hydration).toEqual([]);
 });

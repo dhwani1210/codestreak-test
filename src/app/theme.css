@@ -78,6 +78,12 @@
   --world-3-ink: #ffffff;
   --world-4-ink: #1e1b3a;
   --world-5-ink: #1e1b3a;
+  /* Banner highlight strength; kept faint where the ink is white so text stays ≥4.5:1. */
+  --world-1-glow: 0.28;
+  --world-2-glow: 0.28;
+  --world-3-glow: 0.06;
+  --world-4-glow: 0.28;
+  --world-5-glow: 0.28;
 
   /* Code "console": dark in both themes */
   --console-bg: #1b1834;
@@ -181,6 +187,7 @@
   --world-3-ink: #15122b;
   --world-4-ink: #15122b;
   --world-5-ink: #15122b;
+  --world-3-glow: 0.28;
   --shadow-tile: 0 1px 0 rgba(0, 0, 0, 0.2), 0 8px 20px -12px rgba(0, 0, 0, 0.6);
 }
 
@@ -242,6 +249,7 @@
     --world-3-ink: #15122b;
     --world-4-ink: #15122b;
     --world-5-ink: #15122b;
+    --world-3-glow: 0.28;
     --shadow-tile: 0 1px 0 rgba(0, 0, 0, 0.2), 0 8px 20px -12px rgba(0, 0, 0, 0.6);
   }
 }

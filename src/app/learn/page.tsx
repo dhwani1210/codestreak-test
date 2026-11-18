@@ -77,6 +77,9 @@ async function Body() {
                 <Link href={`/lesson/${path.nextLessonId}`} className="auth-btn btn-big btn-link">
                   Next lesson
                 </Link>
+                <a href="#current-stop" className="quest-jump">
+                  Jump to current lesson <span aria-hidden="true">↓</span>
+                </a>
               </>
             ) : (
               <>
@@ -85,13 +88,31 @@ async function Body() {
                 <Link href={`/lesson/${path.nextLessonId}`} className="auth-btn btn-big btn-link">
                   Start
                 </Link>
+                <a href="#current-stop" className="quest-jump">
+                  Jump to current lesson <span aria-hidden="true">↓</span>
+                </a>
               </>
             )}
           </div>
         </section>
       ) : null}
-      {(path.practiceDoneToday || path.practiceAvailable || path.mistakesCount > 0) && (
+      {(path.practiceDoneToday ||
+        path.practiceAvailable ||
+        path.mistakesCount > 0 ||
+        path.levelTestLevel !== null) && (
         <div className="side-quests">
+          {path.levelTestLevel !== null && (
+            <section className="side-quest side-quest-gold" aria-labelledby="skip-tile-h">
+              <span className="side-icon" aria-hidden="true">🧰</span>
+              <div className="side-body">
+                <h2 id="skip-tile-h">Skip ahead to Level {path.levelTestLevel}</h2>
+                <p className="auth-note">Already know this? Pass the test to unlock the next world.</p>
+              </div>
+              <a href="#skip-ahead" className="auth-btn btn-gold btn-link">
+                See the test
+              </a>
+            </section>
+          )}
           {path.practiceDoneToday && (
             <section className="side-quest side-quest-done" aria-labelledby="practice-done-h">
               <span className="side-icon" aria-hidden="true">🏋️</span>

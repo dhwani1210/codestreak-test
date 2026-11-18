@@ -8,22 +8,19 @@ import { DeleteAccountForm } from "@/components/DeleteAccountForm";
 import { DownloadData } from "@/components/DownloadData";
 import { MuteToggle } from "@/components/MuteToggle";
 import { ThemeChoice } from "@/components/ThemeControls";
-import { AppShell, AppShellLoading, loadHudStats } from "@/components/AppShell";
+import { AppShell } from "@/components/AppShell";
 import { signOut } from "@/app/actions/auth";
 
 async function Body() {
   const user = await requireUser();
-  const { data, error } = await createAdminSupabase()
-    .from("profiles")
-    .select("username, time_zone")
-    .eq("id", user.id)
-    .single();
+  const db = createAdminSupabase();
+  const [{ data, error }, locked] = await Promise.all([
+    db.from("profiles").select("username, time_zone").eq("id", user.id).single(),
+    timeZoneLocked(db, user.id, null, new Date()),
+  ]);
   if (error || !data) throw new Error(error?.message ?? "profile_missing");
-  const locked = await timeZoneLocked(createAdminSupabase(), user.id, null, new Date());
-  const stats = await loadHudStats(createAdminSupabase(), user.id, new Date());
   return (
-    <AppShell active="settings" stats={stats} showMute={false}>
-      <h1>Settings</h1>
+    <>
       <SettingsForm
         username={(data.username as string | null) ?? ""}
         timeZone={data.time_zone as string}
@@ -66,19 +63,22 @@ async function Body() {
           Sign out
         </button>
       </form>
+    </>
+  );
+}
+
+export default function SettingsPage() {
+  return (
+    <AppShell active="settings" showMute={false}>
+      <h1>Settings</h1>
+      <Suspense fallback={<p className="auth-note">Loading…</p>}>
+        <Body />
+      </Suspense>
       <p>
         <Link href="/learn" className="auth-btn auth-btn-secondary btn-link">
           Back to lessons
         </Link>
       </p>
     </AppShell>
-  );
-}
-
-export default function SettingsPage() {
-  return (
-    <Suspense fallback={<AppShellLoading />}>
-      <Body />
-    </Suspense>
   );
 }

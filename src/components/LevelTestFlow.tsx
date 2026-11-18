@@ -33,7 +33,7 @@ function LevelTestResult({ summary, level }: { summary: SessionSummary; level: n
         Score: {summary.correctCount} / {summary.total}
       </p>
       <p className="summary-xp-line">
-        <span aria-hidden="true">💎 </span>
+        <span aria-hidden="true">⚡ </span>
         {summary.xpEarned} XP earned
       </p>
       {summary.streak && (
