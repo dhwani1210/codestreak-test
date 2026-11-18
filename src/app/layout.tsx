@@ -1,15 +1,25 @@
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible, JetBrains_Mono } from "next/font/google";
+import { Fredoka, JetBrains_Mono, Lexend } from "next/font/google";
 import { RegisterSW } from "@/components/RegisterSW";
+import { ThemeSync } from "@/components/ThemeControls";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./theme.css";
 import "./globals.css";
 
-// UI text: designed to keep I/l/1 and O/0 apart, which matters when reading code.
-const sans = Atkinson_Hyperlegible({
-  weight: ["400", "700"],
+// Headings, HUD numbers and buttons: rounded and game-like.
+const display = Fredoka({
+  weight: ["600", "700"],
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-atkinson",
+  variable: "--font-fredoka",
+});
+
+// Body and question text: friendly and very readable.
+const body = Lexend({
+  weight: ["400", "600"],
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-lexend",
 });
 
 // Code listings only.
@@ -32,8 +42,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f3f5f2" },
-    { media: "(prefers-color-scheme: dark)", color: "#12161b" },
+    { media: "(prefers-color-scheme: light)", color: "#f5f3ff" },
+    { media: "(prefers-color-scheme: dark)", color: "#15122b" },
   ],
 };
 
@@ -43,8 +53,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable} h-full antialiased`}>
+    // data-theme is set before paint by the head script; React must not fight it on hydration.
+    <html
+      lang="en"
+      className={`${display.variable} ${body.variable} ${mono.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">
+        <ThemeSync />
         {children}
         <RegisterSW />
       </body>
