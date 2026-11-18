@@ -17,20 +17,27 @@ export function GroupRoster({
   today,
   groupId,
   currentUserId,
+  nudgedByMe = [],
+  nudgedMe = [],
 }: {
   today: TodayStatus;
   groupId: string;
   currentUserId: string;
+  nudgedByMe?: string[];
+  nudgedMe?: string[];
 }) {
-  const [nudged, setNudged] = useState<Set<string>>(new Set());
+  const [nudged, setNudged] = useState<Set<string>>(new Set(nudgedByMe));
+  const [sending, setSending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [, start] = useTransition();
   const doneCount = today.roster.filter((r) => r.finished).length;
 
   function send(userId: string) {
     setError(null);
+    setSending(userId);
     start(async () => {
       const result = await nudgeAction(groupId, userId);
+      setSending(null);
       if (result.ok || result.error === "already_nudged") {
         setNudged((prev) => new Set(prev).add(userId));
       } else setError(MESSAGES[result.error]);
@@ -41,12 +48,20 @@ export function GroupRoster({
     <section className="card" aria-labelledby="roster-h">
       <h2 id="roster-h">Today</h2>
       {today.roster.length > 0 && (
-        <p className="auth-note">{`${doneCount} of ${today.roster.length} done · ${today.needed} needed`}</p>
+        <p className="auth-note">{`${doneCount} of ${today.roster.length} counting today done · ${today.needed} needed for the streak`}</p>
+      )}
+      {today.roster.length === 0 && (
+        <p className="auth-note">Nobody counts today yet — everyone counts from tomorrow.</p>
       )}
       <p className="auth-note">
-        The group streak grows on days when everyone finishes a lesson — one person can miss (in groups of 3 or
-        more). New members count from their first full day.
+        The group streak grows on days when everyone finishes a lesson or review that day — one person can miss
+        (in groups of 3 or more). New members count from their first full day.
       </p>
+      {nudgedMe.length > 0 && (
+        <p role="status" data-testid="nudged-you">
+          {nudgedMe.join(", ")} nudged you today
+        </p>
+      )}
       <ul className="group-list">
         {today.members.map((r) => {
           const name = r.username ?? "Unnamed";
@@ -54,12 +69,15 @@ export function GroupRoster({
           return (
             <li key={r.userId}>
               <span className="group-name">{name}</span>
-              <span>{r.finishedToday ? "Done today ✓" : "Not yet"}</span>
+              <span>
+                {r.finishedToday ? "Done today ✓" : "Not yet"}
+                {!r.onRoster && <small className="auth-note"> · Counts from tomorrow</small>}
+              </span>
               {!r.finishedToday && r.userId !== currentUserId && (
                 <button
                   type="button"
                   className="auth-btn auth-btn-secondary"
-                  disabled={pending || sent}
+                  disabled={sent || sending === r.userId}
                   aria-label={sent ? `Nudged ${name}` : `Nudge ${name}`}
                   onClick={() => send(r.userId)}
                 >
@@ -70,6 +88,11 @@ export function GroupRoster({
           );
         })}
       </ul>
+      {nudged.size > 0 && (
+        <p className="auth-note" data-testid="nudge-rule">
+          You can nudge each person once a day.
+        </p>
+      )}
       {error && (
         <p role="alert" className="auth-error">
           {error}

@@ -279,9 +279,15 @@ test("on a group formed today, the other member shows Not yet with a working Nud
   await expect(page1.getByRole("button", { name: `Nudge ${S1.username}` })).toHaveCount(0);
   await page1.getByRole("button", { name: `Nudge ${S2.username}` }).click();
   await expect(page1.getByRole("button", { name: `Nudged ${S2.username}` })).toBeDisabled();
+  await expect(page1.getByTestId("nudge-rule")).toHaveText("You can nudge each person once a day.");
+  await expect(today.getByRole("listitem").filter({ hasText: S2.username })).toContainText("Counts from tomorrow");
+  await expect(today).toContainText("everyone counts from tomorrow");
+  await expect(page1.getByTestId("week-range")).toContainText("XP this week");
 
   await page2.goto("/learn");
   await expect(page2.getByTestId("nudge-banner")).toContainText(`${S1.username} nudged you in Fresh crew`);
+  await page2.goto(url);
+  await expect(page2.getByTestId("nudged-you")).toContainText(`${S1.username} nudged you today`);
 });
 
 test("long names wrap at 375px and last-member leave warns about deletion", async ({ browser }) => {

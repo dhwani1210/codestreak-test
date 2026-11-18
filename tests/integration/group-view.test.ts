@@ -4,6 +4,7 @@ import {
   createGroup,
   getGroupView,
   joinGroup,
+  nudge,
   listMyGroups,
 } from "@/server/group-service";
 import { admin, createTestUser, deleteTestUser } from "./helpers";
@@ -195,5 +196,46 @@ describe("create, join and view", () => {
     expect(list.filter((g) => g.id === groupId)).toEqual([
       { id: groupId, name: "Listed", streak: 0, finishedToday: 0, rosterSize: 0 },
     ]);
+  });
+});
+
+describe("roster labels, nudges and week range", () => {
+  const db = admin();
+  const users: TestUser[] = [];
+  const groupIds: string[] = [];
+
+  beforeAll(async () => {
+    for (let i = 0; i < 2; i++) users.push(await createTestUser());
+    for (const [i, u] of users.entries()) {
+      const r = await db
+        .from("profiles")
+        .update({ username: `rl_${i}_${randomUUID().slice(0, 6)}`, time_zone: TORONTO })
+        .eq("id", u.id);
+      if (r.error) throw r.error;
+    }
+  });
+
+  afterAll(async () => {
+    for (const id of groupIds) await db.from("groups").delete().eq("id", id);
+    for (const u of users) await deleteTestUser(u.id);
+  });
+
+  it("a member who joined today is off today's roster; nudges and week are reported", async () => {
+    const { groupId, inviteCode } = await createGroup(db, users[0].id, "Labels");
+    groupIds.push(groupId);
+    await joinGroup(db, users[1].id, inviteCode);
+    const view = await getGroupView(db, users[0].id, groupId, new Date());
+    if ("notMember" in view) throw new Error("expected member");
+    expect(view.today.members.length).toBe(2);
+    expect(view.today.members.every((m) => !m.onRoster)).toBe(true);
+    expect(view.week.start < view.week.end).toBe(true);
+    expect(new Date(`${view.week.start}T00:00:00Z`).getUTCDay()).toBe(1);
+
+    await nudge(db, users[0].id, groupId, users[1].id, new Date());
+    const sender = await getGroupView(db, users[0].id, groupId, new Date());
+    const target = await getGroupView(db, users[1].id, groupId, new Date());
+    if ("notMember" in sender || "notMember" in target) throw new Error("expected member");
+    expect(sender.nudgedByMe).toEqual([users[1].id]);
+    expect(target.nudgedMe).toHaveLength(1);
   });
 });

@@ -164,7 +164,7 @@ export type TodayStatus = {
   deadline: string;
   roster: { userId: string; username: string | null; finished: boolean; active: boolean }[];
   /** Every active member, with whether they have any qualifying activity in the group's day. */
-  members: { userId: string; username: string | null; finishedToday: boolean }[];
+  members: { userId: string; username: string | null; finishedToday: boolean; onRoster: boolean }[];
   needed: number;
   met: boolean;
 };
@@ -210,6 +210,7 @@ export async function todayStatus(db: Db, groupId: string, now: Date): Promise<T
       userId,
       username: names.get(userId) ?? null,
       finishedToday: doneIds.has(userId),
+      onRoster: rosterIds.includes(userId),
     }))
     .sort((a, b) => (a.username ?? "").localeCompare(b.username ?? ""));
   const needed = neededFinishers(roster.length);
@@ -282,11 +283,15 @@ async function isActiveMember(db: Db, userId: string, groupId: string): Promise<
 }
 
 /** Start of the current week (Monday 00:00 in `tz`) as an instant. */
-function weekStart(now: Date, tz: string): Date {
+function weekStartDate(now: Date, tz: string): string {
   const today = toLocalDate(now, tz);
   const [y, m, d] = today.split("-").map(Number);
   const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0 = Sunday
-  return startOfLocalDay(addDays(today, -((weekday + 6) % 7)), tz);
+  return addDays(today, -((weekday + 6) % 7));
+}
+
+function weekStart(now: Date, tz: string): Date {
+  return startOfLocalDay(weekStartDate(now, tz), tz);
 }
 
 export type GroupView = {
@@ -300,6 +305,12 @@ export type GroupView = {
   paused: boolean;
   today: TodayStatus;
   leaderboard: { userId: string; username: string | null; xp: number }[];
+  /** Monday and Sunday (YYYY-MM-DD, group time zone) of the week the leaderboard covers. */
+  week: { start: string; end: string };
+  /** Members the viewer has already nudged today (one nudge per sender, recipient and day). */
+  nudgedByMe: string[];
+  /** Usernames of members who nudged the viewer today. */
+  nudgedMe: string[];
 };
 
 /** Everything the group page shows, or `{ notMember: true }` (and nothing else) for outsiders. */
@@ -341,6 +352,20 @@ export async function getGroupView(
     .map((id) => ({ userId: id, username: names.get(id) ?? null, xp: xp.get(id) ?? 0 }))
     .sort((a, b) => b.xp - a.xp || (a.username ?? "").localeCompare(b.username ?? ""));
 
+  const nudgeRows = must(
+    await db
+      .from("nudges")
+      .select("from_user, to_user")
+      .eq("group_id", groupId)
+      .eq("group_date", today.date)
+      .or(`from_user.eq.${userId},to_user.eq.${userId}`)
+      .returns<{ from_user: string; to_user: string }[]>(),
+  );
+  const nudgedByMe = [...new Set(nudgeRows.filter((n) => n.from_user === userId).map((n) => n.to_user))];
+  const nudgerIds = [...new Set(nudgeRows.filter((n) => n.to_user === userId).map((n) => n.from_user))];
+  const nudgedMe = nudgerIds.map((id) => names.get(id) ?? "A groupmate");
+  const weekFirst = weekStartDate(now, group.time_zone);
+
   return {
     id: group.id,
     name: group.name,
@@ -351,6 +376,9 @@ export async function getGroupView(
     paused: state.paused,
     today,
     leaderboard,
+    week: { start: weekFirst, end: addDays(weekFirst, 6) },
+    nudgedByMe,
+    nudgedMe,
   };
 }
 

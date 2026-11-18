@@ -1,9 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export function CopyCode({ code }: { code: string }) {
-  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
+
+  useEffect(() => {
+    if (status !== "copied") return;
+    const t = setTimeout(() => setStatus("idle"), 3000);
+    return () => clearTimeout(t);
+  }, [status]);
+
   return (
     <p className="group-code">
       <span>
@@ -15,16 +22,16 @@ export function CopyCode({ code }: { code: string }) {
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(code);
-            setCopied(true);
+            setStatus("copied");
           } catch {
-            setCopied(false);
+            setStatus("failed");
           }
         }}
       >
         Copy code
       </button>
       <span role="status" aria-live="polite" data-testid="copy-status">
-        {copied ? "Copied!" : ""}
+        {status === "copied" ? "Copied!" : status === "failed" ? `Couldn't copy — the code is ${code}` : ""}
       </span>
     </p>
   );
