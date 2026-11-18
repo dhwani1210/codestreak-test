@@ -48,9 +48,9 @@ export function ReviewAiPanel({
               onClick={() => onVerdict(v.id)}
             >
               {v.label}
-              {key?.verdict === v.id && <span className="choice-tag">Correct answer</span>}
+              {key?.verdict === v.id && <span className="choice-tag"><span className="sr-only"> — </span>Correct answer</span>}
               {key && verdict === v.id && key.verdict !== v.id && (
-                <span className="choice-tag">Your answer</span>
+                <span className="choice-tag"><span className="sr-only"> — </span>Your answer</span>
               )}
             </button>
           );

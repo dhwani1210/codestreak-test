@@ -39,8 +39,8 @@ export function ChoiceList({
               onChange={() => onSelect(c.id)}
             />
             <span className="choice-text"><InlineCode text={c.text} /></span>
-            {isCorrect && <span className="choice-tag">Correct answer</span>}
-            {isWrongPick && <span className="choice-tag">Your answer</span>}
+            {isCorrect && <span className="choice-tag"><span className="sr-only"> — </span>Correct answer</span>}
+            {isWrongPick && <span className="choice-tag"><span className="sr-only"> — </span>Your answer</span>}
           </label>
         );
       })}
