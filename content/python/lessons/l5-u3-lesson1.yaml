@@ -36,7 +36,7 @@ questions:
     explanation: "Removing the first item of a list moves all the items after it one place left, so each pop costs a full pass over the list. A deque removes from the left end in constant time."
   - id: l5-u3-lesson1-q3
     type: pick_fix
-    prompt: The AI builds a big string with += in a loop, which is slow on huge inputs. Which rewrite is faster and gives the same output?
+    prompt: The AI builds a big string with += in a loop. CPython can sometimes optimise this, but it is not guaranteed, so it may be slow on huge inputs. Which rewrite is the reliable choice and gives the same output?
     code: |
       def join_lines(lines):
           out = ""
@@ -48,4 +48,4 @@ questions:
       - { id: b, text: "return \"\\n\".join(lines)" }
       - { id: c, text: "return \"\".join(lines)" }
     answer: { kind: choice, choiceId: a }
-    explanation: "join collects the pieces and builds the string once, instead of copying the growing string on each pass. Joining with \"\\n\" drops the final newline and joining with \"\" drops every newline, so only the version that adds \"\\n\" to each line matches the original."
+    explanation: "CPython can sometimes extend a string in place for +=, but that is an implementation detail other Python implementations do not share, so join is the reliable choice: it collects the pieces and builds the string once. Joining with \"\\n\" drops the final newline and joining with \"\" drops every newline, so only the version that adds \"\\n\" to each line matches the original."
