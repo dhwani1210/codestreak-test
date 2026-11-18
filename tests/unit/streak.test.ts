@@ -190,4 +190,8 @@ describe("endedStreak", () => {
     expect(endedStreak({ ...base, freezes: 1 }, "2026-12-03")).toBeNull());
   test("new learner → null", () =>
     expect(endedStreak({ current: 0, longest: 0, lastCompletedDate: null, freezes: 0 }, "2026-12-04")).toBeNull());
+  test("freeze boundary: last = today-2, no freeze → ended", () =>
+    expect(endedStreak({ ...base, lastCompletedDate: "2026-12-02" }, "2026-12-04")).toBe(5));
+  test("freeze boundary: last = today-2, one freeze → not ended", () =>
+    expect(endedStreak({ ...base, lastCompletedDate: "2026-12-02", freezes: 1 }, "2026-12-04")).toBeNull());
 });

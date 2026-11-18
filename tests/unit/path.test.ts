@@ -87,4 +87,10 @@ describe("computePath", () => {
     expect(r.status.get("c2")).toBe("locked");
     expect(r.nextLessonId).toBe("c1");
   });
+
+  it("openLevels includes a level opened by finishing the previous level's lessons", () => {
+    expect(computePath(course, new Set(), 1, test2).openLevels).toEqual([1]);
+    expect(computePath(course, new Set(["a1", "a2", "a3"]), 1, test2).openLevels).toEqual([1, 2]);
+    expect(computePath(course, new Set(), 2, test2).openLevels).toEqual([1, 2]);
+  });
 });

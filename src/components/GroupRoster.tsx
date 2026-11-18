@@ -32,6 +32,8 @@ export function GroupRoster({
   const [, start] = useTransition();
   const doneCount = today.roster.filter((r) => r.finished).length;
 
+  const canNudgeAny = today.members.some((m) => !m.finishedToday && m.userId !== currentUserId);
+
   function send(userId: string) {
     setError(null);
     setSending(userId);
@@ -88,9 +90,9 @@ export function GroupRoster({
           );
         })}
       </ul>
-      {nudged.size > 0 && (
+      {canNudgeAny && (
         <p className="auth-note" data-testid="nudge-rule">
-          You can nudge each person once a day.
+          You can nudge each member once a day.
         </p>
       )}
       {error && (

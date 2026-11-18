@@ -128,8 +128,7 @@ test("settings requires onboarding when there is no username", async ({ page }) 
   if (me) await db.auth.admin.deleteUser(me.id);
 });
 
-test("an already-passed level test shows a message, not a redirect", async ({ page }) => {
-  const e = `e2e-${rand()}${rand()}@example.com`;
+async function newPlacedUser(page: import("@playwright/test").Page, e: string) {
   await page.goto("/signup");
   await page.getByLabel("Email").fill(e);
   await page.getByLabel("Password").fill(password);
@@ -137,17 +136,53 @@ test("an already-passed level test shows a message, not a redirect", async ({ pa
   await page.getByLabel("Username").fill(`e2e_p${rand()}`);
   await page.getByRole("button", { name: "Start learning" }).click();
   await skipPlacement(page);
-  const db = admin();
-  const { data } = await db.auth.admin.listUsers({ perPage: 1000 });
+  const { data } = await admin().auth.admin.listUsers({ perPage: 1000 });
   const me = data?.users.find((u) => u.email === e);
   if (!me) throw new Error("user missing");
+  return me.id;
+}
+
+test("an already-open level test shows a message (unlocked via placement)", async ({ page }) => {
+  const id = await newPlacedUser(page, `e2e-${rand()}${rand()}@example.com`);
+  const db = admin();
   try {
-    await db.from("profiles").update({ unlocked_level: 2 }).eq("id", me.id);
+    await db.from("profiles").update({ unlocked_level: 2 }).eq("id", id);
     await page.goto("/level-test/2");
-    await expect(page.getByText("You've already passed this test.")).toBeVisible();
+    await expect(page.getByText("Level 2 is already open — you don't need this test.")).toBeVisible();
     await page.getByRole("link", { name: "Back to your lessons" }).click();
     await expect(page).toHaveURL(/\/learn$/);
   } finally {
-    await db.auth.admin.deleteUser(me.id);
+    await db.auth.admin.deleteUser(id);
+  }
+});
+
+test("an already-open level test shows a message (opened by finishing level 1 lessons)", async ({ page }) => {
+  const id = await newPlacedUser(page, `e2e-${rand()}${rand()}@example.com`);
+  const db = admin();
+  try {
+    // A level-2 test is offered first while level 1 is unfinished.
+    await page.goto("/level-test/2");
+    await expect(page).toHaveURL(/\/level-test\/2$/);
+    await expect(page.getByText("already open")).toHaveCount(0);
+    const units = await db.from("units").select("id").eq("level_number", 1);
+    const lessons = await db
+      .from("lessons")
+      .select("id")
+      .in("unit_id", (units.data ?? []).map((u) => u.id as string));
+    const now = new Date().toISOString();
+    for (const l of lessons.data ?? []) {
+      const r = await db.from("lesson_attempts").insert({
+        user_id: id,
+        lesson_id: l.id,
+        completed_at: now,
+        completed_local_date: now.slice(0, 10),
+        xp_earned: 10,
+      });
+      if (r.error) throw r.error;
+    }
+    await page.goto("/level-test/2");
+    await expect(page.getByText("Level 2 is already open — you don't need this test.")).toBeVisible();
+  } finally {
+    await db.auth.admin.deleteUser(id);
   }
 });

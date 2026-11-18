@@ -9,6 +9,8 @@ export type PathComputation = {
   nextLessonId: string | null;
   levelTestLevel: number | null;
   courseComplete: boolean;
+  /** Numbers of the non-empty levels open to the learner (by unlock, placement, test or finishing the previous level). */
+  openLevels: number[];
   /** No available, non-completed lesson at or above `unlockedLevel` (lower levels don't count). */
   practiceAvailable: boolean;
 };
@@ -37,10 +39,14 @@ export function computePath(
   let previousLevelDone = true;
   let highestOpen = -Infinity;
   let anyClosed = false;
+  const openLevels: number[] = [];
 
   for (const level of levels) {
     const open = level.number <= unlockedLevel || previousLevelDone;
-    if (open) highestOpen = level.number;
+    if (open) {
+      highestOpen = level.number;
+      openLevels.push(level.number);
+    }
     else anyClosed = true;
     let previousDone = true;
     for (const id of level.lessons) {
@@ -69,5 +75,5 @@ export function computePath(
 
   const practiceAvailable = !availableIds.some((o) => o.level >= unlockedLevel);
 
-  return { status, nextLessonId, levelTestLevel, courseComplete, practiceAvailable };
+  return { status, nextLessonId, levelTestLevel, courseComplete, practiceAvailable, openLevels };
 }

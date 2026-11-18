@@ -94,11 +94,7 @@ async function Body() {
             </Link>
           </section>
         )
-      ) : (
-        <section className="card">
-          <h2>You have finished the lessons in this level</h2>
-        </section>
-      )}
+      ) : null}
       {path.levelTestLevel !== null && (
         <section className="card" aria-labelledby="level-test-h">
           <h2 id="level-test-h">Level {path.levelTestLevel} test — skip ahead</h2>

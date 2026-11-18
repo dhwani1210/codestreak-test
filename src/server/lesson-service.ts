@@ -33,6 +33,8 @@ export type PathView = {
   /** Length of a streak that ended since the learner's last visit, or null. */
   endedStreak: number | null;
   unlockedLevel: number;
+  /** Levels already open to the learner by any route. */
+  openLevels: number[];
   xpTotal: number;
   levelTestLevel: number | null;
   /** Questions the next level test will ask (pool size, capped); null when no test is on offer. */
@@ -308,6 +310,7 @@ export async function getLearningPath(
     streak: displayStreak(streakState(profile), today),
     endedStreak: endedStreak(streakState(profile), today),
     unlockedLevel: profile.unlocked_level,
+    openLevels: computed.openLevels,
     xpTotal: profile.xp_total,
     levelTestLevel: computed.levelTestLevel,
     levelTestQuestionCount:

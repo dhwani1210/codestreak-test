@@ -90,7 +90,7 @@ export function SettingsForm({
           {state.error}
         </p>
       )}
-      {state?.ok && <p role="status">{state.ok}</p>}
+      {state?.ok && state !== dismissed && <p role="status">{state.ok}</p>}
       <button className="auth-btn" type="submit" disabled={pending}>
         {pending ? "Saving..." : "Save settings"}
       </button>

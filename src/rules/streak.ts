@@ -93,9 +93,10 @@ export function displayStreak(state: StreakState, today: string): number {
 }
 
 /**
- * The length of a streak that has ended without being restarted, or null. The stored `current`
- * is only reset by the next completion, so once the grace period has passed (display streak 0)
- * a positive `current` is the streak that was lost. Whether a freeze was used is only known at
+ * The length of the streak that was lost, or null. The stored `current` is only reset by the next
+ * completion, so while the learner has not completed anything since the break, a positive
+ * `current` with a display streak of 0 is the streak that ended. Completing anything resets
+ * `current` to 1 and clears the notice. Whether a freeze was used is only known at
  * completion time (CompletionResult.freezesUsed) and is not stored, so it cannot be derived here.
  */
 export function endedStreak(state: StreakState, today: string): number | null {
