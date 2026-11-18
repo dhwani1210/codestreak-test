@@ -37,6 +37,13 @@ body {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
 }
+.auth-input:disabled {
+  color: var(--color-muted);
+  background: var(--color-bg);
+  border-style: dashed;
+  opacity: 0.7;
+  cursor: not-allowed;
+}
 .auth-btn {
   min-height: var(--tap-min);
   padding: 0 var(--space-4);

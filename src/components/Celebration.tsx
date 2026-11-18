@@ -44,7 +44,7 @@ export function CourseComplete({ stats }: { stats: CourseStats }) {
   return (
     <section className="summary course-complete" aria-labelledby="course-complete-h">
       <h1 id="course-complete-h">Congratulations — course complete!</h1>
-      <p>You have finished every lesson.</p>
+      <p>You&apos;ve reached the end of the course.</p>
       <dl className="course-stats">
         <div>
           <dt>Total XP</dt>

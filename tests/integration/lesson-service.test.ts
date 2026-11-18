@@ -304,3 +304,35 @@ describe("choice order", () => {
   }, 60000);
 });
 
+
+describe("learning path: ended streak and level exposure", () => {
+  const db = admin();
+  let userId: string;
+
+  beforeAll(async () => {
+    userId = (await createTestUser()).id;
+  });
+  afterAll(async () => {
+    await deleteTestUser(userId);
+  });
+
+  it("reports the streak that ended once the grace period has passed", async () => {
+    const r = await db
+      .from("profiles")
+      .update({
+        time_zone: ZONE,
+        current_streak: 4,
+        longest_streak: 6,
+        last_completed_date: "2026-11-10",
+        streak_freezes: 0,
+      })
+      .eq("id", userId);
+    if (r.error) throw r.error;
+    const broken = await getLearningPath(db, userId, new Date("2026-11-14T17:00:00Z"));
+    expect(broken.streak).toBe(0);
+    expect(broken.endedStreak).toBe(4);
+    const alive = await getLearningPath(db, userId, new Date("2026-11-11T17:00:00Z"));
+    expect(alive.endedStreak).toBeNull();
+    expect(alive.unlockedLevel).toBeGreaterThanOrEqual(1);
+  });
+});

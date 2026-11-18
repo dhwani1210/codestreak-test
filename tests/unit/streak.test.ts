@@ -179,3 +179,15 @@ describe("displayStreak", () => {
     expect(displayStreak(s, "2026-12-05")).toBe(0);
   });
 });
+
+import { endedStreak } from "@/rules/streak";
+
+describe("endedStreak", () => {
+  const base: StreakState = { current: 5, longest: 8, lastCompletedDate: "2026-12-01", freezes: 0 };
+  test("streak alive → null", () => expect(endedStreak(base, "2026-12-02")).toBeNull());
+  test("broken → the length that ended", () => expect(endedStreak(base, "2026-12-04")).toBe(5));
+  test("freeze still covers the gap → null", () =>
+    expect(endedStreak({ ...base, freezes: 1 }, "2026-12-03")).toBeNull());
+  test("new learner → null", () =>
+    expect(endedStreak({ current: 0, longest: 0, lastCompletedDate: null, freezes: 0 }, "2026-12-04")).toBeNull());
+});

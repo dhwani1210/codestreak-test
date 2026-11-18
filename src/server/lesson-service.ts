@@ -5,6 +5,7 @@ import { isCorrect } from "@/rules/check";
 import {
   applyCompletion,
   displayStreak,
+  endedStreak,
   type StreakState,
 } from "@/rules/streak";
 import { LEVEL_TEST_MAX_QUESTIONS, scoreLesson } from "@/rules/xp";
@@ -29,6 +30,9 @@ export type PathView = {
   nextLessonId: string | null;
   doneToday: boolean;
   streak: number;
+  /** Length of a streak that ended since the learner's last visit, or null. */
+  endedStreak: number | null;
+  unlockedLevel: number;
   xpTotal: number;
   levelTestLevel: number | null;
   /** Questions the next level test will ask (pool size, capped); null when no test is on offer. */
@@ -302,6 +306,8 @@ export async function getLearningPath(
     nextLessonId: computed.nextLessonId,
     doneToday,
     streak: displayStreak(streakState(profile), today),
+    endedStreak: endedStreak(streakState(profile), today),
+    unlockedLevel: profile.unlocked_level,
     xpTotal: profile.xp_total,
     levelTestLevel: computed.levelTestLevel,
     levelTestQuestionCount:

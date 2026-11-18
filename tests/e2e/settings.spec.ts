@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { readFileSync } from "node:fs";
 import { loadEnvFile } from "node:process";
 import { expect, test } from "@playwright/test";
 import { skipPlacement } from "./helpers";
@@ -39,6 +40,14 @@ test("change username in settings and see it on a group page", async ({ page }) 
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page).toHaveURL(/\/settings$/);
   await expect(page.getByLabel("Username", { exact: true })).toHaveValue(username);
+  await expect(page.getByText("3–20 letters, numbers or underscores")).toBeVisible();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("link", { name: "Download my data" }).click(),
+  ]);
+  const path = await download.path();
+  expect(JSON.parse(readFileSync(path, "utf8"))).toHaveProperty("profile");
+  await expect(page.getByText("Your download has started.")).toBeVisible();
   // Taken username: error shown and the typed value is kept.
   const db = admin();
   const other = await db.auth.admin.createUser({
@@ -55,6 +64,9 @@ test("change username in settings and see it on a group page", async ({ page }) 
     await page.getByRole("button", { name: "Save settings" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "taken" })).toBeVisible();
     await expect(page.getByLabel("Username", { exact: true })).toHaveValue(taken);
+    await page.getByLabel("Username", { exact: true }).fill(`${taken}x`);
+    await expect(page.getByRole("alert").filter({ hasText: "taken" })).toHaveCount(0);
+    await page.getByLabel("Username", { exact: true }).fill(taken);
   } finally {
     await db.auth.admin.deleteUser(other.data.user.id);
   }
@@ -114,4 +126,28 @@ test("settings requires onboarding when there is no username", async ({ page }) 
   const { data } = await db.auth.admin.listUsers({ perPage: 1000 });
   const me = data?.users.find((u) => u.email === e);
   if (me) await db.auth.admin.deleteUser(me.id);
+});
+
+test("an already-passed level test shows a message, not a redirect", async ({ page }) => {
+  const e = `e2e-${rand()}${rand()}@example.com`;
+  await page.goto("/signup");
+  await page.getByLabel("Email").fill(e);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await page.getByLabel("Username").fill(`e2e_p${rand()}`);
+  await page.getByRole("button", { name: "Start learning" }).click();
+  await skipPlacement(page);
+  const db = admin();
+  const { data } = await db.auth.admin.listUsers({ perPage: 1000 });
+  const me = data?.users.find((u) => u.email === e);
+  if (!me) throw new Error("user missing");
+  try {
+    await db.from("profiles").update({ unlocked_level: 2 }).eq("id", me.id);
+    await page.goto("/level-test/2");
+    await expect(page.getByText("You've already passed this test.")).toBeVisible();
+    await page.getByRole("link", { name: "Back to your lessons" }).click();
+    await expect(page).toHaveURL(/\/learn$/);
+  } finally {
+    await db.auth.admin.deleteUser(me.id);
+  }
 });

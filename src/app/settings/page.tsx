@@ -5,6 +5,7 @@ import { createAdminSupabase } from "@/lib/supabase/admin";
 import { SettingsForm } from "@/components/SettingsForm";
 import { timeZoneLocked } from "@/server/profile-service";
 import { DeleteAccountForm } from "@/components/DeleteAccountForm";
+import { DownloadData } from "@/components/DownloadData";
 import { MuteToggle } from "@/components/MuteToggle";
 
 async function Body() {
@@ -31,9 +32,7 @@ async function Body() {
       <section className="card" aria-labelledby="export-h">
         <h2 id="export-h">Your data</h2>
         <p className="auth-note">Download a copy of your account data as a JSON file.</p>
-        <a href="/settings/export" download className="auth-btn auth-btn-secondary btn-link">
-          Download my data
-        </a>
+        <DownloadData />
       </section>
       {data.username ? (
         <DeleteAccountForm />

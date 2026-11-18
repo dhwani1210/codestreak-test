@@ -91,3 +91,14 @@ export function displayStreak(state: StreakState, today: string): number {
   }
   return state.lastCompletedDate >= addDays(today, -1 - state.freezes) ? state.current : 0;
 }
+
+/**
+ * The length of a streak that has ended without being restarted, or null. The stored `current`
+ * is only reset by the next completion, so once the grace period has passed (display streak 0)
+ * a positive `current` is the streak that was lost. Whether a freeze was used is only known at
+ * completion time (CompletionResult.freezesUsed) and is not stored, so it cannot be derived here.
+ */
+export function endedStreak(state: StreakState, today: string): number | null {
+  if (state.lastCompletedDate === null || state.longest <= 0 || state.current <= 0) return null;
+  return displayStreak(state, today) === 0 ? state.current : null;
+}

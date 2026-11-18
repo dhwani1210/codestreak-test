@@ -170,7 +170,7 @@ test.describe.serial("lesson flow", () => {
 
     await expect(page).toHaveURL(/\/learn$/);
     await expect(page.getByText(/Daily goal done/)).toBeVisible();
-    await expect(page.getByText("1 lesson a day keeps your streak.")).toBeVisible();
+    await expect(page.getByText("Any lesson, mistakes review, practice or level test keeps your streak.")).toBeVisible();
     await expect(page.getByText("Streak: 1 day", { exact: true })).toBeAttached();
     await expect(page.getByText(/1 days/)).toHaveCount(0);
     await expect(page.getByText(/Freezes save your streak if you miss a day/)).toBeVisible();

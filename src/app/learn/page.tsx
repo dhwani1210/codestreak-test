@@ -54,12 +54,33 @@ async function Body() {
         </form>
       </header>
       <InstallCard />
+      {path.endedStreak !== null && (
+        <p className="card" role="status" data-testid="streak-ended">
+          Your {path.endedStreak}-day streak ended. Start a new one today.
+        </p>
+      )}
       <NudgeBanner nudges={nudges} lessonHref={path.nextLessonId ? `/lesson/${path.nextLessonId}` : null} />
-      {path.nextLessonId ? (
+      {path.courseComplete ? (
+        <section className="card" aria-labelledby="course-done-h">
+          <h2 id="course-done-h">Course complete 🎉</h2>
+          <p className="auth-note">
+            You&apos;ve reached the end of the course.
+            {path.nextLessonId && " Earlier lessons are still open for review."}
+          </p>
+          <Link href="/practice" className="auth-btn btn-link">
+            Practice
+          </Link>
+          {path.nextLessonId && (
+            <Link href={`/lesson/${path.nextLessonId}`} className="auth-btn auth-btn-secondary btn-link">
+              Review an earlier lesson
+            </Link>
+          )}
+        </section>
+      ) : path.nextLessonId ? (
         path.doneToday ? (
           <section className="card" aria-labelledby="today-h">
             <h2 id="today-h">Daily goal done ✓ — keep going</h2>
-            <p className="auth-note">1 lesson a day keeps your streak.</p>
+            <p className="auth-note">Any lesson, mistakes review, practice or level test keeps your streak.</p>
             <Link href={`/lesson/${path.nextLessonId}`} className="auth-btn btn-link">
               Next lesson
             </Link>
@@ -67,7 +88,7 @@ async function Body() {
         ) : (
           <section className="card" aria-labelledby="today-h">
             <h2 id="today-h">Today&apos;s challenge</h2>
-            <p className="auth-note">3 questions · about 5 minutes · 1 lesson a day keeps your streak</p>
+            <p className="auth-note">3 questions · about 5 minutes · a lesson, mistakes review, practice or level test each day keeps your streak</p>
             <Link href={`/lesson/${path.nextLessonId}`} className="auth-btn btn-link">
               Start
             </Link>
@@ -75,7 +96,7 @@ async function Body() {
         )
       ) : (
         <section className="card">
-          <h2>All lessons complete</h2>
+          <h2>You have finished the lessons in this level</h2>
         </section>
       )}
       {path.levelTestLevel !== null && (
