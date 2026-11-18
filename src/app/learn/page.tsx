@@ -32,7 +32,7 @@ async function Body() {
             <span aria-hidden="true">🔥 {path.streak}</span>
             <span className="sr-only">Streak: {pluralize(path.streak, "day")}</span>
           </span>
-          <span title={FREEZE_HINT}>
+          <span>
             <span aria-hidden="true">🧊 {path.freezes}</span>
             <span className="sr-only">{pluralize(path.freezes, "streak freeze")}</span>
           </span>

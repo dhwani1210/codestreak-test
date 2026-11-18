@@ -10,7 +10,7 @@ export function InlineCode({ text }: { text: string }) {
             {s.text}
           </code>
         ) : (
-          <span key={i}>{s.text}</span>
+          s.text
         ),
       )}
     </>

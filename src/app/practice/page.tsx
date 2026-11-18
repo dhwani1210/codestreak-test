@@ -10,13 +10,13 @@ async function Body() {
   const user = await requireUser();
   const path = await getLearningPath(createAdminSupabase(), user.id, new Date());
   if (!path.placed) redirect("/learn");
-  if (!path.practiceAvailable) {
+  if (path.practiceDoneToday || !path.practiceAvailable) {
     return (
       <section className="card">
         <h1>Practice</h1>
         <p role="status">
           {path.practiceDoneToday
-            ? "Practice done for today"
+            ? "Practice done for today — come back tomorrow"
             : "Practice opens once you've finished the lessons at your level"}
         </p>
         <Link href="/learn" className="auth-btn btn-link">
