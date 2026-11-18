@@ -1,3 +1,4 @@
+import { pluralize } from "@/lib/plural";
 import Link from "next/link";
 
 export function GroupCard(props: {
@@ -12,7 +13,7 @@ export function GroupCard(props: {
       <span className="group-name">{props.name}</span>
       <span className="path-status">
         <span aria-hidden="true">🔥 {props.streak}</span>
-        <span className="sr-only">Streak: {props.streak} {props.streak === 1 ? "day" : "days"}</span> · {props.finishedToday} of {props.rosterSize} done today
+        <span className="sr-only">Streak: {pluralize(props.streak, "day")}</span> · {props.finishedToday} of {props.rosterSize} done today
       </span>
     </Link>
   );

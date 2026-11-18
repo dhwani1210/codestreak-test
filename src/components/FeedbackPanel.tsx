@@ -1,3 +1,5 @@
+import { InlineCode } from "./InlineCode";
+
 export function FeedbackPanel({
   correct,
   explanation,
@@ -16,7 +18,9 @@ export function FeedbackPanel({
       aria-live="polite"
     >
       <p className="feedback-title">{correct ? "✓ Correct" : "✗ Not quite"}</p>
-      <p>{explanation}</p>
+      <p>
+        <InlineCode text={explanation} />
+      </p>
     </div>
   );
 }

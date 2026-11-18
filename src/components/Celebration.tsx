@@ -1,3 +1,4 @@
+import { pluralize } from "@/lib/plural";
 import Link from "next/link";
 import type { Celebration } from "@/rules/celebrations";
 import type { CourseStats } from "@/server/lesson-service";
@@ -52,7 +53,7 @@ export function CourseComplete({ stats }: { stats: CourseStats }) {
         <div>
           <dt>Longest streak</dt>
           <dd>
-            {stats.longestStreak} {stats.longestStreak === 1 ? "day" : "days"}
+            {pluralize(stats.longestStreak, "day")}
           </dd>
         </div>
         <div>

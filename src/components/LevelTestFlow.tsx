@@ -1,5 +1,6 @@
 "use client";
 
+import { pluralize } from "@/lib/plural";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -31,7 +32,7 @@ function LevelTestResult({ summary, level }: { summary: SessionSummary; level: n
       <p>{summary.xpEarned} XP earned</p>
       {summary.streak && (
         <p>
-          Streak: {summary.streak.current} {summary.streak.current === 1 ? "day" : "days"}
+          Streak: {pluralize(summary.streak.current, "day")}
         </p>
       )}
       {summary.streak && summary.streak.freezesUsed > 0 && (
@@ -59,7 +60,7 @@ export function LevelTestFlow({ level, total }: { level: number; total: number }
   if (session) {
     return (
       <SessionPlayer
-        title={`Level ${level} test: ${session.questions.length} questions, pass with ${passMark(session.questions.length)}`}
+        title={`Level ${level} test: ${pluralize(session.questions.length, "question")}, pass with ${passMark(session.questions.length)}`}
         questions={session.questions}
         initialAnswered={session.answered}
         back={{ href: "/learn", label: "Back to path" }}
@@ -86,7 +87,7 @@ export function LevelTestFlow({ level, total }: { level: number; total: number }
   return (
     <section className="card" aria-labelledby="level-test-h">
       <h1 id="level-test-h">
-        Level {level} test — {total} questions, pass with {passMark(total)} of {total} to unlock Level{" "}
+        Level {level} test — {pluralize(total, "question")}, pass with {passMark(total)} of {total} to unlock Level{" "}
         {level}
       </h1>
       <div className="player-actions">

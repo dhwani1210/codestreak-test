@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineCode } from "./InlineCode";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { PublicQuestion } from "@/content/schema";
@@ -151,7 +152,7 @@ export function SessionPlayer<S>({
         </p>
       </header>
       <p className="player-title">{title}</p>
-      <h1 className="player-prompt" ref={promptRef} tabIndex={-1}>{q.prompt}</h1>
+      <h1 className="player-prompt" ref={promptRef} tabIndex={-1}><InlineCode text={q.prompt} /></h1>
 
       {q.type === "tap_bug" ? (
         <CodeBlock

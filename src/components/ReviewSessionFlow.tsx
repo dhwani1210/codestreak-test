@@ -1,5 +1,6 @@
 "use client";
 
+import { pluralize } from "@/lib/plural";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -43,7 +44,7 @@ function ReviewResult({ summary, heading }: { summary: SessionSummary; heading: 
       <p>{summary.xpEarned} XP earned</p>
       {summary.streak && (
         <p>
-          Streak: {summary.streak.current} {summary.streak.current === 1 ? "day" : "days"}
+          Streak: {pluralize(summary.streak.current, "day")}
         </p>
       )}
       {summary.streak && summary.streak.freezesUsed > 0 && (

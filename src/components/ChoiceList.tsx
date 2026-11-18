@@ -1,4 +1,5 @@
 import type { Choice } from "@/content/schema";
+import { InlineCode } from "./InlineCode";
 
 export function ChoiceList({
   name,
@@ -37,7 +38,7 @@ export function ChoiceList({
               disabled={disabled}
               onChange={() => onSelect(c.id)}
             />
-            <span className="choice-text">{c.text}</span>
+            <span className="choice-text"><InlineCode text={c.text} /></span>
             {isCorrect && <span className="choice-tag">Correct answer</span>}
             {isWrongPick && <span className="choice-tag">Your answer</span>}
           </label>

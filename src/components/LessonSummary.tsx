@@ -1,3 +1,4 @@
+import { pluralize } from "@/lib/plural";
 import Link from "next/link";
 import type { LessonSummary as Summary } from "@/server/lesson-service";
 import { CelebrationBanners, CourseComplete } from "@/components/Celebration";
@@ -20,7 +21,7 @@ export function LessonSummary({ summary }: { summary: Summary }) {
       </p>
       <p className="summary-xp">+{summary.xpEarned} XP</p>
       <p>
-        🔥 Streak: {summary.streak.current} {summary.streak.current === 1 ? "day" : "days"}
+        🔥 Streak: {pluralize(summary.streak.current, "day")}
         {summary.streak.increased ? " (extended today)" : ""}
       </p>
       {summary.streak.freezesUsed > 0 && (
