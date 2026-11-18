@@ -643,6 +643,9 @@ a.auth-links,
 #current-stop {
   scroll-margin-top: calc(var(--hud-h) + var(--stone-headroom) + 24px);
 }
+#skip-ahead {
+  scroll-margin-top: calc(var(--hud-h) + 16px);
+}
 .quest-body {
   display: flex;
   flex-direction: column;
@@ -919,7 +922,7 @@ a.auth-links,
   display: none;
 }
 .world-peek > summary::after {
-  content: "▾";
+  content: "▾" / "";
   transition: transform 150ms ease-out;
 }
 .world-peek[open] > summary::after {

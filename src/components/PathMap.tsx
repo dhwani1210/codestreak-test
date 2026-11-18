@@ -169,9 +169,14 @@ export function PathMap({
               // Worlds you can't enter yet, and worlds you've cleared, fold away to keep the map short.
               <details className="world-peek">
                 <summary>
-                  {levelLocked
-                    ? `🔒 ${lessons.length} lessons locked — show`
-                    : `${done} of ${lessons.length} ★ — show`}
+                  {levelLocked ? (
+                    <>
+                      <span aria-hidden="true">🔒 </span>
+                      {`${lessons.length} lessons locked — show`}
+                    </>
+                  ) : (
+                    `${done} of ${lessons.length} ★ — show`
+                  )}
                 </summary>
                 <div className="world-peek-body">{units}</div>
               </details>
