@@ -46,6 +46,21 @@ async function answerCorrectly(page: Page, q: Q) {
   await expectFocusOnFeedback(page);
 }
 
+async function expectTappable(page: Page, name: string) {
+  const btn = page.getByRole("button", { name, exact: true });
+  await btn.waitFor();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const box = (await btn.boundingBox())!;
+  const vh = page.viewportSize()!.height;
+  expect(box.y + box.height).toBeLessThanOrEqual(vh - 16);
+  const isSelf = await btn.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return top === el || el.contains(top);
+  });
+  expect(isSelf).toBe(true);
+}
+
 async function expectFocusOnFeedback(page: Page) {
   expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
   await expect(page.getByRole("status")).toBeFocused();
@@ -174,5 +189,22 @@ test.describe.serial("lesson flow", () => {
     await page.keyboard.press("Enter");
     await expect(lines.nth(1)).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByTestId("selected")).toHaveText("Selected line 2");
+  });
+
+  test("375x740: Check and Finish/Continue stay tappable above the bottom edge", async () => {
+    await page.setViewportSize({ width: 375, height: 740 });
+    await page.goto(`/lesson/${lesson2.id}`);
+    const n = lesson2.questions.length;
+    for (let i = 0; i < n; i++) {
+      const q = lesson2.questions[i];
+      await expect(page.getByText(`Question ${i + 1} of ${n}`)).toBeVisible();
+      await selectAnswer(page, q);
+      await expectTappable(page, "Check");
+      await page.getByRole("button", { name: "Check" }).click();
+      await expect(page.getByRole("status")).toContainText("Correct");
+      const last = i === n - 1;
+      await expectTappable(page, last ? "Finish" : "Continue");
+      await page.getByRole("button", { name: last ? "Finish" : "Continue" }).click();
+    }
   });
 });
