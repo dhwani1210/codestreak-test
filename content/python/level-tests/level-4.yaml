@@ -95,7 +95,7 @@ questions:
       - { id: b, text: "return sorted(prices, reverse=True)[0]" }
       - { id: c, text: "return sorted(prices)[1]" }
     answer: { kind: choice, choiceId: a }
-    explanation: "sorted goes from lowest to highest, so index 0 is the lowest price (min(prices) says it more directly). Option b still returns the highest and c returns the second lowest."
+    explanation: "sorted goes from lowest to highest, so index 0 is the lowest price (min(prices) says it more directly). Sorting in reverse and taking index 0 still returns the highest, and index 1 returns the second lowest."
   - id: level-test-4-q8
     level: 4
     type: predict_output

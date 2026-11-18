@@ -30,7 +30,7 @@ questions:
       - { id: b, text: "return age > 18" }
       - { id: c, text: "return age >= 18 or None" }
     answer: { kind: choice, choiceId: a }
-    explanation: "The comparison already produces True or False, so returning it directly says the same thing in one line. b is wrong at exactly 18, and c returns None instead of False for under 18."
+    explanation: "The comparison already produces True or False, so returning it directly says the same thing in one line. Using > 18 is wrong at exactly 18, and adding or None returns None instead of False for under 18."
   - id: l5-u3-lesson2-q3
     type: review_ai
     prompt: An AI assistant wrote this function and it works. Approve it, or request changes and pick the main problem.

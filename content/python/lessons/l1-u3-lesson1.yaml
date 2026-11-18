@@ -14,16 +14,20 @@ questions:
     answer: { kind: choice, choiceId: a }
     explanation: get returns the default 0 for a missing key and the stored value otherwise. list(d) lists the keys, not the values.
   - id: l1-u3-lesson1-q2
-    type: tap_bug
-    prompt: The AI wrote this to total the prices in a dict, but it raises TypeError. Tap the buggy line.
+    type: pick_fix
+    prompt: Which change makes total return the sum of the prices?
     code: |
       def total(prices):
           t = 0
           for item in prices:
               t += item
           return t
-    answer: { kind: line, line: 4 }
-    explanation: Looping over a dict yields its keys, which are names, not prices. It should add prices[item], or loop over prices.values().
+    choices:
+      - { id: a, text: "Change t += item to t += prices[item]" }
+      - { id: b, text: "Change for item in prices to for item in prices.keys()" }
+      - { id: c, text: "Change t += item to t = prices[item]" }
+    answer: { kind: choice, choiceId: a }
+    explanation: "Looping over a dict yields its keys, which are names, not prices, so the loop must look each price up with prices[item]. Using .keys() changes nothing, and t = prices[item] keeps only the last price instead of adding them up."
   - id: l1-u3-lesson1-q3
     type: breaking_input
     prompt: Which call makes this function raise an error?

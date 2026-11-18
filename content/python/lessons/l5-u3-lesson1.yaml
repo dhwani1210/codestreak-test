@@ -48,4 +48,4 @@ questions:
       - { id: b, text: "return \"\\n\".join(lines)" }
       - { id: c, text: "return \"\".join(lines)" }
     answer: { kind: choice, choiceId: a }
-    explanation: "join collects the pieces and builds the string once, instead of copying the growing string on each pass. b drops the final newline and c drops every newline, so only a matches the original."
+    explanation: "join collects the pieces and builds the string once, instead of copying the growing string on each pass. Joining with \"\\n\" drops the final newline and joining with \"\" drops every newline, so only the version that adds \"\\n\" to each line matches the original."

@@ -29,7 +29,7 @@ questions:
       - { id: b, text: "add_tag(\"x\") then add_tag(\"y\")" }
       - { id: c, text: "add_tag(\"x\", [\"a\"]) then add_tag(\"y\", [\"b\"])" }
     answer: { kind: choice, choiceId: b }
-    explanation: "Both calls in b use the shared default list, so the second returns ['x', 'y'], including the first call's tag. In a and c each call is given its own list, so 'x' never appears in the second result."
+    explanation: "Calling add_tag(\"x\") then add_tag(\"y\") with no list uses the shared default both times, so the second returns ['x', 'y'], including the first call's tag. When each call is given its own list, 'x' never appears in the second result."
   - id: l2-u1-lesson4-q3
     type: pick_fix
     prompt: Each call that omits items should start with a fresh empty list. Which fix is right?
