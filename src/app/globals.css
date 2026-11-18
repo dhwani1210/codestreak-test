@@ -2514,7 +2514,7 @@ button.code-line .code-body {
   font-size: var(--text-sm);
   font-weight: 600;
   line-height: 1.2;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 @media (min-width: 560px) {
   .podium .board-name {

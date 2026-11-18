@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type { GroupView } from "@/server/group-service";
 import { Avatar } from "@/components/Avatar";
 
@@ -48,7 +49,17 @@ export function Leaderboard({
             )}
             <Avatar id={r.userId} name={r.username ?? "Unnamed"} size={i === 0 ? "lg" : "md"} />
             <span className="board-name" title={r.username ?? "Unnamed"}>
-              {r.username ?? "Unnamed"}
+              {/* Allow line breaks after underscores so names wrap at word-ish boundaries. */}
+              {(r.username ?? "Unnamed").split("_").map((part, k, all) => (
+                <Fragment key={k}>
+                  {part}
+                  {k < all.length - 1 && (
+                    <>
+                      _<wbr />
+                    </>
+                  )}
+                </Fragment>
+              ))}
             </span>
             <span className="board-xp">{r.xp} XP this week</span>
           </li>
