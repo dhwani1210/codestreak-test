@@ -57,7 +57,7 @@ Define them on `:root`, override them under `:root[data-theme="dark"]`, and also
   - Primary is grape; secondary is a white or surface tile with a border-depth edge.
   - Tap targets are ≥48px.
 - **Top bar HUD,** sticky on signed-in pages:
-  - three pill chips: 🔥 streak in flame, 💎 XP in gold, 🧊 freezes in ice;
+  - three pill chips: 🔥 streak in flame, ⚡ XP in gold, 🧊 freezes in ice;
   - then the nav: Learn / Groups / Settings, the theme button and Sign out.
   - On phones the nav moves to a **bottom tab bar** with icons and labels: Learn, Groups, Settings.
   - Keep the existing accessible names and sr-only text that tests use.
