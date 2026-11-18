@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { applyCompletion, displayStreak, MAX_FREEZES, type StreakState } from "@/rules/streak";
+import { applyCompletion, displayStreak, isStreakFrozen, MAX_FREEZES, type StreakState } from "@/rules/streak";
 
 describe("applyCompletion", () => {
   const fresh: StreakState = { current: 0, longest: 0, lastCompletedDate: null, freezes: 0 };
@@ -194,4 +194,22 @@ describe("endedStreak", () => {
     expect(endedStreak({ ...base, lastCompletedDate: "2026-12-02" }, "2026-12-04")).toBe(5));
   test("freeze boundary: last = today-2, one freeze → not ended", () =>
     expect(endedStreak({ ...base, lastCompletedDate: "2026-12-02", freezes: 1 }, "2026-12-04")).toBeNull());
+});
+
+describe("isStreakFrozen", () => {
+  const base = { current: 5, longest: 5 };
+  test("completed today → false", () =>
+    expect(isStreakFrozen({ ...base, lastCompletedDate: "2026-12-05", freezes: 1 }, "2026-12-05")).toBe(false));
+  test("completed yesterday → false", () =>
+    expect(isStreakFrozen({ ...base, lastCompletedDate: "2026-12-04", freezes: 1 }, "2026-12-05")).toBe(false));
+  test("missed 1 day with 1 freeze → true", () =>
+    expect(isStreakFrozen({ ...base, lastCompletedDate: "2026-12-03", freezes: 1 }, "2026-12-05")).toBe(true));
+  test("missed 1 day with 0 freezes → false (streak ended)", () =>
+    expect(isStreakFrozen({ ...base, lastCompletedDate: "2026-12-03", freezes: 0 }, "2026-12-05")).toBe(false));
+  test("missed 2 days with 2 freezes → true", () =>
+    expect(isStreakFrozen({ ...base, lastCompletedDate: "2026-12-02", freezes: 2 }, "2026-12-05")).toBe(true));
+  test("missed more days than freezes → false", () =>
+    expect(isStreakFrozen({ ...base, lastCompletedDate: "2026-12-01", freezes: 2 }, "2026-12-05")).toBe(false));
+  test("null lastCompletedDate → false", () =>
+    expect(isStreakFrozen({ current: 0, longest: 0, lastCompletedDate: null, freezes: 2 }, "2026-12-05")).toBe(false));
 });

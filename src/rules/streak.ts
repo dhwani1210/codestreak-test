@@ -103,3 +103,15 @@ export function endedStreak(state: StreakState, today: string): number | null {
   if (state.lastCompletedDate === null || state.longest <= 0 || state.current <= 0) return null;
   return displayStreak(state, today) === 0 ? state.current : null;
 }
+
+/**
+ * True when the learner has missed at least one whole day (the last completion is before
+ * yesterday) but the streak is still alive only because held freezes cover the gap.
+ * Doing any activity today spends the freezes and keeps the streak going.
+ */
+export function isStreakFrozen(state: StreakState, today: string): boolean {
+  if (state.lastCompletedDate === null) {
+    return false;
+  }
+  return state.lastCompletedDate < addDays(today, -1) && displayStreak(state, today) > 0;
+}

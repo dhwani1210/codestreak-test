@@ -37,7 +37,7 @@ Define them on `:root`, override them under `:root[data-theme="dark"]`, and also
 | `--color-primary-depth` | `#4C1D95` | `#5B21B6` | button "3D" bottom edge |
 | `--color-xp` | `#F59E0B` gold | `#FBBF24` | XP gem, stars |
 | `--color-streak` | `#F97316` flame | `#FB923C` | streak flame |
-| `--color-freeze` | `#38BDF8` ice | `#7DD3FC` | freezes |
+| `--color-freeze` | `#38BDF8` ice | `#7DD3FC` | frozen streak chip and note |
 | `--color-correct` / `-depth` | `#16A34A` / `#15803D` | `#22C55E` / `#15803D` | correct |
 | `--color-incorrect` / `-depth` | `#E11D48` / `#9F1239` | `#FB7185` / `#BE123C` | wrong |
 | `--world-1..5` | `#10B981` `#0EA5E9` `#8B5CF6` `#EC4899` `#F97316` | lighter variants | world colours |
@@ -46,10 +46,9 @@ Define them on `:root`, override them under `:root[data-theme="dark"]`, and also
 - **Code listings** use a dark "console" card in both themes: bg `#1B1834`, text `#EDEBFF`, gutter `#8E88C0`. Code stays the calm centre of the screen.
 
 ## Type
-- **Fredoka** (600/700) for headings, the HUD numbers and buttons: rounded and game-like.
-- **Lexend** (400/600) for body and question text: friendly and very readable.
+- **Rubik** for all UI text (one family, variable `--font-rubik`): 700 for headings, HUD numbers and buttons; 400 for body and question text; 500/600 for emphasis. Rubik is wider than the previous Fredoka/Lexend pair, so check headings, buttons and the 320px width for overflow.
 - **JetBrains Mono** for code only.
-- Load all three via `next/font/google`, using the documented Tailwind v4 variable pattern (`--font-*` mapped in `@theme inline`).
+- Load both via `next/font/google`, using the documented Tailwind v4 variable pattern (`--font-*` mapped in `@theme inline`).
 - Scale: 14 / 16 / 18 / 22 / 28 / 44.
 
 ## Components
@@ -57,7 +56,8 @@ Define them on `:root`, override them under `:root[data-theme="dark"]`, and also
   - Primary is grape; secondary is a white or surface tile with a border-depth edge.
   - Tap targets are ≥48px.
 - **Top bar HUD,** sticky on signed-in pages:
-  - three pill chips: 🔥 streak in flame, ⚡ XP in gold, 🧊 freezes in ice;
+  - two pill chips: 🔥 streak in flame and ⚡ XP in gold with a visible "XP" label (e.g. "⚡ 135 XP"). There is no separate freezes chip;
+  - **Frozen streak:** when the learner missed at least yesterday but held freezes keep the streak alive (`isStreakFrozen(state, today)` in `src/rules/streak.ts`), the streak chip turns ice (`--color-freeze` tokens, ❄️ instead of 🔥), its accessible text reads "Streak: N days — frozen. Do a lesson today to keep it.", and /learn shows the same message as a note under the header. The freeze count stays in the chip's screen-reader description ("You have N streak freezes.") and in the /learn freezes explanation ("You have N freezes.");
   - then the nav: Learn / Groups / Settings, the theme button and Sign out.
   - On phones the nav moves to a **bottom tab bar** with icons and labels: Learn, Groups, Settings.
   - Keep the existing accessible names and sr-only text that tests use.

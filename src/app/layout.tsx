@@ -1,25 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Fredoka, JetBrains_Mono, Lexend } from "next/font/google";
+import { JetBrains_Mono, Rubik } from "next/font/google";
 import { RegisterSW } from "@/components/RegisterSW";
 import { ThemeSync } from "@/components/ThemeControls";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./theme.css";
 import "./globals.css";
 
-// Headings, HUD numbers and buttons: rounded and game-like.
-const display = Fredoka({
-  weight: ["600", "700"],
+// All UI text: headings, HUD numbers and buttons at 700, body at 400, emphasis at 500/600.
+const sans = Rubik({
+  weight: ["400", "500", "600", "700"],
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-fredoka",
-});
-
-// Body and question text: friendly and very readable.
-const body = Lexend({
-  weight: ["400", "600"],
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-lexend",
+  variable: "--font-rubik",
 });
 
 // Code listings only.
@@ -56,7 +48,7 @@ export default function RootLayout({
     // data-theme is set before paint by the head script; React must not fight it on hydration.
     <html
       lang="en"
-      className={`${display.variable} ${body.variable} ${mono.variable} h-full antialiased`}
+      className={`${sans.variable} ${mono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>

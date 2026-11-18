@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import type { Db } from "@/server/lesson-service";
 import { getProfile, streakState } from "@/server/lesson-service";
-import { displayStreak } from "@/rules/streak";
+import { displayStreak, isStreakFrozen } from "@/rules/streak";
 import { toLocalDate } from "@/rules/dates";
 import { pluralize } from "@/lib/plural";
 import { requireUser } from "@/lib/supabase/server";
@@ -12,15 +12,23 @@ import { Bugsy } from "@/components/Bugsy";
 import { MuteToggle } from "@/components/MuteToggle";
 import { ThemeButton } from "@/components/ThemeControls";
 
-export type HudStats = { streak: number; xp: number; freezes: number };
+export type HudStats = { streak: number; xp: number; freezes: number; frozen: boolean };
+
+/** Accessible text for a frozen streak (also shown as a note on /learn). */
+export function frozenStreakMessage(streak: number): string {
+  return `Streak: ${pluralize(streak, "day")} — frozen. Do a lesson today to keep it.`;
+}
 
 /** Read-only HUD numbers for pages that don't already load the learning path. */
 export async function loadHudStats(db: Db, userId: string, now: Date): Promise<HudStats> {
   const profile = await getProfile(db, userId);
+  const state = streakState(profile);
+  const today = toLocalDate(now, profile.time_zone);
   return {
-    streak: displayStreak(streakState(profile), toLocalDate(now, profile.time_zone)),
+    streak: displayStreak(state, today),
     xp: profile.xp_total,
     freezes: profile.streak_freezes,
+    frozen: isStreakFrozen(state, today),
   };
 }
 
@@ -33,7 +41,7 @@ const NAV: { id: Section; href: string; label: string; icon: string }[] = [
 ];
 
 /**
- * Signed-in frame: a sticky HUD (streak / XP / freezes chips, nav, theme, sign out) and,
+ * Signed-in frame: a sticky HUD (streak / XP chips, nav, theme, sign out) and,
  * on phones, a bottom tab bar in place of the top nav. Only one nav is displayed at a time.
  */
 export function AppShell({
@@ -105,16 +113,24 @@ export function AppShell({
 }
 
 function HudChips({ stats }: { stats: HudStats }) {
+  const frozen = stats.frozen;
   return (
     <ul className="hud-chips" aria-label="Your stats">
-      <li className="chip chip-streak" title="Day streak">
+      <li
+        className={`chip chip-streak${frozen ? " chip-frozen" : ""}`}
+        title={frozen ? "Streak frozen" : "Day streak"}
+        data-frozen={frozen ? "true" : undefined}
+      >
         <span className="chip-icon" aria-hidden="true">
-          🔥
+          {frozen ? "❄️" : "🔥"}
         </span>
         <span className="chip-num" aria-hidden="true">
           {stats.streak}
         </span>
-        <span className="sr-only">Streak: {pluralize(stats.streak, "day")}</span>
+        <span className="sr-only">
+          {frozen ? frozenStreakMessage(stats.streak) : `Streak: ${pluralize(stats.streak, "day")}`}
+        </span>
+        <span className="sr-only">You have {pluralize(stats.freezes, "streak freeze")}.</span>
       </li>
       <li className="chip chip-xp" title="Total XP">
         <span className="chip-icon" aria-hidden="true">
@@ -123,16 +139,10 @@ function HudChips({ stats }: { stats: HudStats }) {
         <span className="chip-num" aria-hidden="true">
           {stats.xp}
         </span>
+        <span className="chip-label" aria-hidden="true">
+          XP
+        </span>
         <span className="sr-only">{stats.xp} XP</span>
-      </li>
-      <li className="chip chip-freeze" title="Streak freezes">
-        <span className="chip-icon" aria-hidden="true">
-          🧊
-        </span>
-        <span className="chip-num" aria-hidden="true">
-          {stats.freezes}
-        </span>
-        <span className="sr-only">{pluralize(stats.freezes, "streak freeze")}</span>
       </li>
     </ul>
   );

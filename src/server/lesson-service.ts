@@ -6,6 +6,7 @@ import {
   applyCompletion,
   displayStreak,
   endedStreak,
+  isStreakFrozen,
   type StreakState,
 } from "@/rules/streak";
 import { LEVEL_TEST_MAX_QUESTIONS, scoreLesson } from "@/rules/xp";
@@ -41,6 +42,8 @@ export type PathView = {
   levelTestQuestionCount: number | null;
   courseComplete: boolean;
   freezes: number;
+  /** Missed day(s) covered by held freezes: the streak is alive until the learner does something today. */
+  streakFrozen: boolean;
   mistakesCount: number;
   /** True when no available, non-completed lesson remains at or above the learner's unlocked level. */
   practiceAvailable: boolean;
@@ -309,6 +312,7 @@ export async function getLearningPath(
     doneToday,
     streak: displayStreak(streakState(profile), today),
     endedStreak: endedStreak(streakState(profile), today),
+    streakFrozen: isStreakFrozen(streakState(profile), today),
     unlockedLevel: profile.unlocked_level,
     openLevels: computed.openLevels,
     xpTotal: profile.xp_total,

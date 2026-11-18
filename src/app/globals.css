@@ -2,8 +2,8 @@
 
 /* next/font variables (layout.tsx) mapped to the theme fonts, per the next/font Tailwind v4 pattern. */
 @theme inline {
-  --font-display: var(--font-fredoka), ui-rounded, system-ui, sans-serif;
-  --font-sans: var(--font-lexend), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-rubik), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: var(--font-rubik), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, Menlo, Consolas, monospace;
 }
 
@@ -475,10 +475,23 @@ a.auth-links,
   border-color: color-mix(in srgb, var(--color-xp) 50%, transparent);
   color: var(--color-xp-text);
 }
-.chip-freeze {
+.chip-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+/* Frozen streak: the flame chip turns ice (the held freezes are covering a missed day). */
+.chip-streak.chip-frozen {
   background: var(--color-freeze-tint);
-  border-color: color-mix(in srgb, var(--color-freeze) 50%, transparent);
+  border-color: color-mix(in srgb, var(--color-freeze) 70%, transparent);
   color: var(--color-freeze-text);
+}
+.card-frozen {
+  display: block;
+  background: var(--color-freeze-tint);
+  border-color: color-mix(in srgb, var(--color-freeze) 70%, transparent);
+  color: var(--color-freeze-text);
+  font-weight: 500;
 }
 .hud-nav {
   display: none;

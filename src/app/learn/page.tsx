@@ -9,7 +9,7 @@ import { pendingNudges } from "@/server/group-service";
 import { NudgeBanner } from "@/components/NudgeBanner";
 import { PathMap } from "@/components/PathMap";
 import { InstallCard } from "@/components/InstallCard";
-import { AppShell, AppShellLoading } from "@/components/AppShell";
+import { AppShell, AppShellLoading, frozenStreakMessage } from "@/components/AppShell";
 import { Bugsy } from "@/components/Bugsy";
 
 const FREEZE_HINT =
@@ -23,16 +23,22 @@ async function Body() {
     getLearningPath(db, user.id, now),
     pendingNudges(db, user.id, now),
   ]);
-  const stats = { streak: path.streak, xp: path.xpTotal, freezes: path.freezes };
+  const stats = { streak: path.streak, xp: path.xpTotal, freezes: path.freezes, frozen: path.streakFrozen };
   return (
     <AppShell active="learn" stats={stats}>
       <header className="page-head">
         <h1>Your lessons</h1>
         <p className="hint">
           <span aria-hidden="true">🧊 </span>
-          {FREEZE_HINT}
+          {FREEZE_HINT} You have {pluralize(path.freezes, "freeze")}.
         </p>
       </header>
+      {path.streakFrozen && (
+        <p className="card card-frozen" role="status" data-testid="streak-frozen">
+          <span aria-hidden="true">❄️ </span>
+          {frozenStreakMessage(path.streak)}
+        </p>
+      )}
       {path.endedStreak !== null && (
         <p className="card card-warn" role="status" data-testid="streak-ended">
           Your {path.endedStreak}-day streak ended. Start a new one today.
