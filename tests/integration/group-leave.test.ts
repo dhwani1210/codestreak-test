@@ -70,7 +70,7 @@ describe("leave, remove and ownership", () => {
     await leaveGroup(db, b.id, groupId, NOW);
     expect(await getGroupView(db, b.id, groupId, NOW)).toEqual({ notMember: true });
     await expect(leaveGroup(db, b.id, groupId, NOW)).rejects.toThrow("not_member");
-    expect(await joinGroup(db, b.id, inviteCode)).toEqual({ groupId });
+    expect(await joinGroup(db, b.id, inviteCode)).toEqual({ groupId, rejoined: true });
     const view = await getGroupView(db, b.id, groupId, NOW);
     expect("notMember" in view).toBe(false);
   });

@@ -179,12 +179,22 @@ test("create, join and view a study group", async ({ browser }) => {
   await expect(pageC).toHaveURL(url);
   await expect(pageC.getByRole("button", { name: /^Remove / })).toHaveCount(0);
   await pageA.getByRole("button", { name: "Leave group" }).click();
-  await expect(pageA).toHaveURL(/\/groups$/);
+  await expect(pageA).toHaveURL(/\/groups\?left=/);
+  await expect(pageA.getByTestId("left-note")).toHaveText("You left Night owls. You can rejoin with the invite code.");
+  // Rejoining shows a one-time welcome back, then A leaves again.
+  await pageA.getByLabel("Invite code").fill(code);
+  await pageA.getByRole("button", { name: "Join group" }).click();
+  await expect(pageA).toHaveURL(url + "?welcome=back");
+  await expect(pageA.getByTestId("welcome-back")).toHaveText("Welcome back");
+  await pageA.reload();
+  await expect(pageA.getByTestId("welcome-back")).toHaveCount(0);
+  await pageA.getByRole("button", { name: "Leave group" }).click();
+  await expect(pageA).toHaveURL(/\/groups\?left=/);
   await pageC.goto(url);
   await expect(pageC.getByRole("heading", { name: "Night owls" })).toBeVisible();
   pageC.on("dialog", (d) => void d.accept());
   await pageC.getByRole("button", { name: "Leave group" }).click();
-  await expect(pageC).toHaveURL(/\/groups$/);
+  await expect(pageC).toHaveURL(/\/groups\?left=/);
 });
 
 test("nudge a groupmate; banner shows on /learn until they finish", async ({ browser }) => {

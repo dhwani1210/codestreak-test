@@ -19,14 +19,20 @@ export async function leaveGroupAction(groupId: string): Promise<LeaveActionResu
   const user = await requireUser();
   const parsed = idSchema.safeParse(groupId);
   if (!parsed.success) return { ok: false, error: "invalid" };
+  let query = "";
   try {
-    await leaveGroup(createAdminSupabase(), user.id, parsed.data, new Date());
+    const db = createAdminSupabase();
+    const row = await db.from("groups").select("name").eq("id", parsed.data).maybeSingle<{ name: string }>();
+    const { result } = await leaveGroup(db, user.id, parsed.data, new Date());
+    if (row.data) {
+      query = `?left=${encodeURIComponent(row.data.name)}${result === "deleted" ? "&gone=1" : ""}`;
+    }
   } catch (err) {
     if (err instanceof Error && err.message === "not_member") return { ok: false, error: "not_member" };
     console.error("leaveGroup failed", err);
     return { ok: false, error: "failed" };
   }
-  redirect("/groups");
+  redirect(`/groups${query}`);
 }
 
 export async function removeMemberAction(groupId: string, memberId: string): Promise<RemoveActionResult> {
@@ -80,7 +86,7 @@ export async function nudgeAction(groupId: string, toUserId: string): Promise<Nu
 }
 
 export type GroupActionResult =
-  | { ok: true; groupId: string }
+  | { ok: true; groupId: string; rejoined?: boolean }
   | { ok: false; error: "invalid_name" | "invalid_code" | "group_full" | "already_member" | "failed" };
 
 const nameSchema = z.string().trim().min(1).max(40);
@@ -104,8 +110,8 @@ export async function joinGroupAction(code: string): Promise<GroupActionResult> 
   const parsed = codeSchema.safeParse(code);
   if (!parsed.success) return { ok: false, error: "invalid_code" };
   try {
-    const { groupId } = await joinGroup(createAdminSupabase(), user.id, parsed.data);
-    return { ok: true, groupId };
+    const { groupId, rejoined } = await joinGroup(createAdminSupabase(), user.id, parsed.data);
+    return { ok: true, groupId, rejoined };
   } catch (err) {
     const message = err instanceof Error ? err.message : "";
     if (message === "invalid_code" || message === "group_full" || message === "already_member") {

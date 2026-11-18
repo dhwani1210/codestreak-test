@@ -25,7 +25,7 @@ function useGroupForm(run: (value: string) => Promise<GroupActionResult>) {
     start(async () => {
       const result = await run(value);
       if (result.ok) {
-        router.push(`/groups/${result.groupId}`);
+        router.push(`/groups/${result.groupId}${result.rejoined ? "?welcome=back" : ""}`);
         router.refresh();
       } else {
         setError(MESSAGES[result.error]);
