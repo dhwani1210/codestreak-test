@@ -122,6 +122,11 @@ test.describe.serial("lesson flow", () => {
 
     // Offline: answer is kept, nothing advances, Retry saves it.
     const q2 = lesson1.questions[1];
+    // tap_bug lines are accessible, keyboard-focusable buttons.
+    const line1 = page.getByRole("button", { name: /^Line 1:/ });
+    await expect(line1).toBeVisible();
+    await line1.focus();
+    await expect(line1).toBeFocused();
     await selectAnswer(page, q2);
     await page.context().setOffline(true);
     await page.getByRole("button", { name: "Check" }).click();
@@ -131,6 +136,10 @@ test.describe.serial("lesson flow", () => {
     await page.getByRole("button", { name: "Retry" }).click();
     await expect(page.getByRole("status")).toContainText("Correct");
     await expectFocusOnFeedback(page);
+    // Inline code in the explanation renders as <code>, never as literal backticks.
+    const feedback = page.getByRole("status");
+    await expect(feedback.locator("code")).toHaveText("- 1");
+    expect(await feedback.innerText()).not.toContain("`");
     await expect(
       page.getByRole("button", { name: new RegExp(`^Line ${q2.answer.line}:.*correct line`) }),
     ).toBeVisible();
@@ -161,6 +170,10 @@ test.describe.serial("lesson flow", () => {
 
     await expect(page).toHaveURL(/\/learn$/);
     await expect(page.getByText(/Daily goal done/)).toBeVisible();
+    await expect(page.getByText("1 lesson a day keeps your streak.")).toBeVisible();
+    await expect(page.getByText("Streak: 1 day", { exact: true })).toBeAttached();
+    await expect(page.getByText(/1 days/)).toHaveCount(0);
+    await expect(page.getByText(/Freezes save your streak if you miss a day/)).toBeVisible();
     await expect(page.getByRole("link", { name: new RegExp(`${lesson2.title}.*Available`) })).toBeVisible();
   });
 

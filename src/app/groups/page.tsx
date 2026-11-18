@@ -18,7 +18,13 @@ async function Body() {
       <section aria-labelledby="mine-h" className="card">
         <h2 id="mine-h">Your groups</h2>
         {groups.length === 0 ? (
-          <p className="auth-note">You&apos;re not in any group yet.</p>
+          <>
+            <p className="auth-note">You&apos;re not in any group yet.</p>
+            <p className="auth-note">
+              Study groups keep each other going: up to 5 people share a streak that grows when
+              everyone but one finishes a lesson that day.
+            </p>
+          </>
         ) : (
           <ul className="group-list">
             {groups.map((g) => (

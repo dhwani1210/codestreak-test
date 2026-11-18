@@ -153,4 +153,20 @@ test("a missed lesson question appears under Review mistakes until answered corr
 
   await expect(page).toHaveURL(/\/learn$/);
   await expect(page.getByRole("heading", { name: /Review \d+ mistake/ })).toHaveCount(0);
+
+  // No mistakes left: the page explains instead of silently redirecting.
+  await page.goto("/mistakes");
+  await expect(page).toHaveURL(/\/mistakes$/);
+  await expect(page.getByText("No mistakes to review — nice work.")).toBeVisible();
+  await expect(page.getByText("Questions you got wrong come back here.")).toBeVisible();
+  await page.getByRole("link", { name: "Back to lessons" }).click();
+  await expect(page).toHaveURL(/\/learn$/);
+
+  await page.goto("/groups");
+  await expect(page.getByText(/Study groups keep each other going: up to 5 people/)).toBeVisible();
+
+  // Practice not open yet: explained, not redirected.
+  await page.goto("/practice");
+  await expect(page).toHaveURL(/\/practice$/);
+  await expect(page.getByText("Practice opens once you've finished the lessons at your level")).toBeVisible();
 });

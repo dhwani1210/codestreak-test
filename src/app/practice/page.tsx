@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
@@ -8,7 +9,22 @@ import { ReviewSessionFlow } from "@/components/ReviewSessionFlow";
 async function Body() {
   const user = await requireUser();
   const path = await getLearningPath(createAdminSupabase(), user.id, new Date());
-  if (!path.placed || !path.practiceAvailable) redirect("/learn");
+  if (!path.placed) redirect("/learn");
+  if (!path.practiceAvailable) {
+    return (
+      <section className="card">
+        <h1>Practice</h1>
+        <p role="status">
+          {path.practiceDoneToday
+            ? "Practice done for today"
+            : "Practice opens once you've finished the lessons at your level"}
+        </p>
+        <Link href="/learn" className="auth-btn btn-link">
+          Back to lessons
+        </Link>
+      </section>
+    );
+  }
   return <ReviewSessionFlow kind="practice" />;
 }
 

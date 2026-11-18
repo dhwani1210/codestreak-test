@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { requireUser } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
+import { pluralize } from "@/lib/plural";
 import { signOut } from "@/app/actions/auth";
 import { getLearningPath } from "@/server/lesson-service";
 import { pendingNudges } from "@/server/group-service";
@@ -10,6 +11,9 @@ import { passMark } from "@/rules/xp";
 import { PathMap } from "@/components/PathMap";
 import { InstallCard } from "@/components/InstallCard";
 import { MuteToggle } from "@/components/MuteToggle";
+
+const FREEZE_HINT =
+  "Freezes save your streak if you miss a day. You earn one every 7-day streak (max 2).";
 
 async function Body() {
   const user = await requireUser();
@@ -26,14 +30,15 @@ async function Body() {
         <p className="learn-stats">
           <span>
             <span aria-hidden="true">🔥 {path.streak}</span>
-            <span className="sr-only">Streak: {path.streak} days</span>
+            <span className="sr-only">Streak: {pluralize(path.streak, "day")}</span>
           </span>
-          <span>
+          <span title={FREEZE_HINT}>
             <span aria-hidden="true">🧊 {path.freezes}</span>
-            <span className="sr-only">{path.freezes} streak freezes</span>
+            <span className="sr-only">{pluralize(path.freezes, "streak freeze")}</span>
           </span>
           <span>{path.xpTotal} XP</span>
         </p>
+        <p className="auth-note">{FREEZE_HINT}</p>
         <Link href="/groups" className="auth-btn auth-btn-secondary btn-link">
           Groups
         </Link>
@@ -53,6 +58,7 @@ async function Body() {
         path.doneToday ? (
           <section className="card" aria-labelledby="today-h">
             <h2 id="today-h">Daily goal done ✓ — keep going</h2>
+            <p className="auth-note">1 lesson a day keeps your streak.</p>
             <Link href={`/lesson/${path.nextLessonId}`} className="auth-btn btn-link">
               Next lesson
             </Link>
@@ -60,7 +66,7 @@ async function Body() {
         ) : (
           <section className="card" aria-labelledby="today-h">
             <h2 id="today-h">Today&apos;s challenge</h2>
-            <p className="auth-note">3 questions · about 5 minutes</p>
+            <p className="auth-note">3 questions · about 5 minutes · 1 lesson a day keeps your streak</p>
             <Link href={`/lesson/${path.nextLessonId}`} className="auth-btn btn-link">
               Start
             </Link>
@@ -102,7 +108,7 @@ async function Body() {
       {path.mistakesCount > 0 && (
         <section className="card" aria-labelledby="mistakes-h">
           <h2 id="mistakes-h">
-            Review {path.mistakesCount} {path.mistakesCount === 1 ? "mistake" : "mistakes"}
+            Review {pluralize(path.mistakesCount, "mistake")}
           </h2>
           <p className="auth-note">Answer them correctly to clear them.</p>
           <Link href="/mistakes" className="auth-btn btn-link">

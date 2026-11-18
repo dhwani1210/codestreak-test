@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
@@ -8,8 +9,25 @@ import { ReviewSessionFlow } from "@/components/ReviewSessionFlow";
 async function Body() {
   const user = await requireUser();
   const path = await getLearningPath(createAdminSupabase(), user.id, new Date());
-  if (!path.placed || path.mistakesCount === 0) redirect("/learn");
-  return <ReviewSessionFlow kind="mistakes" />;
+  if (!path.placed) redirect("/learn");
+  if (path.mistakesCount === 0) {
+    return (
+      <section className="card">
+        <h1>Mistakes</h1>
+        <p className="auth-note">Questions you got wrong come back here. Get them right to clear them.</p>
+        <p role="status">No mistakes to review — nice work.</p>
+        <Link href="/learn" className="auth-btn btn-link">
+          Back to lessons
+        </Link>
+      </section>
+    );
+  }
+  return (
+    <>
+      <p className="auth-note">Questions you got wrong come back here. Get them right to clear them.</p>
+      <ReviewSessionFlow kind="mistakes" />
+    </>
+  );
 }
 
 export default function MistakesPage() {

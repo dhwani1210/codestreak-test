@@ -32,6 +32,7 @@ test("sign up, onboard, sign out, guarded", async ({ page }) => {
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign up" }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
+  await expect(page.getByText("We use this to decide when your day starts for streaks.")).toBeVisible();
 
   await page.getByLabel("Username").fill(username);
   await page.getByRole("button", { name: "Start learning" }).click();

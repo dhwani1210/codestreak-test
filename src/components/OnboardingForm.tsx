@@ -51,6 +51,7 @@ export function OnboardingForm() {
             </option>
           ))}
         </select>
+        <span className="auth-note">We use this to decide when your day starts for streaks.</span>
       </label>
       {state?.error && (
         <p role="alert" className="auth-error">
