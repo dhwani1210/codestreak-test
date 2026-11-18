@@ -39,6 +39,8 @@
     ".next-sw/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "codestreak-user-testing",
+    ".claude"
   ]
 }

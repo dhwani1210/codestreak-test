@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "codestreak-user-testing/**",
+    ".claude/**",
   ]),
 ]);
 
