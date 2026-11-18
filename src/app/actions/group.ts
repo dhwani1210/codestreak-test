@@ -21,12 +21,8 @@ export async function leaveGroupAction(groupId: string): Promise<LeaveActionResu
   if (!parsed.success) return { ok: false, error: "invalid" };
   let query = "";
   try {
-    const db = createAdminSupabase();
-    const row = await db.from("groups").select("name").eq("id", parsed.data).maybeSingle<{ name: string }>();
-    const { result } = await leaveGroup(db, user.id, parsed.data, new Date());
-    if (row.data) {
-      query = `?left=${encodeURIComponent(row.data.name)}${result === "deleted" ? "&gone=1" : ""}`;
-    }
+    const { result } = await leaveGroup(createAdminSupabase(), user.id, parsed.data, new Date());
+    query = result === "deleted" ? "?left=1&gone=1" : "?left=1";
   } catch (err) {
     if (err instanceof Error && err.message === "not_member") return { ok: false, error: "not_member" };
     console.error("leaveGroup failed", err);

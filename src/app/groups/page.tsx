@@ -6,8 +6,10 @@ import { listMyGroups } from "@/server/group-service";
 import { GroupCard } from "@/components/GroupCard";
 import { CreateGroupForm, JoinGroupForm } from "@/components/GroupForms";
 
-async function Body({ searchParams }: { searchParams: Promise<{ left?: string; gone?: string }> }) {
-  const { left, gone } = await searchParams;
+async function Body({ searchParams }: { searchParams: Promise<{ left?: string | string[]; gone?: string | string[] }> }) {
+  const sp = await searchParams;
+  const left = sp.left === "1";
+  const gone = sp.gone === "1";
   const user = await requireUser();
   const groups = await listMyGroups(createAdminSupabase(), user.id, new Date());
   return (
@@ -15,7 +17,7 @@ async function Body({ searchParams }: { searchParams: Promise<{ left?: string; g
       <h1>Study groups</h1>
       {left && (
         <p role="status" className="card" data-testid="left-note">
-          You left {left.slice(0, 40)}.{" "}
+          You left the group.{" "}
           {gone ? "The group had no other members, so it was deleted." : "You can rejoin with the invite code."}
         </p>
       )}
@@ -57,7 +59,7 @@ async function Body({ searchParams }: { searchParams: Promise<{ left?: string; g
 export default function GroupsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ left?: string; gone?: string }>;
+  searchParams: Promise<{ left?: string | string[]; gone?: string | string[] }>;
 }) {
   return (
     <main className="page-main">
