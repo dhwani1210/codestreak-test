@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { startLesson, type LessonSession } from "@/server/lesson-service";
 import { LessonPlayer } from "./LessonPlayer";
+import { Bugsy } from "@/components/Bugsy";
 
 type LoadResult =
   | { ok: true; session: LessonSession }
@@ -30,8 +31,12 @@ async function Body({ params }: { params: Promise<{ lessonId: string }> }) {
   if (result.reason === "not_found") notFound();
   const locked = result.reason === "locked";
   return (
-    <>
-      <h1>{locked ? "This lesson is locked" : "Something went wrong — try again"}</h1>
+    <section className="card empty-card">
+      <Bugsy size={80} />
+      <h1>
+        {locked && <span aria-hidden="true">🔒 </span>}
+        {locked ? "This lesson is locked" : "Something went wrong — try again"}
+      </h1>
       <p className="auth-note">
         {locked
           ? "Finish the earlier lessons to unlock it."
@@ -40,7 +45,7 @@ async function Body({ params }: { params: Promise<{ lessonId: string }> }) {
       <Link href="/learn" className="auth-btn btn-link">
         Back to path
       </Link>
-    </>
+    </section>
   );
 }
 

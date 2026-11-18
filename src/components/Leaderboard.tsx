@@ -1,4 +1,7 @@
 import type { GroupView } from "@/server/group-service";
+import { Avatar } from "@/components/Avatar";
+
+const MEDAL = ["🥇", "🥈", "🥉"];
 
 const fmt = (date: string, withWeekday: boolean, withMonth: boolean) => {
   const [y, m, d] = date.split("-").map(Number);
@@ -31,10 +34,22 @@ export function Leaderboard({
       <p className="auth-note" data-testid="week-range">
         XP this week · {formatWeek(week)}
       </p>
-      <ol className="group-list board">
-        {rows.map((r) => (
-          <li key={r.userId}>
-            <span>{r.username ?? "Unnamed"}</span>
+      <ol className={`board board-n${Math.min(rows.length, 3)}`}>
+        {rows.map((r, i) => (
+          <li key={r.userId} className={i < 3 ? `podium podium-${i + 1}` : "board-row"}>
+            {i < 3 ? (
+              <span className="podium-medal" aria-hidden="true">
+                {MEDAL[i]}
+              </span>
+            ) : (
+              <span className="board-rank" aria-hidden="true">
+                {i + 1}
+              </span>
+            )}
+            <Avatar id={r.userId} name={r.username ?? "Unnamed"} size={i === 0 ? "lg" : "md"} />
+            <span className="board-name" title={r.username ?? "Unnamed"}>
+              {r.username ?? "Unnamed"}
+            </span>
             <span className="board-xp">{r.xp} XP this week</span>
           </li>
         ))}

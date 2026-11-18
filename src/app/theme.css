@@ -1,45 +1,110 @@
 /*
- * CodeStreak design tokens — "code review on paper".
- * See docs/superpowers/specs/2026-11-18-codestreak-visual-design.md.
- * Fonts: next/font declares --font-atkinson / --font-jetbrains (src/app/layout.tsx);
- * globals.css maps them to --font-sans / --font-mono in @theme inline.
+ * CodeStreak design tokens — "Bug Hunt" game pass.
+ * See docs/superpowers/specs/2026-11-18-codestreak-game-design.md.
+ *
+ * Theme switching: light values live on :root. Dark values apply when
+ *   - <html data-theme="dark"> (user picked Dark), or
+ *   - no data-theme / data-theme="system" and the device prefers dark.
+ * The two dark blocks below must stay identical.
+ *
+ * Fonts: next/font declares --font-fredoka / --font-lexend / --font-jetbrains (src/app/layout.tsx);
+ * globals.css maps them to --font-display / --font-sans / --font-mono in @theme inline.
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
-  /* Paper, ink and rules */
-  --color-bg: #f3f5f2;
+  /* Surfaces and ink */
+  --color-bg: #f5f3ff;
   --color-surface: #ffffff;
-  --color-gutter: #f7f8f6;
-  --color-text: #16202a;
-  --color-muted: #56616b;
-  --color-border: #cbd3d0;
+  --color-surface-2: #ede9fe;
+  --color-text: #1e1b3a;
+  --color-muted: #5b5778;
+  --color-border: #e3defa;
+  --color-border-depth: #cfc6f3;
 
-  /* Meaning */
-  --color-primary: #1e5bd8;
-  --color-primary-edge: #143f99;
+  /* Actions */
+  --color-primary: #6d28d9;
+  --color-primary-depth: #4c1d95;
   --color-on-primary: #ffffff;
-  --color-highlight: #ffd84d;
-  --color-on-highlight: #16202a;
-  --color-correct: #1e8a4f;
-  --color-incorrect: #c23a3a;
-  /* Text-safe variants (≥4.5:1 on paper and on the diff tints). */
-  --color-correct-text: #18753f;
-  --color-incorrect-text: #ae3131;
-  --color-correct-bg: #e2f1e7;
-  --color-incorrect-bg: #fbe7e6;
+  --color-primary-text: #6d28d9;
+  --color-primary-tint: #ede9fe;
+  --color-focus: #6d28d9;
 
-  /* Type scale: 14 / 16 / 20 / 26 / 40 */
+  /* Game currencies: fill colour, text-safe variant, chip tint */
+  --color-xp: #f59e0b;
+  --color-xp-depth: #b45309;
+  --color-xp-text: #92400e;
+  --color-xp-tint: #fef3c7;
+  --color-streak: #f97316;
+  --color-streak-text: #9a3412;
+  --color-streak-tint: #ffedd5;
+  --color-freeze: #38bdf8;
+  --color-freeze-text: #075985;
+  --color-freeze-tint: #e0f2fe;
+
+  /* Outcomes */
+  --color-correct: #16a34a;
+  --color-correct-depth: #15803d;
+  --color-correct-text: #166534;
+  --color-correct-tint: #dcfce7;
+  --color-incorrect: #e11d48;
+  --color-incorrect-depth: #9f1239;
+  --color-incorrect-text: #9f1239;
+  --color-incorrect-tint: #ffe4e6;
+  /* Filled outcome buttons/badges: fill, bottom edge, label colour (≥4.5:1) */
+  --color-correct-btn: #15803d;
+  --color-correct-btn-depth: #14532d;
+  --color-on-correct: #ffffff;
+  --color-incorrect-btn: #e11d48;
+  --color-incorrect-btn-depth: #9f1239;
+  --color-on-incorrect: #ffffff;
+  --color-on-xp: #1e1b3a;
+  --stone-locked: #e4e0f2;
+  --stone-locked-depth: #c9c3e3;
+
+  /* Worlds (one per level). -fill is a banner/avatar background, -ink the text on it (≥4.5:1). */
+  --world-1: #10b981;
+  --world-2: #0ea5e9;
+  --world-3: #8b5cf6;
+  --world-4: #ec4899;
+  --world-5: #f97316;
+  --world-1-fill: #10b981;
+  --world-2-fill: #0ea5e9;
+  --world-3-fill: #7c3aed;
+  --world-4-fill: #ec4899;
+  --world-5-fill: #f97316;
+  --world-1-ink: #0b2a20;
+  --world-2-ink: #072a3d;
+  --world-3-ink: #ffffff;
+  --world-4-ink: #1e1b3a;
+  --world-5-ink: #1e1b3a;
+
+  /* Code "console": dark in both themes */
+  --console-bg: #1b1834;
+  --console-text: #edebff;
+  --console-gutter: #8e88c0;
+  --console-rule: #2c2752;
+  --console-hover: #26224a;
+  --console-select: #fcd34d;
+  --console-on-select: #1b1834;
+  --console-correct: #14532d;
+  --console-correct-bar: #22c55e;
+  --console-wrong: #5f1a2b;
+  --console-wrong-bar: #fb7185;
+
+  /* Type scale: 14 / 16 / 18 / 22 / 28 / 44 */
   --text-sm: 0.875rem;
   --text-md: 1rem;
-  --text-lg: 1.25rem;
-  --text-xl: 1.625rem;
-  --text-display: 2.5rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-display: 2.75rem;
 
-  /* Radius hierarchy */
-  --radius-btn: 10px;
-  --radius-panel: 14px;
-  --radius-code: 8px;
+  /* Radius */
+  --radius-btn: 14px;
+  --radius-tile: 18px;
+  --radius-panel: 22px;
+  --radius-code: 16px;
   --radius: var(--radius-btn);
 
   --space-1: 4px;
@@ -50,31 +115,133 @@
   --space-6: 32px;
   --space-7: 48px;
 
-  --tap-min: 44px;
+  --tap-min: 48px;
+  --depth: 4px;
   --code-size: 14px;
-  --rail: 2px;
-  --node: 14px;
+  --hud-h: 64px;
+  --tabbar-h: 64px;
+
+  --shadow-tile: 0 1px 0 rgba(30, 27, 58, 0.04), 0 6px 18px -10px rgba(76, 29, 149, 0.25);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #15122b;
+  --color-surface: #211d3f;
+  --color-surface-2: #2a2550;
+  --color-text: #f4f2ff;
+  --color-muted: #b4afd6;
+  --color-border: #352f63;
+  --color-border-depth: #0f0d22;
+  --color-primary: #7c3aed;
+  --color-primary-depth: #5b21b6;
+  --color-on-primary: #ffffff;
+  --color-primary-text: #c4b5fd;
+  --color-primary-tint: #2e2560;
+  --color-focus: #c4b5fd;
+  --color-xp: #fbbf24;
+  --color-xp-depth: #b45309;
+  --color-xp-text: #fcd34d;
+  --color-xp-tint: #3a2e12;
+  --color-streak: #fb923c;
+  --color-streak-text: #fdba74;
+  --color-streak-tint: #3a2214;
+  --color-freeze: #7dd3fc;
+  --color-freeze-text: #7dd3fc;
+  --color-freeze-tint: #13304a;
+  --color-correct: #22c55e;
+  --color-correct-depth: #15803d;
+  --color-correct-text: #4ade80;
+  --color-correct-tint: #14321f;
+  --color-incorrect: #fb7185;
+  --color-incorrect-depth: #be123c;
+  --color-incorrect-text: #fda4af;
+  --color-incorrect-tint: #3b1424;
+  --color-correct-btn: #22c55e;
+  --color-correct-btn-depth: #15803d;
+  --color-on-correct: #15122b;
+  --color-incorrect-btn: #fb7185;
+  --color-incorrect-btn-depth: #be123c;
+  --color-on-incorrect: #15122b;
+  --color-on-xp: #15122b;
+  --stone-locked: #2f2a55;
+  --stone-locked-depth: #1a1736;
+  --world-1: #34d399;
+  --world-2: #38bdf8;
+  --world-3: #a78bfa;
+  --world-4: #f472b6;
+  --world-5: #fb923c;
+  --world-1-fill: #34d399;
+  --world-2-fill: #38bdf8;
+  --world-3-fill: #a78bfa;
+  --world-4-fill: #f472b6;
+  --world-5-fill: #fb923c;
+  --world-1-ink: #15122b;
+  --world-2-ink: #15122b;
+  --world-3-ink: #15122b;
+  --world-4-ink: #15122b;
+  --world-5-ink: #15122b;
+  --shadow-tile: 0 1px 0 rgba(0, 0, 0, 0.2), 0 8px 20px -12px rgba(0, 0, 0, 0.6);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #12161b;
-    --color-surface: #1a2027;
-    --color-gutter: #161b21;
-    --color-text: #e6ecef;
-    --color-muted: #9aa6b0;
-    --color-border: #2c353e;
-
-    --color-primary: #7fa6ff;
-    --color-primary-edge: #4d74cc;
-    --color-on-primary: #0f1724;
-    --color-highlight: #f2c230;
-    --color-on-highlight: #16202a;
-    --color-correct: #4cc38a;
-    --color-incorrect: #ff7a7a;
-    --color-correct-text: #4cc38a;
-    --color-incorrect-text: #ff7a7a;
-    --color-correct-bg: #16302a;
-    --color-incorrect-bg: #3a1e22;
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-bg: #15122b;
+    --color-surface: #211d3f;
+    --color-surface-2: #2a2550;
+    --color-text: #f4f2ff;
+    --color-muted: #b4afd6;
+    --color-border: #352f63;
+    --color-border-depth: #0f0d22;
+    --color-primary: #7c3aed;
+    --color-primary-depth: #5b21b6;
+    --color-on-primary: #ffffff;
+    --color-primary-text: #c4b5fd;
+    --color-primary-tint: #2e2560;
+    --color-focus: #c4b5fd;
+    --color-xp: #fbbf24;
+    --color-xp-depth: #b45309;
+    --color-xp-text: #fcd34d;
+    --color-xp-tint: #3a2e12;
+    --color-streak: #fb923c;
+    --color-streak-text: #fdba74;
+    --color-streak-tint: #3a2214;
+    --color-freeze: #7dd3fc;
+    --color-freeze-text: #7dd3fc;
+    --color-freeze-tint: #13304a;
+    --color-correct: #22c55e;
+    --color-correct-depth: #15803d;
+    --color-correct-text: #4ade80;
+    --color-correct-tint: #14321f;
+    --color-incorrect: #fb7185;
+    --color-incorrect-depth: #be123c;
+    --color-incorrect-text: #fda4af;
+    --color-incorrect-tint: #3b1424;
+    --color-correct-btn: #22c55e;
+    --color-correct-btn-depth: #15803d;
+    --color-on-correct: #15122b;
+    --color-incorrect-btn: #fb7185;
+    --color-incorrect-btn-depth: #be123c;
+    --color-on-incorrect: #15122b;
+    --color-on-xp: #15122b;
+    --stone-locked: #2f2a55;
+    --stone-locked-depth: #1a1736;
+    --world-1: #34d399;
+    --world-2: #38bdf8;
+    --world-3: #a78bfa;
+    --world-4: #f472b6;
+    --world-5: #fb923c;
+    --world-1-fill: #34d399;
+    --world-2-fill: #38bdf8;
+    --world-3-fill: #a78bfa;
+    --world-4-fill: #f472b6;
+    --world-5-fill: #fb923c;
+    --world-1-ink: #15122b;
+    --world-2-ink: #15122b;
+    --world-3-ink: #15122b;
+    --world-4-ink: #15122b;
+    --world-5-ink: #15122b;
+    --shadow-tile: 0 1px 0 rgba(0, 0, 0, 0.2), 0 8px 20px -12px rgba(0, 0, 0, 0.6);
   }
 }

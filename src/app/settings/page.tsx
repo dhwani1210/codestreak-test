@@ -7,6 +7,9 @@ import { timeZoneLocked } from "@/server/profile-service";
 import { DeleteAccountForm } from "@/components/DeleteAccountForm";
 import { DownloadData } from "@/components/DownloadData";
 import { MuteToggle } from "@/components/MuteToggle";
+import { ThemeChoice } from "@/components/ThemeControls";
+import { AppShell, AppShellLoading, loadHudStats } from "@/components/AppShell";
+import { signOut } from "@/app/actions/auth";
 
 async function Body() {
   const user = await requireUser();
@@ -17,20 +20,33 @@ async function Body() {
     .single();
   if (error || !data) throw new Error(error?.message ?? "profile_missing");
   const locked = await timeZoneLocked(createAdminSupabase(), user.id, null, new Date());
+  const stats = await loadHudStats(createAdminSupabase(), user.id, new Date());
   return (
-    <>
+    <AppShell active="settings" stats={stats} showMute={false}>
+      <h1>Settings</h1>
       <SettingsForm
         username={(data.username as string | null) ?? ""}
         timeZone={data.time_zone as string}
         timeZoneLocked={locked}
       />
+      <section className="section-block" aria-labelledby="theme-h">
+        <h2 id="theme-h">
+          <span aria-hidden="true">🎨 </span>Theme
+        </h2>
+        <p className="auth-note">Light, dark, or follow your device.</p>
+        <ThemeChoice />
+      </section>
       <section className="section-block" aria-labelledby="sound-h">
-        <h2 id="sound-h">Sound</h2>
+        <h2 id="sound-h">
+          <span aria-hidden="true">🔊 </span>Sound
+        </h2>
         <p className="auth-note">Feedback tones and vibration after each answer.</p>
         <MuteToggle />
       </section>
       <section className="section-block" aria-labelledby="export-h">
-        <h2 id="export-h">Your data</h2>
+        <h2 id="export-h">
+          <span aria-hidden="true">📦 </span>Your data
+        </h2>
         <p className="auth-note">Download a copy of your account data as a JSON file.</p>
         <DownloadData />
       </section>
@@ -45,22 +61,24 @@ async function Body() {
           </Link>
         </section>
       )}
-    </>
-  );
-}
-
-export default function SettingsPage() {
-  return (
-    <main className="page-main">
-      <h1>Settings</h1>
-      <Suspense fallback={<p className="auth-note">Loading…</p>}>
-        <Body />
-      </Suspense>
+      <form action={signOut} className="section-block phone-only">
+        <button className="auth-btn auth-btn-secondary" type="submit">
+          Sign out
+        </button>
+      </form>
       <p>
         <Link href="/learn" className="auth-btn auth-btn-secondary btn-link">
           Back to lessons
         </Link>
       </p>
-    </main>
+    </AppShell>
+  );
+}
+
+export default function SettingsPage() {
+  return (
+    <Suspense fallback={<AppShellLoading />}>
+      <Body />
+    </Suspense>
   );
 }

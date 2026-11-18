@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { getLearningPath } from "@/server/lesson-service";
 import { ReviewSessionFlow } from "@/components/ReviewSessionFlow";
+import { Bugsy } from "@/components/Bugsy";
 
 async function Body() {
   const user = await requireUser();
@@ -12,7 +13,8 @@ async function Body() {
   if (!path.placed) redirect("/learn");
   if (path.practiceDoneToday || !path.practiceAvailable) {
     return (
-      <section className="card">
+      <section className="card empty-card">
+        <Bugsy size={80} />
         <h1>Practice</h1>
         <p role="status">
           {path.practiceDoneToday

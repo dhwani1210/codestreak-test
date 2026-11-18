@@ -17,10 +17,26 @@ export function FeedbackPanel({
       role="status"
       aria-live="polite"
     >
-      <p className="feedback-title">{correct ? "✓ Correct" : "✗ Not quite"}</p>
-      <p>
-        <InlineCode text={explanation} />
-      </p>
+      <span className="feedback-badge" aria-hidden="true">
+        {correct ? "✓" : "✗"}
+      </span>
+      <div className="feedback-body">
+        <p className="feedback-title">
+          {correct ? (
+            <>
+              <span className="sr-only">✓ </span>Correct
+              <span className="feedback-cheer"> — nice catch!</span>
+            </>
+          ) : (
+            <>
+              <span className="sr-only">✗ </span>Not quite
+            </>
+          )}
+        </p>
+        <p className="feedback-text">
+          <InlineCode text={explanation} />
+        </p>
+      </div>
     </div>
   );
 }

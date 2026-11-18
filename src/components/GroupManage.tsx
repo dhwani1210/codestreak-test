@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { leaveGroupAction, removeMemberAction } from "@/app/actions/group";
+import { Avatar } from "@/components/Avatar";
 
 const MESSAGES = {
   invalid: "Something went wrong. Try again.",
@@ -58,16 +59,17 @@ export function GroupManage({
   return (
     <section className="section-block" aria-labelledby="manage-h">
       <h2 id="manage-h">Members</h2>
-      <ul className="group-list">
+      <ul className="roster">
         {members.map((m) => {
           const name = m.username ?? "Unnamed";
           return (
-            <li key={m.userId}>
-              <span className="group-name">{name}</span>
+            <li key={m.userId} className="roster-row">
+              <Avatar id={m.userId} name={name} />
+              <span className="group-name roster-who">{name}</span>
               {isOwner && m.userId !== currentUserId && (
                 <button
                   type="button"
-                  className="auth-btn auth-btn-secondary"
+                  className="auth-btn auth-btn-secondary btn-sm"
                   disabled={pending}
                   aria-label={`Remove ${name}`}
                   onClick={() => remove(m.userId, name)}

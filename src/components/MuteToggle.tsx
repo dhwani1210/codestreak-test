@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { isMuted, setMuted } from "@/lib/feedback-fx";
 
-export function MuteToggle() {
+export function MuteToggle({ variant = "button" }: { variant?: "button" | "icon" }) {
   const [muted, setState] = useState(false);
 
   useEffect(() => {
@@ -12,18 +12,20 @@ export function MuteToggle() {
     setState(isMuted());
   }, []);
 
+  const icon = variant === "icon";
   return (
     <button
       type="button"
-      className="auth-btn auth-btn-secondary mute-toggle"
+      className={icon ? "icon-btn mute-toggle" : "auth-btn auth-btn-secondary mute-toggle"}
       aria-pressed={muted}
+      title={icon ? (muted ? "Sounds muted" : "Mute sounds") : undefined}
       onClick={() => {
         setMuted(!muted);
         setState(!muted);
       }}
     >
       <span aria-hidden="true">{muted ? "🔇" : "🔊"}</span>{" "}
-      <span className="mute-label">Mute sounds</span>
+      <span className={icon ? "sr-only" : "mute-label"}>Mute sounds</span>
     </button>
   );
 }

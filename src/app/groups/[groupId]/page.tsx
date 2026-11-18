@@ -11,6 +11,8 @@ import { GroupRoster } from "@/components/GroupRoster";
 import { Leaderboard } from "@/components/Leaderboard";
 import { GroupManage } from "@/components/GroupManage";
 import { JoinGroupForm } from "@/components/GroupForms";
+import { AppShell, AppShellLoading, loadHudStats, type HudStats } from "@/components/AppShell";
+import { Bugsy } from "@/components/Bugsy";
 
 async function Body({
   params,
@@ -22,20 +24,29 @@ async function Body({
   const { groupId } = await params;
   const { welcome } = await searchParams;
   const user = await requireUser();
-  const view = z.string().uuid().safeParse(groupId).success
-    ? await getGroupView(createAdminSupabase(), user.id, groupId, new Date())
-    : { notMember: true as const };
+  const now = new Date();
+  const [view, stats]: [Awaited<ReturnType<typeof getGroupView>>, HudStats] = await Promise.all([
+    z.string().uuid().safeParse(groupId).success
+      ? getGroupView(createAdminSupabase(), user.id, groupId, now)
+      : Promise.resolve({ notMember: true as const }),
+    loadHudStats(createAdminSupabase(), user.id, now),
+  ]);
 
   if ("notMember" in view) {
     return (
-      <>
-        <h1>You&apos;re not in this group</h1>
-        <p className="auth-note">Enter an invite code to join.</p>
+      <AppShell active="groups" stats={stats}>
+        <div className="empty empty-center">
+          <Bugsy size={80} />
+          <div className="empty-body">
+            <h1>You&apos;re not in this group</h1>
+            <p className="auth-note">Enter an invite code to join.</p>
+          </div>
+        </div>
         <JoinGroupForm />
         <Link href="/groups" className="back-link">
           Back to your groups
         </Link>
-      </>
+      </AppShell>
     );
   }
 
@@ -48,27 +59,45 @@ async function Body({
   const risk = atRiskLine(view.paused, finishers, view.today.needed, view.today.roster.length);
   const yday = yesterdayMessage(view.yesterday, { streak: view.storedStreak, paused: view.paused });
   return (
-    <>
+    <AppShell active="groups" stats={stats}>
       {welcome === "back" && <WelcomeBack />}
       <Link href="/groups" className="back-link">
         All groups
       </Link>
-      <h1 className="group-name">{view.name}</h1>
-      <CopyCode code={view.inviteCode} />
-      <section className="streak streak-group" aria-labelledby="streak-h">
-        <h2 id="streak-h" className="streak-main">
-          <span className="streak-num" aria-hidden="true">
-            <span className="streak-swash">{view.streak}</span>
-          </span>
-          <span className="streak-label" aria-hidden="true">day group streak</span>
-          <span className="sr-only">Group streak: {view.streak}</span>
-        </h2>
-        {risk && <p role="status">{risk}</p>}
-        {yday && <p className="auth-note" data-testid="yesterday">{yday}</p>}
-        <p className="auth-note">
-          Today ends {deadline} ({view.timeZone})
+      <div className="team-banner">
+        <p className="team-kicker" aria-hidden="true">
+          Team
         </p>
-      </section>
+        <h1 className="group-name">{view.name}</h1>
+        <section className="team-streak" aria-labelledby="streak-h">
+          <h2 id="streak-h" className="team-flame">
+            <span className="team-flame-icon" aria-hidden="true">
+              🔥
+            </span>
+            <span className="team-flame-num" aria-hidden="true">
+              {view.streak}
+            </span>
+            <span className="team-flame-label" aria-hidden="true">
+              day group streak
+            </span>
+            <span className="sr-only">Group streak: {view.streak}</span>
+          </h2>
+          {risk && (
+            <p role="status" className="team-risk">
+              {risk}
+            </p>
+          )}
+          {yday && (
+            <p className="team-note" data-testid="yesterday">
+              {yday}
+            </p>
+          )}
+          <p className="team-note">
+            Today ends {deadline} ({view.timeZone})
+          </p>
+        </section>
+        <CopyCode code={view.inviteCode} />
+      </div>
       <GroupRoster today={view.today} groupId={view.id} currentUserId={user.id}
         nudgedByMe={view.nudgedByMe}
         nudgedMe={view.nudgedMe}
@@ -80,7 +109,7 @@ async function Body({
         currentUserId={user.id}
         members={view.leaderboard.map((r) => ({ userId: r.userId, username: r.username }))}
       />
-    </>
+    </AppShell>
   );
 }
 
@@ -92,10 +121,8 @@ export default function GroupPage({
   searchParams: Promise<{ welcome?: string }>;
 }) {
   return (
-    <main className="page-main">
-      <Suspense fallback={<p className="auth-note">Loading…</p>}>
-        <Body params={params} searchParams={searchParams} />
-      </Suspense>
-    </main>
+    <Suspense fallback={<AppShellLoading />}>
+      <Body params={params} searchParams={searchParams} />
+    </Suspense>
   );
 }

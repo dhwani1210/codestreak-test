@@ -10,7 +10,8 @@ import {
 } from "@/app/actions/session";
 import type { SessionSummary, SessionView } from "@/server/session-service";
 import { SessionPlayer } from "@/components/SessionPlayer";
-import { CelebrationBanners, CourseComplete } from "@/components/Celebration";
+import { CelebrationBanners, Confetti, CourseComplete } from "@/components/Celebration";
+import { Bugsy } from "@/components/Bugsy";
 
 const COPY = {
   practice: {
@@ -36,12 +37,17 @@ function ReviewResult({ summary, heading }: { summary: SessionSummary; heading: 
   }
   return (
     <section className="summary" aria-labelledby="review-result-h">
+      <Confetti />
+      <Bugsy size={88} mood="cheer" className="summary-bugsy" />
       <h1 id="review-result-h">{heading}</h1>
       <CelebrationBanners celebrations={summary.celebrations} />
       <p className="summary-score">
         Score: {summary.correctCount} / {summary.total}
       </p>
-      <p>{summary.xpEarned} XP earned</p>
+      <p className="summary-xp-line">
+        <span aria-hidden="true">💎 </span>
+        {summary.xpEarned} XP earned
+      </p>
       {summary.mistakes && (
         <p data-testid="mistakes-progress">
           {summary.mistakes.cleared} cleared this session ·{" "}
@@ -60,7 +66,7 @@ function ReviewResult({ summary, heading }: { summary: SessionSummary; heading: 
           <span aria-hidden="true">🧊 </span>A streak freeze saved your streak
         </p>
       )}
-      <Link href="/learn" className="auth-btn btn-link">
+      <Link href="/learn" className="auth-btn btn-big btn-link">
         Back to path
       </Link>
     </section>

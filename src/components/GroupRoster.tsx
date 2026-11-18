@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { nudgeAction } from "@/app/actions/group";
 import type { TodayStatus } from "@/server/group-service";
+import { Avatar } from "@/components/Avatar";
 
 const MESSAGES = {
   invalid: "Something went wrong. Try again.",
@@ -64,26 +65,34 @@ export function GroupRoster({
           {nudgedMe.join(", ")} nudged you today
         </p>
       )}
-      <ul className="group-list">
+      <ul className="roster">
         {today.members.map((r) => {
           const name = r.username ?? "Unnamed";
           const sent = nudged.has(r.userId);
           return (
-            <li key={r.userId}>
-              <span className="group-name">{name}</span>
-              <span className={r.finishedToday ? "roster-state roster-done" : "roster-state"}>
-                {r.finishedToday ? "Done today ✓" : "Not yet"}
-                {!r.onRoster && <small className="roster-note">Counts from tomorrow</small>}
+            <li key={r.userId} className={r.finishedToday ? "roster-row roster-row-done" : "roster-row"}>
+              <span className="roster-avatar">
+                <Avatar id={r.userId} name={name} />
+                <span className="roster-badge" aria-hidden="true">
+                  {r.finishedToday ? "✓" : "💤"}
+                </span>
+              </span>
+              <span className="roster-who">
+                <span className="group-name">{name}</span>
+                <span className={r.finishedToday ? "roster-state roster-done" : "roster-state"}>
+                  {r.finishedToday ? "Done today ✓" : "Not yet"}
+                  {!r.onRoster && <small className="roster-note">Counts from tomorrow</small>}
+                </span>
               </span>
               {!r.finishedToday && r.userId !== currentUserId && (
                 <button
                   type="button"
-                  className="auth-btn auth-btn-secondary"
+                  className="nudge-chip"
                   disabled={sent || sending === r.userId}
                   aria-label={sent ? `Nudged ${name}` : `Nudge ${name}`}
                   onClick={() => send(r.userId)}
                 >
-                  {sent ? "Nudged" : "Nudge"}
+                  <span aria-hidden="true">👋</span> {sent ? "Nudged" : "Nudge"}
                 </button>
               )}
             </li>

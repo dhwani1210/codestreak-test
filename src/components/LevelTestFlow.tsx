@@ -9,7 +9,8 @@ import {
   submitSessionAnswerAction,
 } from "@/app/actions/session";
 import type { SessionSummary, SessionView } from "@/server/session-service";
-import { CelebrationBanners, CourseComplete } from "@/components/Celebration";
+import { CelebrationBanners, Confetti, CourseComplete } from "@/components/Celebration";
+import { Bugsy } from "@/components/Bugsy";
 import { passMark } from "@/rules/xp";
 import { SessionPlayer } from "@/components/SessionPlayer";
 
@@ -24,12 +25,17 @@ function LevelTestResult({ summary, level }: { summary: SessionSummary; level: n
   }
   return (
     <section className="summary" aria-labelledby="level-test-result-h">
+      {summary.passed && <Confetti />}
+      <Bugsy size={88} mood={summary.passed ? "cheer" : "happy"} className="summary-bugsy" />
       <h1 id="level-test-result-h">{summary.passed ? "Passed" : "Not passed"}</h1>
       <CelebrationBanners celebrations={summary.celebrations} unlockedLevel={level} />
       <p className="summary-score">
         Score: {summary.correctCount} / {summary.total}
       </p>
-      <p>{summary.xpEarned} XP earned</p>
+      <p className="summary-xp-line">
+        <span aria-hidden="true">💎 </span>
+        {summary.xpEarned} XP earned
+      </p>
       {summary.streak && (
         <p>
           Streak: {pluralize(summary.streak.current, "day")}
@@ -45,7 +51,7 @@ function LevelTestResult({ summary, level }: { summary: SessionSummary; level: n
           ? `Level ${level} is unlocked.`
           : "You can retake the test any time, or keep working through the lessons."}
       </p>
-      <Link href="/learn" className="auth-btn btn-link">
+      <Link href="/learn" className="auth-btn btn-big btn-link">
         Back to path
       </Link>
     </section>
@@ -64,6 +70,7 @@ export function LevelTestFlow({ level, total }: { level: number; total: number }
         questions={session.questions}
         initialAnswered={session.answered}
         back={{ href: "/learn", label: "Back to path" }}
+        world={level}
         submit={(questionId, answer) =>
           submitSessionAnswerAction(session.sessionId, questionId, answer)
         }

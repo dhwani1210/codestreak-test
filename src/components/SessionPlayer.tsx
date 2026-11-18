@@ -1,7 +1,7 @@
 "use client";
 
 import { InlineCode } from "./InlineCode";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import type { PublicQuestion } from "@/content/schema";
 import type { AnswerResult } from "@/server/lesson-service";
@@ -11,6 +11,7 @@ import { ChoiceList } from "@/components/ChoiceList";
 import { ReviewAiPanel } from "@/components/ReviewAiPanel";
 import { FeedbackPanel } from "@/components/FeedbackPanel";
 import { playFeedback } from "@/lib/feedback-fx";
+import { ThemeButton } from "@/components/ThemeControls";
 
 type Stored = { answer: Answer } & AnswerResult;
 type Draft = {
@@ -52,6 +53,8 @@ export type SessionPlayerProps<S> = {
   readOnly?: boolean;
   /** Header link; omitted when there is nowhere sensible to go back to. */
   back?: { href: string; label: string };
+  /** World (level) colour for the progress bar; defaults to the primary colour. */
+  world?: number;
   submit(questionId: string, answer: Answer): Promise<AnswerResult>;
   finish(): Promise<S>;
   renderSummary(summary: S): ReactNode;
@@ -63,6 +66,7 @@ export function SessionPlayer<S>({
   initialAnswered,
   readOnly = false,
   back,
+  world,
   submit,
   finish,
   renderSummary,
@@ -77,6 +81,8 @@ export function SessionPlayer<S>({
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState<Failure | null>(null);
   const [summary, setSummary] = useState<{ value: S } | null>(null);
+  // The question just checked in this visit: only it gets the bounce/shake and sheet slide.
+  const [fresh, setFresh] = useState<string | null>(null);
 
   const feedbackRef = useRef<HTMLDivElement>(null);
   const promptRef = useRef<HTMLHeadingElement>(null);
@@ -108,6 +114,7 @@ export function SessionPlayer<S>({
       const res = await submit(q.id, answer);
       focusTarget.current = "feedback";
       playFeedback(res.correct);
+      setFresh(q.id);
       setAnswered((prev) => ({ ...prev, [q.id]: { answer, ...res } }));
     } catch {
       // Production masks server errors, so any failure is treated as "not saved".
@@ -137,21 +144,61 @@ export function SessionPlayer<S>({
     }
   }
 
+  const filled = ((index + (stored ? 1 : 0)) / questions.length) * 100;
+  const worldVars =
+    world !== undefined
+      ? ({ "--world": `var(--world-${((world - 1) % 5) + 1})` } as CSSProperties)
+      : undefined;
+
+  const actions = (
+    <div className="player-actions">
+      {!stored && !readOnly && (
+        <button
+          type="button"
+          className="auth-btn btn-big"
+          onClick={check}
+          disabled={!answer || pending}
+        >
+          {pending ? "Checking…" : "Check"}
+        </button>
+      )}
+      {stored && !(readOnly && isLast) && (
+        <button
+          type="button"
+          className={`auth-btn btn-big ${stored.correct ? "btn-correct" : "btn-incorrect"}`}
+          onClick={next}
+          disabled={pending}
+        >
+          {isLast ? "Finish" : "Continue"}
+        </button>
+      )}
+      {readOnly && isLast && back && (
+        <Link href={back.href} className="auth-btn btn-big btn-link">
+          Back to path
+        </Link>
+      )}
+    </div>
+  );
+
   return (
-    <div className="player">
+    <div className={`player${fresh === q.id ? " player-fresh" : ""}`} style={worldVars}>
       <header className="player-head">
         {back ? (
-          <Link href={back.href} className="player-back">
-            <span aria-hidden="true">← </span>
-            {back.label}
+          <Link href={back.href} className="player-back" title={back.label}>
+            <span aria-hidden="true">✕</span>
+            <span className="sr-only">{back.label}</span>
           </Link>
         ) : (
           <span />
         )}
-        <p className="player-progress">
-          Question {index + 1} of {questions.length}
-        </p>
+        <div className="player-bar" aria-hidden="true">
+          <span style={{ width: `${filled}%` }} />
+        </div>
+        <ThemeButton />
       </header>
+      <p className="player-progress">
+        Question {index + 1} of {questions.length}
+      </p>
       <p className="player-title">{title}</p>
       <h1 className="player-prompt" ref={promptRef} tabIndex={-1}><InlineCode text={q.prompt} /></h1>
 
@@ -195,12 +242,6 @@ export function SessionPlayer<S>({
         />
       ) : null}
 
-      {stored && <FeedbackPanel
-          panelRef={feedbackRef}
-          correct={stored.correct}
-          explanation={stored.explanation}
-        />}
-
       <div aria-live="assertive">
         {failed && (
           <p className="player-error" role="alert">
@@ -219,28 +260,15 @@ export function SessionPlayer<S>({
         )}
       </div>
 
-      <div className="player-actions">
-        {!stored && !readOnly && (
-          <button
-            type="button"
-            className="auth-btn"
-            onClick={check}
-            disabled={!answer || pending}
-          >
-            {pending ? "Checking…" : "Check"}
-          </button>
-        )}
-        {stored && !(readOnly && isLast) && (
-          <button type="button" className="auth-btn" onClick={next} disabled={pending}>
-            {isLast ? "Finish" : "Continue"}
-          </button>
-        )}
-        {readOnly && isLast && back && (
-          <Link href={back.href} className="auth-btn btn-link">
-            Back to path
-          </Link>
-        )}
-      </div>
+      {stored ? (
+        // Feedback sheet: the verdict, explanation and Continue sit together at the bottom.
+        <div className={`sheet ${stored.correct ? "sheet-correct" : "sheet-incorrect"}`}>
+          <FeedbackPanel panelRef={feedbackRef} correct={stored.correct} explanation={stored.explanation} />
+          {actions}
+        </div>
+      ) : (
+        actions
+      )}
     </div>
   );
 }
