@@ -90,6 +90,8 @@ async function answer(page: Page, q: Q) {
 }
 
 test("create, join and view a study group", async ({ browser }) => {
+  // Three sign-ups plus group setup take ~29s locally; the default 30s budget made this flaky.
+  test.slow();
   const pageA = await signUp(browser, A);
   const pageB = await signUp(browser, B);
   const pageC = await signUp(browser, C);
