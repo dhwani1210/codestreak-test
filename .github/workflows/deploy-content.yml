@@ -1,11 +1,13 @@
 name: Deploy content
 
 # Runs only after the CI workflow succeeds for a push to main (or manually).
+# Automatic deploys are switched off until a production Supabase project exists.
+# To turn them back on, restore this trigger above workflow_dispatch:
+#   workflow_run:
+#     workflows: ["CI"]
+#     types: [completed]
+#     branches: [main]
 on:
-  workflow_run:
-    workflows: ["CI"]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
 
 permissions:

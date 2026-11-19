@@ -52,3 +52,6 @@ test-results/
 
 # Separate user-testing repo
 /codestreak-user-testing/
+
+# Claude Code local worktrees and settings
+/.claude/
