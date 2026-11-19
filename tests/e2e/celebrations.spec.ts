@@ -112,8 +112,11 @@ test.describe.serial("celebrations", () => {
     await page.context().close();
   });
 
-  test("learn header shows freezes and a mute toggle that persists", async () => {
+  test("learn header shows freezes; the mute toggle lives in Settings and persists", async () => {
     await expect(page.getByText("0 streak freezes")).toBeAttached();
+    // The sound toggle was moved out of the top bar into Settings (owner request).
+    await expect(page.getByRole("button", { name: /Mute sounds/ })).toHaveCount(0);
+    await page.goto("/settings");
     const toggle = page.getByRole("button", { name: /Mute sounds/ });
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
     await toggle.click();

@@ -2616,7 +2616,8 @@ button.code-line .code-body {
   cursor: pointer;
 }
 .seg-icon {
-  font-size: 24px;
+  display: inline-grid;
+  place-items: center;
   line-height: 1;
 }
 .seg-option:has(input:checked) {

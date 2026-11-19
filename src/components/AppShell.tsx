@@ -47,7 +47,7 @@ const NAV: { id: Section; href: string; label: string; icon: string }[] = [
 export function AppShell({
   active,
   stats,
-  showMute = true,
+  showMute = false,
   children,
 }: {
   active?: Section;
