@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AuthForm } from "@/components/AuthForm";
 import { GoogleButton } from "@/components/GoogleButton";
 import { signIn } from "@/app/actions/auth";
-import { Bugsy } from "@/components/Bugsy";
+import { AuthBrand } from "@/components/AuthBrand";
 
 const LINK_ERRORS: Record<string, string> = {
   link_invalid:
@@ -28,7 +28,7 @@ export default function LoginPage({
 }) {
   return (
     <main className="auth-main">
-      <Bugsy size={72} className="auth-bugsy" />
+      <AuthBrand />
       <h1>Log in</h1>
       <Suspense fallback={null}>
         <LinkError searchParams={searchParams} />
