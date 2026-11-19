@@ -2,7 +2,6 @@
 
 import { useLayoutEffect, useSyncExternalStore } from "react";
 import {
-  THEME_LABEL,
   applyTheme,
   readTheme,
   serverTheme,
@@ -61,47 +60,6 @@ function ThemeIcon({ kind }: { kind: ThemePref }) {
       <rect x="3" y="4" width="18" height="12" rx="2" />
       <path d="M8 20h8M12 16v4" />
     </svg>
-  );
-}
-
-type Look = "light" | "dark";
-
-const DARK_QUERY = "(prefers-color-scheme: dark)";
-
-function subscribeLook(onChange: () => void) {
-  const mq = window.matchMedia(DARK_QUERY);
-  mq.addEventListener("change", onChange);
-  const unsubscribeTheme = subscribeTheme(onChange);
-  return () => {
-    mq.removeEventListener("change", onChange);
-    unsubscribeTheme();
-  };
-}
-
-/** What the page actually looks like right now: the stored choice, or the device setting. */
-function readLook(): Look {
-  const theme = readTheme();
-  if (theme !== "system") return theme;
-  return window.matchMedia(DARK_QUERY).matches ? "dark" : "light";
-}
-
-/**
- * Top-bar button: shows a sun or a moon for the current look and flips between light and dark.
- * "Match device" is only offered in Settings, so the top bar never shows a third, unclear icon.
- */
-export function ThemeButton() {
-  const look = useSyncExternalStore(subscribeLook, readLook, () => "light" as Look);
-  const next: Look = look === "dark" ? "light" : "dark";
-  return (
-    <button
-      type="button"
-      className="icon-btn theme-btn"
-      aria-label={`Theme: ${THEME_LABEL[look]}`}
-      title={`Switch to ${THEME_LABEL[next].toLowerCase()} mode`}
-      onClick={() => writeTheme(next)}
-    >
-      <ThemeIcon kind={look} />
-    </button>
   );
 }
 

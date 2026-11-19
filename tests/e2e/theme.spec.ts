@@ -24,7 +24,7 @@ test.afterAll(async () => {
   if (user) await admin.auth.admin.deleteUser(user.id);
 });
 
-test("theme switch cycles, persists across reload, and Settings radio sets it", async ({ page }) => {
+test("theme is chosen in Settings, persists across reload, and follows the device", async ({ page }) => {
   // The theme must never cause a hydration mismatch.
   const hydration: string[] = [];
   page.on("console", (m) => {
@@ -44,27 +44,24 @@ test("theme switch cycles, persists across reload, and Settings radio sets it", 
   await page.getByRole("button", { name: "Start learning" }).click();
   await skipPlacement(page);
 
-  // Default: follow the device (light here), no data-theme on <html>; the button shows the current look.
-  const button = page.getByRole("button", { name: /^Theme: / });
-  await expect(button).toHaveAccessibleName("Theme: Light");
+  // Default: follow the device (light here), no data-theme on <html>.
   await expect(html(page)).not.toHaveAttribute("data-theme");
+  expect(await bodyBg(page)).toBe(LIGHT_BG);
 
-  // Top-bar button flips between light and dark only (no "system" icon in the top bar).
-  await button.click();
-  await expect(button).toHaveAccessibleName("Theme: Dark");
+  // The theme lives in Settings only: no theme button in the top bar or the lesson header.
+  await expect(page.getByRole("button", { name: /^Theme: / })).toHaveCount(0);
+
+  // Settings radio sets an explicit choice.
+  await page.goto("/settings");
+  const group = () => page.getByRole("group", { name: "Theme" });
+  await expect(group().getByRole("radio", { name: "Match device" })).toBeChecked();
+  await group().getByRole("radio", { name: "Dark" }).check();
   await expect(html(page)).toHaveAttribute("data-theme", "dark");
   expect(await bodyBg(page)).toBe(DARK_BG);
-  await button.click();
-  await expect(button).toHaveAccessibleName("Theme: Light");
-  await expect(html(page)).toHaveAttribute("data-theme", "light");
-  await button.click();
-  await expect(button).toHaveAccessibleName("Theme: Dark");
-  await expect(html(page)).toHaveAttribute("data-theme", "dark");
 
   // Persists across reload (applied before paint by the head script).
-  await page.reload();
+  await page.goto("/learn");
   await expect(html(page)).toHaveAttribute("data-theme", "dark");
-  await expect(page.getByRole("button", { name: /^Theme: / })).toHaveAccessibleName("Theme: Dark");
 
   // Before-paint path: with the app's JS blocked, only the inline head script can set the theme.
   await page.route(/\/_next\/static\/.*\.js(\?.*)?$/, (r) => r.abort());
@@ -72,37 +69,29 @@ test("theme switch cycles, persists across reload, and Settings radio sets it", 
   await expect(html(page)).toHaveAttribute("data-theme", "dark");
   expect(await bodyBg(page)).toBe(DARK_BG);
   await page.unroute(/\/_next\/static\/.*\.js(\?.*)?$/);
-  await page.reload();
 
-  // "Match device" lives in Settings: it clears the stored choice and follows the device live.
+  // "Match device" clears the stored choice and follows the device live, without a reload.
   await page.goto("/settings");
-  const group = page.getByRole("group", { name: "Theme" });
-  await group.getByRole("radio", { name: "Match device" }).check();
+  await group().getByRole("radio", { name: "Match device" }).check();
   await expect(html(page)).not.toHaveAttribute("data-theme");
   await page.emulateMedia({ colorScheme: "dark" });
   await expect.poll(() => bodyBg(page)).toBe(DARK_BG);
-  await expect(page.getByRole("button", { name: /^Theme: / })).toHaveAccessibleName("Theme: Dark");
   await page.emulateMedia({ colorScheme: "light" });
   await expect.poll(() => bodyBg(page)).toBe(LIGHT_BG);
-  await expect(page.getByRole("button", { name: /^Theme: / })).toHaveAccessibleName("Theme: Light");
 
-  // Settings radio group sets an explicit choice too, and the top-bar button follows.
-  await expect(group.getByRole("radio", { name: "Match device" })).toBeChecked();
-  await group.getByRole("radio", { name: "Dark" }).check();
-  await expect(html(page)).toHaveAttribute("data-theme", "dark");
-  await expect(page.getByRole("button", { name: /^Theme: / })).toHaveAccessibleName("Theme: Dark");
-  await group.getByRole("radio", { name: "Light" }).check();
+  // Light sticks after a reload.
+  await group().getByRole("radio", { name: "Light" }).check();
   await expect(html(page)).toHaveAttribute("data-theme", "light");
   await page.reload();
   await expect(html(page)).toHaveAttribute("data-theme", "light");
-  await expect(page.getByRole("group", { name: "Theme" }).getByRole("radio", { name: "Light" })).toBeChecked();
+  await expect(group().getByRole("radio", { name: "Light" })).toBeChecked();
 
   // Signed-out pages follow the stored choice too.
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(html(page)).toHaveAttribute("data-theme", "light");
 
-  // "Match device" clears the attribute so prefers-color-scheme wins.
+  // "Match device" stored → prefers-color-scheme wins on signed-out pages as well.
   await page.evaluate(() => localStorage.setItem("codestreak-theme", "system"));
   await page.emulateMedia({ colorScheme: "dark" });
   await page.reload();

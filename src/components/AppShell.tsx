@@ -10,7 +10,7 @@ import { createAdminSupabase } from "@/lib/supabase/admin";
 import { signOut } from "@/app/actions/auth";
 import { Bugsy } from "@/components/Bugsy";
 import { MuteToggle } from "@/components/MuteToggle";
-import { ThemeButton } from "@/components/ThemeControls";
+import { NavIcon } from "@/components/NavIcon";
 
 export type HudStats = { streak: number; xp: number; freezes: number; frozen: boolean };
 
@@ -34,14 +34,14 @@ export async function loadHudStats(db: Db, userId: string, now: Date): Promise<H
 
 type Section = "learn" | "groups" | "settings";
 
-const NAV: { id: Section; href: string; label: string; icon: string }[] = [
-  { id: "learn", href: "/learn", label: "Learn", icon: "🗺️" },
-  { id: "groups", href: "/groups", label: "Groups", icon: "👥" },
-  { id: "settings", href: "/settings", label: "Settings", icon: "⚙️" },
+const NAV: { id: Section; href: string; label: string }[] = [
+  { id: "learn", href: "/learn", label: "Learn" },
+  { id: "groups", href: "/groups", label: "Groups" },
+  { id: "settings", href: "/settings", label: "Settings" },
 ];
 
 /**
- * Signed-in frame: a sticky HUD (streak / XP chips, nav, theme, sign out) and,
+ * Signed-in frame: a sticky HUD (logo left; nav; streak / XP chips and sign out right) and,
  * on phones, a bottom tab bar in place of the top nav. Only one nav is displayed at a time.
  */
 export function AppShell({
@@ -67,13 +67,6 @@ export function AppShell({
               CodeStreak
             </span>
           </Link>
-          {stats ? (
-            <HudChips stats={stats} />
-          ) : (
-            <Suspense fallback={<ul className="hud-chips" aria-hidden="true" />}>
-              <LoadedHudChips />
-            </Suspense>
-          )}
           <nav className="hud-nav" aria-label="Main">
             {NAV.map((n) => (
               <Link
@@ -86,9 +79,15 @@ export function AppShell({
               </Link>
             ))}
           </nav>
+          {stats ? (
+            <HudChips stats={stats} />
+          ) : (
+            <Suspense fallback={<ul className="hud-chips" aria-hidden="true" />}>
+              <LoadedHudChips />
+            </Suspense>
+          )}
           <div className="hud-actions">
             {showMute && <MuteToggle variant="icon" />}
-            <ThemeButton />
             <form action={signOut} className="hud-signout">
               <button className="auth-btn btn-ghost btn-sm" type="submit">
                 Sign out
@@ -102,7 +101,7 @@ export function AppShell({
         {NAV.map((n) => (
           <Link key={n.id} href={n.href} className="tab" aria-current={active === n.id ? "page" : undefined}>
             <span className="tab-icon" aria-hidden="true">
-              {n.icon}
+              <NavIcon name={n.id} />
             </span>
             <span className="tab-label">{n.label}</span>
           </Link>

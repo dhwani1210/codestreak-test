@@ -11,7 +11,6 @@ import { ChoiceList } from "@/components/ChoiceList";
 import { ReviewAiPanel } from "@/components/ReviewAiPanel";
 import { FeedbackPanel } from "@/components/FeedbackPanel";
 import { playFeedback } from "@/lib/feedback-fx";
-import { ThemeButton } from "@/components/ThemeControls";
 
 type Stored = { answer: Answer } & AnswerResult;
 type Draft = {
@@ -194,7 +193,6 @@ export function SessionPlayer<S>({
         <div className="player-bar" aria-hidden="true">
           <span style={{ width: `${filled}%` }} />
         </div>
-        <ThemeButton />
       </header>
       <p className="player-progress">
         Question {index + 1} of {questions.length}

@@ -465,7 +465,7 @@ a.auth-links,
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 0;
+  margin: 0 0 0 auto;
   padding: 0;
   list-style: none;
   min-width: 0;
@@ -521,7 +521,7 @@ a.auth-links,
   display: none;
   align-items: center;
   gap: 2px;
-  margin-left: auto;
+  margin-left: var(--space-4);
 }
 .hud-link {
   display: inline-flex;
@@ -547,10 +547,6 @@ a.auth-links,
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-left: auto;
-}
-.hud-nav + .hud-actions {
-  margin-left: var(--space-2);
 }
 .hud .mute-toggle,
 .hud-signout {
@@ -579,7 +575,8 @@ a.auth-links,
     display: inline-grid;
   }
 }
-@media (min-width: 1024px) {
+/* The CodeStreak name sits beside Bugsy wherever there's room (hidden on very narrow phones). */
+@media (min-width: 360px) {
   .hud-brand-name {
     display: inline;
   }
@@ -616,7 +613,8 @@ a.auth-links,
   font-weight: 600;
 }
 .tab-icon {
-  font-size: 22px;
+  display: inline-grid;
+  place-items: center;
   line-height: 1;
 }
 .tab[aria-current="page"] {

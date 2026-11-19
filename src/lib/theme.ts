@@ -66,8 +66,3 @@ export function subscribeTheme(onChange: () => void) {
 
 export const serverTheme = (): ThemePref => "system";
 
-export const THEME_LABEL: Record<ThemePref, string> = {
-  light: "Light",
-  dark: "Dark",
-  system: "System",
-};
