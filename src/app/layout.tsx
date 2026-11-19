@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Rubik } from "next/font/google";
+import { JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import { RegisterSW } from "@/components/RegisterSW";
 import { ThemeSync } from "@/components/ThemeControls";
 import { THEME_SCRIPT } from "@/lib/theme";
@@ -7,11 +7,11 @@ import "./theme.css";
 import "./globals.css";
 
 // All UI text: headings, HUD numbers and buttons at 700, body at 400, emphasis at 500/600.
-const sans = Rubik({
-  weight: ["400", "500", "600", "700"],
+// Space Grotesk is a variable font (300–700), so no weight list is needed.
+const sans = Space_Grotesk({
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-rubik",
+  variable: "--font-space-grotesk",
 });
 
 // Code listings only.

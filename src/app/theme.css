@@ -7,7 +7,7 @@
  *   - no data-theme / data-theme="system" and the device prefers dark.
  * The two dark blocks below must stay identical.
  *
- * Fonts: next/font declares --font-rubik / --font-jetbrains (src/app/layout.tsx);
+ * Fonts: next/font declares --font-space-grotesk / --font-jetbrains (src/app/layout.tsx);
  * globals.css maps them to --font-display / --font-sans / --font-mono in @theme inline.
  */
 :root {

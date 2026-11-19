@@ -46,7 +46,7 @@ Define them on `:root`, override them under `:root[data-theme="dark"]`, and also
 - **Code listings** use a dark "console" card in both themes: bg `#1B1834`, text `#EDEBFF`, gutter `#8E88C0`. Code stays the calm centre of the screen.
 
 ## Type
-- **Rubik** for all UI text (one family, variable `--font-rubik`): 700 for headings, HUD numbers and buttons; 400 for body and question text; 500/600 for emphasis. Rubik is wider than the previous Fredoka/Lexend pair, so check headings, buttons and the 320px width for overflow.
+- **Space Grotesk** for all UI text (one variable family, `--font-space-grotesk`, owner's pick on 2026-11-18 from an 8-font comparison): 700 for headings, HUD numbers and buttons; 400 for body and question text; 500/600 for emphasis.
 - **JetBrains Mono** for code only.
 - Load both via `next/font/google`, using the documented Tailwind v4 variable pattern (`--font-*` mapped in `@theme inline`).
 - Scale: 14 / 16 / 18 / 22 / 28 / 44.

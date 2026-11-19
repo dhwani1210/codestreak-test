@@ -2,8 +2,8 @@
 
 /* next/font variables (layout.tsx) mapped to the theme fonts, per the next/font Tailwind v4 pattern. */
 @theme inline {
-  --font-display: var(--font-rubik), system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-sans: var(--font-rubik), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-space-grotesk), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: var(--font-space-grotesk), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, Menlo, Consolas, monospace;
 }
 
