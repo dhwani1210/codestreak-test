@@ -38,7 +38,8 @@ export async function proxy(request: NextRequest) {
     path === "/placement";
   const isAuthPage = path === "/login" || path === "/signup";
 
-  if (path === "/") return redirectTo(userId ? "/learn" : "/login");
+  // New visitors start at sign-up; returning ones find "I already have an account" there.
+  if (path === "/") return redirectTo(userId ? "/learn" : "/signup");
   if (!userId) return isProtected ? redirectTo("/login") : response;
 
   if (isProtected || isAuthPage) {

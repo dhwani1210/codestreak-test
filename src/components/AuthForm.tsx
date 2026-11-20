@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import type { FormState } from "@/app/actions/auth";
 
 type Props = {
@@ -10,6 +10,8 @@ type Props = {
   showPassword?: boolean;
   passwordAutoComplete?: "new-password" | "current-password";
   passwordLabel?: string;
+  /** Visible help under the password field, linked with aria-describedby. */
+  passwordHelp?: string;
 };
 
 export function AuthForm({
@@ -19,8 +21,10 @@ export function AuthForm({
   showPassword = true,
   passwordAutoComplete = "current-password",
   passwordLabel = "Password",
+  passwordHelp,
 }: Props) {
   const [state, formAction, pending] = useActionState(action, null);
+  const helpId = useId();
   return (
     <form action={formAction} className="auth-form">
       {showEmail && (
@@ -36,17 +40,25 @@ export function AuthForm({
         </label>
       )}
       {showPassword && (
-        <label className="auth-label">
-          {passwordLabel}
-          <input
-            className="auth-input"
-            name="password"
-            type="password"
-            autoComplete={passwordAutoComplete}
-            minLength={8}
-            required
-          />
-        </label>
+        <div className="auth-field">
+          <label className="auth-label">
+            {passwordLabel}
+            <input
+              className="auth-input"
+              name="password"
+              type="password"
+              autoComplete={passwordAutoComplete}
+              minLength={8}
+              aria-describedby={passwordHelp ? helpId : undefined}
+              required
+            />
+          </label>
+          {passwordHelp && (
+            <p id={helpId} className="field-help">
+              {passwordHelp}
+            </p>
+          )}
+        </div>
       )}
       {state?.error && (
         <p role="alert" className="auth-error">
