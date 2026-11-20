@@ -785,7 +785,7 @@ a.auth-links,
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: var(--tap-min);
   color: var(--color-on-primary);
   font-family: var(--font-display);
   font-weight: 600;
