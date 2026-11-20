@@ -87,7 +87,7 @@ async function Body() {
 
 export default function SettingsPage() {
   return (
-    <AppShell active="settings" showMute={false}>
+    <AppShell active="settings">
       <h1>Settings</h1>
       <Suspense fallback={<p className="auth-note">Loading…</p>}>
         <Body />
