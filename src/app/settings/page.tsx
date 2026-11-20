@@ -76,7 +76,7 @@ async function Body() {
           </Link>
         </section>
       )}
-      <form action={signOut} className="section-block phone-only">
+      <form action={signOut} className="section-block">
         <button className="auth-btn auth-btn-secondary" type="submit">
           Sign out
         </button>
