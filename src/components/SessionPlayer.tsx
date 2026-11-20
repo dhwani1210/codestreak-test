@@ -11,6 +11,7 @@ import { ChoiceList } from "@/components/ChoiceList";
 import { ReviewAiPanel } from "@/components/ReviewAiPanel";
 import { FeedbackPanel } from "@/components/FeedbackPanel";
 import { playFeedback } from "@/lib/feedback-fx";
+import { Icon } from "@/components/Icon";
 
 type Stored = { answer: Answer } & AnswerResult;
 type Draft = {
@@ -184,7 +185,7 @@ export function SessionPlayer<S>({
       <header className="player-head">
         {back ? (
           <Link href={back.href} className="player-back" title={back.label}>
-            <span aria-hidden="true">✕</span>
+            <Icon name="close" size={22} />
             <span className="sr-only">{back.label}</span>
           </Link>
         ) : (
@@ -200,7 +201,12 @@ export function SessionPlayer<S>({
       <p className="player-title">{title}</p>
       <h1 className="player-prompt" ref={promptRef} tabIndex={-1}><InlineCode text={q.prompt} /></h1>
 
-      {q.type === "review_ai" && <p className="bubble">Here&apos;s your function!</p>}
+      {q.type === "review_ai" && (
+        <p className="bubble">
+          <Icon name="robot" size={20} />
+          Here&apos;s your function!
+        </p>
+      )}
 
       {q.type === "tap_bug" ? (
         <CodeBlock

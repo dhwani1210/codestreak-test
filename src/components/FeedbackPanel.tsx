@@ -1,4 +1,5 @@
 import { InlineCode } from "./InlineCode";
+import { Icon } from "@/components/Icon";
 
 export function FeedbackPanel({
   correct,
@@ -18,7 +19,7 @@ export function FeedbackPanel({
       aria-live="polite"
     >
       <span className="feedback-badge" aria-hidden="true">
-        {correct ? "✓" : "✗"}
+        <Icon name={correct ? "check" : "close"} size={24} />
       </span>
       <div className="feedback-body">
         <p className="feedback-title">

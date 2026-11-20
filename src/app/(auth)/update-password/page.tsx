@@ -13,6 +13,7 @@ export default function UpdatePasswordPage() {
         showEmail={false}
         passwordAutoComplete="new-password"
         passwordLabel="New password"
+        passwordHelp="At least 8 characters"
       />
     </main>
   );

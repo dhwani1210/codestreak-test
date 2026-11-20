@@ -1,5 +1,6 @@
 import { pluralize } from "@/lib/plural";
 import Link from "next/link";
+import { Icon } from "@/components/Icon";
 
 export function GroupCard(props: {
   id: string;
@@ -12,7 +13,7 @@ export function GroupCard(props: {
   return (
     <Link href={`/groups/${props.id}`} className="team-tile">
       <span className="team-tile-flame" aria-hidden="true">
-        <span>🔥</span>
+        <Icon name="flame" size={22} />
         <span className="team-tile-num">{props.streak}</span>
       </span>
       <span className="team-tile-body">

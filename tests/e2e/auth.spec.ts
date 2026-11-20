@@ -21,6 +21,12 @@ test.afterAll(async () => {
 });
 
 test("sign up, onboard, sign out, guarded", async ({ page }) => {
+  // New visitors land on sign-up; the login page offers a full-width way there too.
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/signup$/);
+  await page.goto("/login");
+  await expect(page.getByRole("link", { name: "Create an account" })).toBeVisible();
+
   await page.goto("/learn");
   await expect(page).toHaveURL(/\/login$/);
 
@@ -29,6 +35,7 @@ test("sign up, onboard, sign out, guarded", async ({ page }) => {
     page.getByText("You can delete your account at any time in Settings."),
   ).toBeVisible();
   await page.getByLabel("Email").fill(email);
+  await expect(page.getByLabel("Password")).toHaveAccessibleDescription("At least 8 characters");
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign up" }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
@@ -41,12 +48,24 @@ test("sign up, onboard, sign out, guarded", async ({ page }) => {
   // Streak count is announced through visually hidden text, not an aria-label on a span.
   await expect(page.getByText("Streak: 0 days")).toHaveClass(/sr-only/);
 
-  // Signed in with a username: auth pages bounce to /learn.
+  // Signed in with a username: auth pages and / bounce to /learn.
   await page.goto("/login");
+  await expect(page).toHaveURL(/\/learn$/);
+  await page.goto("/");
   await expect(page).toHaveURL(/\/learn$/);
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goto("/learn");
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test("unknown pages show the branded 404 with a way back", async ({ page }) => {
+  const res = await page.goto("/no-such-page");
+  expect(res?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await expect(page.getByText("This page doesn't exist.")).toBeVisible();
+  await page.getByRole("link", { name: "Go to your lessons" }).click();
+  // Signed out, /learn sends visitors to log in.
   await expect(page).toHaveURL(/\/login$/);
 });

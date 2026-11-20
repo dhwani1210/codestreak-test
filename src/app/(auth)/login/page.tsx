@@ -36,8 +36,13 @@ export default function LoginPage({
       <AuthForm action={signIn} submitLabel="Log in" />
       <GoogleButton />
       <div className="auth-links">
-        <Link href="/signup">Create an account</Link>
         <Link href="/reset-password">Forgot password?</Link>
+      </div>
+      <div className="auth-alt">
+        <p className="auth-alt-label">New to CodeStreak?</p>
+        <Link href="/signup" className="auth-btn auth-btn-secondary auth-btn-block">
+          Create an account
+        </Link>
       </div>
     </main>
   );

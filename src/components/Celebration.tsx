@@ -6,6 +6,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import type { Celebration } from "@/rules/celebrations";
 import type { CourseStats } from "@/server/lesson-service";
 import { Bugsy } from "@/components/Bugsy";
+import { Icon, type IconName } from "@/components/Icon";
 
 const BANNERS: Record<Exclude<Celebration, "course_complete">, string> = {
   unit_complete: "Unit complete!",
@@ -17,14 +18,14 @@ const BANNERS: Record<Exclude<Celebration, "course_complete">, string> = {
   freeze_earned: "You earned a streak freeze",
 };
 
-const ICONS: Record<Exclude<Celebration, "course_complete">, string> = {
-  unit_complete: "🏅",
-  level_complete: "🏆",
-  level_unlocked: "🗝️",
-  streak_7: "🔥",
-  streak_30: "🔥",
-  streak_100: "🔥",
-  freeze_earned: "🧊",
+const ICONS: Record<Exclude<Celebration, "course_complete">, IconName> = {
+  unit_complete: "medal",
+  level_complete: "trophy",
+  level_unlocked: "key",
+  streak_7: "flame",
+  streak_30: "flame",
+  streak_100: "flame",
+  freeze_earned: "snowflake",
 };
 
 const BIG: Celebration[] = ["unit_complete", "level_complete", "level_unlocked"];
@@ -82,9 +83,7 @@ export function CelebrationBanners({
     <ul className="celebrations" aria-label="Celebrations">
       {items.map((c) => (
         <li key={c} className={`celebration${BIG.includes(c) ? " celebration-trophy" : ""}`}>
-          <span className="celebration-icon" aria-hidden="true">
-            {ICONS[c]}
-          </span>
+          <Icon name={ICONS[c]} size={BIG.includes(c) ? 36 : 28} className="celebration-icon" />
           <span className="celebration-text">
             {c === "level_unlocked" && unlockedLevel !== undefined
               ? `Level ${unlockedLevel} unlocked!`
@@ -102,30 +101,33 @@ export function CourseComplete({ stats }: { stats: CourseStats }) {
     <section className="summary course-complete" aria-labelledby="course-complete-h">
       <Confetti />
       <div className="trophy-hero" aria-hidden="true">
-        <span className="trophy-big">🏆</span>
+        <Icon name="trophy" size={104} className="trophy-big" />
         <Bugsy size={88} mood="cheer" className="trophy-bugsy" />
       </div>
-      <h1 id="course-complete-h">Congratulations — course complete!</h1>
+      <h1 id="course-complete-h" className="title-with-icon">
+        Congratulations — course complete!
+        <Icon name="party" size={32} />
+      </h1>
       <p>You&apos;ve reached the end of the course.</p>
       <dl className="course-stats">
         <div className="stat stat-xp">
           <dt>Total XP</dt>
           <dd>
-            <span aria-hidden="true">⚡ </span>
+            <Icon name="bolt" size={24} className="inline-icon" />
             {stats.xpTotal}
           </dd>
         </div>
         <div className="stat stat-streak">
           <dt>Longest streak</dt>
           <dd>
-            <span aria-hidden="true">🔥 </span>
+            <Icon name="flame" size={24} className="inline-icon" />
             {pluralize(stats.longestStreak, "day")}
           </dd>
         </div>
         <div className="stat stat-answered">
           <dt>Questions answered</dt>
           <dd>
-            <span aria-hidden="true">🐞 </span>
+            <Bugsy size={26} className="inline-icon" />
             {stats.questionsAnswered}
           </dd>
         </div>

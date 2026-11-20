@@ -14,6 +14,7 @@ export default function SignupPage() {
         action={signUp}
         submitLabel="Sign up"
         passwordAutoComplete="new-password"
+        passwordHelp="At least 8 characters"
       />
       <GoogleButton />
       <PrivacyNote />

@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { submitSettings } from "@/app/actions/profile";
+import { TimeZoneSelect } from "@/components/TimeZoneSelect";
 
 export function SettingsForm({
   username,
@@ -13,27 +14,11 @@ export function SettingsForm({
   timeZoneLocked: boolean;
 }) {
   const [state, formAction, pending] = useActionState(submitSettings, null);
-  const [zones, setZones] = useState<string[]>([timeZone]);
   const [zone, setZone] = useState(timeZone);
   // Controlled so a failed save keeps what was typed (React 19 resets uncontrolled fields after an action).
   const [name, setName] = useState(username);
   // A server message is hidden once the field changes, until the next submit returns a new one.
   const [dismissed, setDismissed] = useState<typeof state>(null);
-
-  // Populated after mount so server and client markup match.
-  useEffect(() => {
-    const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const all: string[] =
-      typeof Intl.supportedValuesOf === "function"
-        ? Intl.supportedValuesOf("timeZone")
-        : [timeZone, detected, "UTC"].filter(Boolean);
-    const list = all.includes("UTC") ? [...all] : ["UTC", ...all];
-    for (const extra of [detected, timeZone]) {
-      if (extra && !list.includes(extra)) list.unshift(extra);
-    }
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setZones(list);
-  }, [timeZone]);
 
   return (
     <form action={formAction} className="auth-form section-block">
@@ -63,19 +48,7 @@ export function SettingsForm({
       </p>
       <label className="auth-label">
         Time zone
-        <select
-          className="auth-input"
-          name="timeZone"
-          value={zone}
-          disabled={timeZoneLocked}
-          onChange={(e) => setZone(e.target.value)}
-        >
-          {zones.map((z) => (
-            <option key={z} value={z}>
-              {z}
-            </option>
-          ))}
-        </select>
+        <TimeZoneSelect value={zone} onChange={setZone} disabled={timeZoneLocked} />
       </label>
       {timeZoneLocked && (
         <p className="auth-note">

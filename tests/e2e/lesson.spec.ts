@@ -107,7 +107,9 @@ test.describe.serial("lesson flow", () => {
     await expect(page).toHaveURL(/\/learn$/);
 
     await page.goto("/lesson/no-such-lesson");
-    await expect(page.getByText("This page could not be found.")).toBeVisible();
+    // Unknown lessons get the branded 404 with a way back to the path.
+    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Go to your lessons" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "This lesson is locked" })).toHaveCount(0);
   });
 
@@ -173,8 +175,11 @@ test.describe.serial("lesson flow", () => {
     await expect(page.getByText("Any lesson, mistakes review, practice or level test keeps your streak.")).toBeVisible();
     await expect(page.getByText("Streak: 1 day", { exact: true })).toBeAttached();
     await expect(page.getByText(/1 days/)).toHaveCount(0);
-    await expect(page.getByText(/Freezes save your streak if you miss a day/)).toBeVisible();
     await expect(page.getByRole("link", { name: new RegExp(`${lesson2.title}.*Available`) })).toBeVisible();
+    // The freeze explanation moved off /learn into Settings.
+    await expect(page.getByText(/Freezes save your streak if you miss a day/)).toHaveCount(0);
+    await page.goto("/settings");
+    await expect(page.getByText(/Freezes save your streak if you miss a day/)).toBeVisible();
   });
 
   test("375px: code block scrolls inside its box, lines are tappable", async () => {

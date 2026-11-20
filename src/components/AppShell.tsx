@@ -11,6 +11,7 @@ import { signOut } from "@/app/actions/auth";
 import { Bugsy } from "@/components/Bugsy";
 import { MuteToggle } from "@/components/MuteToggle";
 import { NavIcon } from "@/components/NavIcon";
+import { Icon } from "@/components/Icon";
 
 export type HudStats = { streak: number; xp: number; freezes: number; frozen: boolean };
 
@@ -120,9 +121,7 @@ function HudChips({ stats }: { stats: HudStats }) {
         title={frozen ? "Streak frozen" : "Day streak"}
         data-frozen={frozen ? "true" : undefined}
       >
-        <span className="chip-icon" aria-hidden="true">
-          {frozen ? "❄️" : "🔥"}
-        </span>
+        <Icon name={frozen ? "snowflake" : "flame"} className="chip-icon" />
         <span className="chip-num" aria-hidden="true">
           {stats.streak}
         </span>
@@ -132,9 +131,7 @@ function HudChips({ stats }: { stats: HudStats }) {
         <span className="sr-only">You have {pluralize(stats.freezes, "streak freeze")}.</span>
       </li>
       <li className="chip chip-xp" title="Total XP">
-        <span className="chip-icon" aria-hidden="true">
-          ⚡
-        </span>
+        <Icon name="bolt" className="chip-icon" />
         <span className="chip-num" aria-hidden="true">
           {stats.xp}
         </span>
