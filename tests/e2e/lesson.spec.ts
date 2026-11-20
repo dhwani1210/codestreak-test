@@ -107,7 +107,9 @@ test.describe.serial("lesson flow", () => {
     await expect(page).toHaveURL(/\/learn$/);
 
     await page.goto("/lesson/no-such-lesson");
-    await expect(page.getByText("This page could not be found.")).toBeVisible();
+    // Unknown lessons get the branded 404 with a way back to the path.
+    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Go to your lessons" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "This lesson is locked" })).toHaveCount(0);
   });
 
