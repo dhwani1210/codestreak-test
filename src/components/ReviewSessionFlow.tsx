@@ -12,6 +12,7 @@ import type { SessionSummary, SessionView } from "@/server/session-service";
 import { SessionPlayer } from "@/components/SessionPlayer";
 import { CelebrationBanners, Confetti, CourseComplete } from "@/components/Celebration";
 import { Bugsy } from "@/components/Bugsy";
+import { Icon } from "@/components/Icon";
 
 const COPY = {
   practice: {
@@ -45,7 +46,7 @@ function ReviewResult({ summary, heading }: { summary: SessionSummary; heading: 
         Score: {summary.correctCount} / {summary.total}
       </p>
       <p className="summary-xp-line">
-        <span aria-hidden="true">⚡ </span>
+        <Icon name="bolt" className="inline-icon" />
         {summary.xpEarned} XP earned
       </p>
       {summary.mistakes && (
@@ -63,7 +64,7 @@ function ReviewResult({ summary, heading }: { summary: SessionSummary; heading: 
       )}
       {summary.streak && summary.streak.freezesUsed > 0 && (
         <p>
-          <span aria-hidden="true">🧊 </span>A streak freeze saved your streak
+          <Icon name="snowflake" className="inline-icon" />A streak freeze saved your streak
         </p>
       )}
       <Link href="/learn" className="auth-btn btn-big btn-link">

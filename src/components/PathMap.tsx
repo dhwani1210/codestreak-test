@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import type { PathView } from "@/server/lesson-service";
 import { passMark } from "@/rules/xp";
 import { Bugsy } from "@/components/Bugsy";
+import { Icon } from "@/components/Icon";
 
 const LABEL = { locked: "Locked", available: "Available", completed: "Completed ✓" } as const;
 
@@ -13,26 +14,6 @@ const ZIGZAG = [0, 1, 0, -1];
 const CURRENT_HEADROOM = "var(--stone-headroom)";
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
-
-function Chest() {
-  return (
-    <svg
-      className="chest-art"
-      width="56"
-      height="48"
-      viewBox="0 0 56 48"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M6 20 Q6 6 28 6 Q50 6 50 20 Z" fill="#B45309" stroke="#78350F" strokeWidth="2.5" />
-      <rect x="6" y="20" width="44" height="24" rx="4" fill="#D97706" stroke="#78350F" strokeWidth="2.5" />
-      <rect x="6" y="18" width="44" height="6" fill="#FBBF24" stroke="#78350F" strokeWidth="2" />
-      <rect x="23" y="16" width="10" height="14" rx="2.5" fill="#FDE68A" stroke="#78350F" strokeWidth="2" />
-      <circle cx="28" cy="24" r="2" fill="#78350F" />
-      <path d="M14 8 l2 -5 M42 8 l-2 -5 M28 4 v-4" stroke="#FBBF24" strokeWidth="2.5" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 /**
  * The course as a quest map: one coloured world per level, a banner with progress,
@@ -85,7 +66,13 @@ export function PathMap({
                   <>
                     <span className="stone" aria-hidden="true">
                       <span className="stone-face">
-                        {l.status === "completed" ? "★" : l.status === "locked" ? "🔒" : i + 1}
+                        {l.status === "completed" ? (
+                          <Icon name="star" size={30} />
+                        ) : l.status === "locked" ? (
+                          <Icon name="lock" size={24} />
+                        ) : (
+                          i + 1
+                        )}
                       </span>
                     </span>
                     <span className="stop-label">
@@ -129,8 +116,9 @@ export function PathMap({
             style={style}
           >
             <div className="world-banner">
-              <p className="world-kicker" aria-hidden="true">
-                {levelLocked ? "🔒 " : ""}World {level.number}
+              <p className="kicker" aria-hidden="true">
+                {levelLocked && <Icon name="lock" size={16} />}
+                World {level.number}
               </p>
               <h2 id={`level-${level.number}`} className="world-title">
                 <span className="sr-only">Level {level.number}: </span>
@@ -147,11 +135,8 @@ export function PathMap({
             </div>
             {levelTest && levelTest.level === level.number && (
               <section className="chest" id="skip-ahead" aria-labelledby="level-test-h">
-                <Chest />
+                <Icon name="chest" size={48} className="chest-art" />
                 <div className="chest-body">
-                  <p className="chest-kicker" aria-hidden="true">
-                    Skip ahead
-                  </p>
                   <h3 id="level-test-h">Level {level.number} test — skip ahead</h3>
                   {levelTest.questionCount !== null && (
                     <p className="auth-note">
@@ -171,7 +156,7 @@ export function PathMap({
                 <summary>
                   {levelLocked ? (
                     <>
-                      <span aria-hidden="true">🔒 </span>
+                      <Icon name="lock" size={18} />
                       {`${lessons.length} lessons locked — show`}
                     </>
                   ) : (

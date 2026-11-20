@@ -6,6 +6,7 @@ import { GroupCard } from "@/components/GroupCard";
 import { CreateGroupForm, JoinGroupForm } from "@/components/GroupForms";
 import { AppShell, AppShellLoading, loadHudStats } from "@/components/AppShell";
 import { Bugsy } from "@/components/Bugsy";
+import { GROUP_STREAK_RULE } from "@/lib/group-copy";
 
 async function Body({ searchParams }: { searchParams: Promise<{ left?: string | string[]; gone?: string | string[] }> }) {
   const sp = await searchParams;
@@ -33,10 +34,8 @@ async function Body({ searchParams }: { searchParams: Promise<{ left?: string | 
             <Bugsy size={72} />
             <div className="empty-body">
               <p className="empty-title">You&apos;re not in any group yet.</p>
-              <p className="auth-note">
-                Study groups keep each other going: up to 5 people share a streak that grows when
-                everyone but one finishes a lesson that day.
-              </p>
+              <p className="auth-note">Study groups keep each other going: up to 5 people share a streak.</p>
+              <p className="auth-note">{GROUP_STREAK_RULE}</p>
               <a href="#create-h" className="auth-btn auth-btn-secondary btn-link btn-sm">
                 Create one below
               </a>

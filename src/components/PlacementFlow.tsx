@@ -11,6 +11,7 @@ import {
 } from "@/app/actions/session";
 import type { SessionSummary, SessionView } from "@/server/session-service";
 import { SessionPlayer } from "@/components/SessionPlayer";
+import { Bugsy } from "@/components/Bugsy";
 
 type LevelInfo = { number: number; title: string };
 
@@ -104,13 +105,16 @@ export function PlacementFlow({
   }
 
   return (
-    <section className="card" aria-labelledby="placement-h">
+    <section className="placement-intro" aria-labelledby="placement-h">
+      <Bugsy size={88} mood="cheer" className="auth-bugsy" />
       <h1 id="placement-h">Find your starting level</h1>
-      <p className="auth-note">8 quick questions to find your starting level.</p>
-      <div className="player-actions">
+      <p className="placement-copy">
+        8 quick questions, about 2 minutes. Strong students can start higher up the map.
+      </p>
+      <div className="placement-actions">
         <button
           type="button"
-          className="auth-btn"
+          className="auth-btn btn-big"
           disabled={pending}
           onClick={() =>
             run(async () => {

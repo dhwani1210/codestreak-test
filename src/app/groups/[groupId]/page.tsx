@@ -13,6 +13,7 @@ import { GroupManage } from "@/components/GroupManage";
 import { JoinGroupForm } from "@/components/GroupForms";
 import { AppShell, AppShellLoading, loadHudStats, type HudStats } from "@/components/AppShell";
 import { Bugsy } from "@/components/Bugsy";
+import { Icon } from "@/components/Icon";
 
 async function Body({
   params,
@@ -65,15 +66,10 @@ async function Body({
         All groups
       </Link>
       <div className="team-banner">
-        <p className="team-kicker" aria-hidden="true">
-          Team
-        </p>
         <h1 className="group-name">{view.name}</h1>
         <section className="team-streak" aria-labelledby="streak-h">
           <h2 id="streak-h" className="team-flame">
-            <span className="team-flame-icon" aria-hidden="true">
-              🔥
-            </span>
+            <Icon name="flame" size={34} className="team-flame-icon" />
             <span className="team-flame-num" aria-hidden="true">
               {view.streak}
             </span>

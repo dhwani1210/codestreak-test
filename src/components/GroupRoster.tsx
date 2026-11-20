@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { nudgeAction } from "@/app/actions/group";
 import type { TodayStatus } from "@/server/group-service";
 import { Avatar } from "@/components/Avatar";
+import { Icon } from "@/components/Icon";
+import { GROUP_STREAK_RULE } from "@/lib/group-copy";
 
 const MESSAGES = {
   invalid: "Something went wrong. Try again.",
@@ -57,8 +59,7 @@ export function GroupRoster({
         <p className="auth-note">Nobody counts today yet — everyone counts from tomorrow.</p>
       )}
       <p className="auth-note">
-        The group streak grows on days when everyone finishes a lesson or review that day — one person can miss
-        (in groups of 3 or more). New members count from their first full day.
+        {GROUP_STREAK_RULE} New members count from their first full day.
       </p>
       {nudgedMe.length > 0 && (
         <p role="status" data-testid="nudged-you">
@@ -74,7 +75,7 @@ export function GroupRoster({
               <span className="roster-avatar">
                 <Avatar id={r.userId} name={name} />
                 <span className="roster-badge" aria-hidden="true">
-                  {r.finishedToday ? "✓" : "💤"}
+                  <Icon name={r.finishedToday ? "check" : "sleep"} size={14} />
                 </span>
               </span>
               <span className="roster-who">
@@ -92,7 +93,7 @@ export function GroupRoster({
                   aria-label={sent ? `Nudged ${name}` : `Nudge ${name}`}
                   onClick={() => send(r.userId)}
                 >
-                  <span aria-hidden="true">👋</span> {sent ? "Nudged" : "Nudge"}
+                  <Icon name="wave" size={20} /> {sent ? "Nudged" : "Nudge"}
                 </button>
               )}
             </li>

@@ -65,10 +65,12 @@ test("a streak kept alive by a freeze shows as frozen in the HUD and on /learn",
   await expect(chip.getByText(message)).toHaveClass(/sr-only/);
   await expect(chip.getByText("You have 1 streak freeze.")).toBeAttached();
   await expect(page.getByTestId("streak-frozen")).toContainText(message);
-  await expect(page.getByText(/You have 1 freeze\./)).toBeVisible();
   // The separate freezes chip is gone; XP says what it is.
   await expect(page.locator(".chip-freeze")).toHaveCount(0);
   await expect(page.locator(".chip-xp")).toContainText("XP");
+  // The freeze count and explanation live in Settings.
+  await page.goto("/settings");
+  await expect(page.getByText(/You have 1 freeze\./)).toBeVisible();
   await page.context().close();
 });
 

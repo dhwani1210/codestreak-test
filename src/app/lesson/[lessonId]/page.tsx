@@ -6,6 +6,7 @@ import { createAdminSupabase } from "@/lib/supabase/admin";
 import { startLesson, type LessonSession } from "@/server/lesson-service";
 import { LessonPlayer } from "./LessonPlayer";
 import { Bugsy } from "@/components/Bugsy";
+import { Icon } from "@/components/Icon";
 
 type LoadResult =
   | { ok: true; session: LessonSession }
@@ -33,8 +34,8 @@ async function Body({ params }: { params: Promise<{ lessonId: string }> }) {
   return (
     <section className="card empty-card">
       <Bugsy size={80} />
-      <h1>
-        {locked && <span aria-hidden="true">🔒 </span>}
+      <h1 className={locked ? "title-with-icon" : undefined}>
+        {locked && <Icon name="lock" size={28} />}
         {locked ? "This lesson is locked" : "Something went wrong — try again"}
       </h1>
       <p className="auth-note">

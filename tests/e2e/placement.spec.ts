@@ -56,7 +56,9 @@ test("new user takes the placement quiz and starts at Level 5", async ({ page })
   await page.getByRole("button", { name: "Start learning" }).click();
 
   await expect(page).toHaveURL(/\/placement$/);
-  await expect(page.getByText("8 quick questions to find your starting level")).toBeVisible();
+  await expect(
+    page.getByText("8 quick questions, about 2 minutes. Strong students can start higher up the map."),
+  ).toBeVisible();
   // Unplaced learners cannot reach the path.
   await page.goto("/learn");
   await expect(page).toHaveURL(/\/placement$/);

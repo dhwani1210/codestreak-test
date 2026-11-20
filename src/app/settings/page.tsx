@@ -10,12 +10,18 @@ import { MuteToggle } from "@/components/MuteToggle";
 import { ThemeChoice } from "@/components/ThemeControls";
 import { AppShell } from "@/components/AppShell";
 import { signOut } from "@/app/actions/auth";
+import { Icon } from "@/components/Icon";
+import { pluralize } from "@/lib/plural";
+
+/** Shown in Settings (the HUD streak chip carries the count for screen readers). */
+const FREEZE_HINT =
+  "Freezes save your streak if you miss a day. You earn one every 7-day streak (max 2).";
 
 async function Body() {
   const user = await requireUser();
   const db = createAdminSupabase();
   const [{ data, error }, locked] = await Promise.all([
-    db.from("profiles").select("username, time_zone").eq("id", user.id).single(),
+    db.from("profiles").select("username, time_zone, streak_freezes").eq("id", user.id).single(),
     timeZoneLocked(db, user.id, null, new Date()),
   ]);
   if (error || !data) throw new Error(error?.message ?? "profile_missing");
@@ -26,23 +32,35 @@ async function Body() {
         timeZone={data.time_zone as string}
         timeZoneLocked={locked}
       />
+      <section className="section-block" aria-labelledby="freeze-h">
+        <h2 id="freeze-h" className="title-with-icon">
+          <Icon name="snowflake" size={24} className="icon-freeze" />
+          Streak freezes
+        </h2>
+        <p className="auth-note">
+          {FREEZE_HINT} You have {pluralize(Number(data.streak_freezes ?? 0), "freeze")}.
+        </p>
+      </section>
       <section className="section-block" aria-labelledby="theme-h">
-        <h2 id="theme-h">
-          <span aria-hidden="true">🎨 </span>Theme
+        <h2 id="theme-h" className="title-with-icon">
+          <Icon name="palette" size={24} />
+          Theme
         </h2>
         <p className="auth-note">Light, dark, or follow your device.</p>
         <ThemeChoice />
       </section>
       <section className="section-block" aria-labelledby="sound-h">
-        <h2 id="sound-h">
-          <span aria-hidden="true">🔊 </span>Sound
+        <h2 id="sound-h" className="title-with-icon">
+          <Icon name="speaker" size={24} />
+          Sound
         </h2>
         <p className="auth-note">Feedback tones and vibration after each answer.</p>
         <MuteToggle />
       </section>
       <section className="section-block" aria-labelledby="export-h">
-        <h2 id="export-h">
-          <span aria-hidden="true">📦 </span>Your data
+        <h2 id="export-h" className="title-with-icon">
+          <Icon name="box" size={24} />
+          Your data
         </h2>
         <p className="auth-note">Download a copy of your account data as a JSON file.</p>
         <DownloadData />

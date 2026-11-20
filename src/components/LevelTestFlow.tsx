@@ -11,6 +11,7 @@ import {
 import type { SessionSummary, SessionView } from "@/server/session-service";
 import { CelebrationBanners, Confetti, CourseComplete } from "@/components/Celebration";
 import { Bugsy } from "@/components/Bugsy";
+import { Icon } from "@/components/Icon";
 import { passMark } from "@/rules/xp";
 import { SessionPlayer } from "@/components/SessionPlayer";
 
@@ -33,7 +34,7 @@ function LevelTestResult({ summary, level }: { summary: SessionSummary; level: n
         Score: {summary.correctCount} / {summary.total}
       </p>
       <p className="summary-xp-line">
-        <span aria-hidden="true">⚡ </span>
+        <Icon name="bolt" className="inline-icon" />
         {summary.xpEarned} XP earned
       </p>
       {summary.streak && (
@@ -43,7 +44,7 @@ function LevelTestResult({ summary, level }: { summary: SessionSummary; level: n
       )}
       {summary.streak && summary.streak.freezesUsed > 0 && (
         <p>
-          <span aria-hidden="true">🧊 </span>A streak freeze saved your streak
+          <Icon name="snowflake" className="inline-icon" />A streak freeze saved your streak
         </p>
       )}
       <p className="auth-note">

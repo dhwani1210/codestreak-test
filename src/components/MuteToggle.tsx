@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { isMuted, setMuted } from "@/lib/feedback-fx";
+import { Icon } from "@/components/Icon";
 
 export function MuteToggle({ variant = "button" }: { variant?: "button" | "icon" }) {
   const [muted, setState] = useState(false);
@@ -24,7 +25,7 @@ export function MuteToggle({ variant = "button" }: { variant?: "button" | "icon"
         setState(!muted);
       }}
     >
-      <span aria-hidden="true">{muted ? "🔇" : "🔊"}</span>{" "}
+      <Icon name={muted ? "speaker-off" : "speaker"} size={22} />{" "}
       <span className={icon ? "sr-only" : "mute-label"}>Mute sounds</span>
     </button>
   );

@@ -1,8 +1,7 @@
 import { Fragment } from "react";
 import type { GroupView } from "@/server/group-service";
 import { Avatar } from "@/components/Avatar";
-
-const MEDAL = ["🥇", "🥈", "🥉"];
+import { Icon } from "@/components/Icon";
 
 const fmt = (date: string, withWeekday: boolean, withMonth: boolean) => {
   const [y, m, d] = date.split("-").map(Number);
@@ -36,34 +35,36 @@ export function Leaderboard({
         XP this week · {formatWeek(week)}
       </p>
       <ol className={`board board-n${Math.min(rows.length, 3)}`}>
-        {rows.map((r, i) => (
-          <li key={r.userId} className={i < 3 ? `podium podium-${i + 1}` : "board-row"}>
-            {i < 3 ? (
-              <span className="podium-medal" aria-hidden="true">
-                {MEDAL[i]}
+        {rows.map((r, i) => {
+          // A podium needs at least two people; a lone member gets a plain row.
+          const podium = rows.length >= 2 && i < 3;
+          return (
+            <li key={r.userId} className={podium ? `podium podium-${i + 1}` : "board-row"}>
+              {podium ? (
+                <Icon name="medal" rank={i + 1} size={32} className="podium-medal" />
+              ) : (
+                <span className="board-rank" aria-hidden="true">
+                  {i + 1}
+                </span>
+              )}
+              <Avatar id={r.userId} name={r.username ?? "Unnamed"} size={podium && i === 0 ? "lg" : "md"} />
+              <span className="board-name" title={r.username ?? "Unnamed"}>
+                {/* Allow line breaks after underscores so names wrap at word-ish boundaries. */}
+                {(r.username ?? "Unnamed").split("_").map((part, k, all) => (
+                  <Fragment key={k}>
+                    {part}
+                    {k < all.length - 1 && (
+                      <>
+                        _<wbr />
+                      </>
+                    )}
+                  </Fragment>
+                ))}
               </span>
-            ) : (
-              <span className="board-rank" aria-hidden="true">
-                {i + 1}
-              </span>
-            )}
-            <Avatar id={r.userId} name={r.username ?? "Unnamed"} size={i === 0 ? "lg" : "md"} />
-            <span className="board-name" title={r.username ?? "Unnamed"}>
-              {/* Allow line breaks after underscores so names wrap at word-ish boundaries. */}
-              {(r.username ?? "Unnamed").split("_").map((part, k, all) => (
-                <Fragment key={k}>
-                  {part}
-                  {k < all.length - 1 && (
-                    <>
-                      _<wbr />
-                    </>
-                  )}
-                </Fragment>
-              ))}
-            </span>
-            <span className="board-xp">{r.xp} XP this week</span>
-          </li>
-        ))}
+              <span className="board-xp">{r.xp} XP</span>
+            </li>
+          );
+        })}
       </ol>
     </section>
   );
