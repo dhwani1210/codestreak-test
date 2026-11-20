@@ -7,9 +7,7 @@ import { toLocalDate } from "@/rules/dates";
 import { pluralize } from "@/lib/plural";
 import { requireUser } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
-import { signOut } from "@/app/actions/auth";
 import { Bugsy } from "@/components/Bugsy";
-import { MuteToggle } from "@/components/MuteToggle";
 import { NavIcon } from "@/components/NavIcon";
 import { Icon } from "@/components/Icon";
 
@@ -42,20 +40,18 @@ const NAV: { id: Section; href: string; label: string }[] = [
 ];
 
 /**
- * Signed-in frame: a sticky HUD (logo left; nav; streak / XP chips and sign out right) and,
+ * Signed-in frame: a sticky HUD (Bugsy home link left, nav centred, streak / XP chips right) and,
  * on phones, a bottom tab bar in place of the top nav. Only one nav is displayed at a time.
+ * The CodeStreak name lives on the signed-out pages; sign out lives in Settings.
  */
 export function AppShell({
   active,
   stats,
-  showMute = false,
   children,
 }: {
   active?: Section;
   /** Pages that already load these numbers pass them; otherwise the chips load in their own Suspense. */
   stats?: HudStats;
-  /** Settings has its own Sound row, so it hides the HUD toggle. */
-  showMute?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -64,9 +60,6 @@ export function AppShell({
         <div className="hud-inner">
           <Link href="/learn" className="hud-brand" aria-label="CodeStreak home">
             <Bugsy size={34} />
-            <span className="hud-brand-name" aria-hidden="true">
-              CodeStreak
-            </span>
           </Link>
           <nav className="hud-nav" aria-label="Main">
             {NAV.map((n) => (
@@ -76,6 +69,7 @@ export function AppShell({
                 className="hud-link"
                 aria-current={active === n.id ? "page" : undefined}
               >
+                <NavIcon name={n.id} />
                 {n.label}
               </Link>
             ))}
@@ -87,14 +81,6 @@ export function AppShell({
               <LoadedHudChips />
             </Suspense>
           )}
-          <div className="hud-actions">
-            {showMute && <MuteToggle variant="icon" />}
-            <form action={signOut} className="hud-signout">
-              <button className="auth-btn btn-ghost btn-sm" type="submit">
-                Sign out
-              </button>
-            </form>
-          </div>
         </div>
       </header>
       <main className="page-main has-tabbar">{children}</main>

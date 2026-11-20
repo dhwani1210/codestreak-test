@@ -54,6 +54,9 @@ test("sign up, onboard, sign out, guarded", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/learn$/);
 
+  // The top bar has no sign-out; it lives in Settings.
+  await expect(page.getByRole("banner").getByRole("button", { name: "Sign out" })).toHaveCount(0);
+  await page.goto("/settings");
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goto("/learn");

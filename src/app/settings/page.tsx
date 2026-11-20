@@ -76,7 +76,7 @@ async function Body() {
           </Link>
         </section>
       )}
-      <form action={signOut} className="section-block phone-only">
+      <form action={signOut} className="section-block">
         <button className="auth-btn auth-btn-secondary" type="submit">
           Sign out
         </button>
@@ -87,7 +87,7 @@ async function Body() {
 
 export default function SettingsPage() {
   return (
-    <AppShell active="settings" showMute={false}>
+    <AppShell active="settings">
       <h1>Settings</h1>
       <Suspense fallback={<p className="auth-note">Loading…</p>}>
         <Body />
